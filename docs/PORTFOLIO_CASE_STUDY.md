@@ -137,7 +137,7 @@ Cost: demo mode needs no backend and is hosted on Vercel. The Supabase Free and 
 
 ## 11. What I learned
 
-[Author: personalize this section]
+I learned how to deploy, from start to finish, an entire working app.
 
 - Treating the database as the authorization layer only works if it is tested like code, against real PostgreSQL.
 - Idempotent upserts with client-generated ids make offline retry logic much simpler.
@@ -149,7 +149,7 @@ Cost: demo mode needs no backend and is hosted on Vercel. The Supabase Free and 
 
 ## 12. Future work
 
-1. Connect Supabase, apply the migrations and run the post-deploy checklist, including a two-account RLS check.
+1. Finish the real-account checks on the live site: a progress photo upload, a data export and deleting an account. Sign-up, logging a workout and isolation between two accounts are already confirmed.
 2. Test the AI coach with a real provider key, and choose a licence.
 3. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
 4. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.
