@@ -27,9 +27,10 @@ export function Wordmark({ className, compact = false }: { className?: string; c
       <LogoMark />
       <span className="flex flex-col leading-none">
         <span className="text-[0.95rem] font-extrabold tracking-[0.14em] text-foreground">ELITE</span>
+        {compact ? <span className="sr-only"> Performance, home</span> : null}
         {compact ? null : (
           <span className="mt-0.5 text-[0.62rem] font-semibold tracking-[0.32em] text-muted">
-            PERFORMANCE
+            {" "}PERFORMANCE<span className="sr-only">, home</span>
           </span>
         )}
       </span>

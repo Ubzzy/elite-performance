@@ -8,7 +8,7 @@ export function SiteHeader() {
   return (
     <header className="pt-safe sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" aria-label="ELITE PERFORMANCE home" className="rounded-lg">
+        <Link href="/" className="rounded-lg">
           <Wordmark />
         </Link>
         <nav aria-label="Site" className="flex items-center gap-1 sm:gap-2">

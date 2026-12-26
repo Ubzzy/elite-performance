@@ -112,7 +112,7 @@ export function FoodSearch({ db, loading, error, onRetry, defaultSlot, onAdd }: 
           disabled={unavailable || error}
           onChange={(e) => setQuery(e.target.value)}
           aria-describedby={`${id}-status`}
-          aria-controls={`${id}-results`}
+          aria-controls={results.length > 0 && !(loading && !db && query.trim()) ? `${id}-results` : undefined}
         />
       </div>
 

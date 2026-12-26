@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 animate-fade-in px-4 pb-[calc(var(--tabbar-height)+var(--safe-bottom)+1.5rem)] pt-6 focus:outline-none sm:px-6 md:pb-12 lg:px-8 lg:pt-10"
+          className="isolate mx-auto w-full max-w-6xl flex-1 animate-fade-in px-4 pb-[calc(var(--tabbar-height)+var(--safe-bottom)+1.5rem)] pt-6 focus:outline-none sm:px-6 md:pb-12 lg:px-8 lg:pt-10"
         >
           {children}
         </main>

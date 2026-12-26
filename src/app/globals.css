@@ -22,7 +22,7 @@
   /* Text */
   --foreground: #f3f5f7;
   --muted: #a1a8b3; /* ~8:1 on --background */
-  --subtle: #757d89; /* secondary metadata, ~4.6:1 on --background */
+  --subtle: #8b93a0; /* secondary metadata: ≥4.5:1 on background, surface and surface-2 */
 
   /* Accents */
   --accent: #c8f53b; /* lime */

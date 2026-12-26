@@ -26,7 +26,12 @@ export function ReadinessTrendChart({ data }: ReadinessTrendChartProps) {
   return (
     <div className="h-56 w-full" aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+        <LineChart
+          data={rows}
+          margin={{ top: 8, right: 8, bottom: 0, left: -20 }}
+          accessibilityLayer={false}
+          tabIndex={-1}
+        >
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"

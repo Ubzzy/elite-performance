@@ -16,7 +16,7 @@ export function MobileHeader() {
   return (
     <header className="pt-safe sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md md:hidden">
       <div className="flex h-14 items-center justify-between px-4">
-        <Link href="/app" aria-label="ELITE PERFORMANCE dashboard" className="rounded-lg">
+        <Link href="/app" className="rounded-lg">
           <Wordmark compact />
         </Link>
         <Link

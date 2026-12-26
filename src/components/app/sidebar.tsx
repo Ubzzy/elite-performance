@@ -34,7 +34,7 @@ export function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] flex-col border-r border-border bg-surface md:flex">
       <div className="flex h-16 items-center px-5">
-        <Link href="/app" aria-label="ELITE PERFORMANCE dashboard" className="rounded-lg">
+        <Link href="/app" className="rounded-lg">
           <Wordmark />
         </Link>
       </div>
