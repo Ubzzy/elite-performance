@@ -1,0 +1,41 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { enterDemo } from "./helpers";
+
+// Automated WCAG 2.x A/AA checks (axe-core) on the main screens in demo mode.
+// Automated checks catch only part of WCAG; see docs/ACCESSIBILITY.md for the manual review.
+const PAGES = [
+  "/app",
+  "/app/training",
+  "/app/training/muscles",
+  "/app/training/library",
+  "/app/nutrition",
+  "/app/recovery",
+  "/app/progress",
+  "/app/coach",
+  "/app/settings",
+];
+
+test.describe("accessibility (axe, WCAG 2.2 AA rules)", () => {
+  test("landing page has no detectable violations", async ({ page }) => {
+    await page.goto("/");
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  for (const path of PAGES) {
+    test(`${path} has no detectable violations`, async ({ page }) => {
+      await enterDemo(page);
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(800);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      const summary = results.violations.map(
+        (v) => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`,
+      );
+      expect(summary).toEqual([]);
+    });
+  }
+});
