@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, CloudOff, CloudUpload, Trash2, Trophy } from "lucide-react";
+import { AlertTriangle, Check, CloudOff, CloudUpload, Trash2, Trophy } from "lucide-react";
 import * as React from "react";
 
 import { Stepper } from "@/components/ui/stepper";
 import { formatWeight, fromKg, toKg, unitLabels } from "@/lib/domain/units";
 import type { LivePr } from "@/lib/training/live-pr";
+import { missingLoad } from "@/lib/training/workout";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
 import type { UnitSystem, WorkoutSet } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -107,6 +108,7 @@ export const SetRow = React.memo(function SetRow({
     previousSet.reps !== null &&
     (previousSet.reps !== set.reps || (showLoad && previousSet.weightKg !== set.weightKg));
   const rirLabelId = `rir-${set.id}`;
+  const noWeight = missingLoad(set, showLoad);
 
   return (
     <li
@@ -260,6 +262,13 @@ export const SetRow = React.memo(function SetRow({
           />
         </button>
       </div>
+
+      {noWeight ? (
+        <p role="status" className="mt-2 flex items-center gap-1.5 text-xs text-warning">
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+          No weight logged for {setName}. Enter it above if you used one.
+        </p>
+      ) : null}
 
       {showRir && set.completed && !set.isWarmup ? (
         <div className="mt-2 flex items-center gap-2">

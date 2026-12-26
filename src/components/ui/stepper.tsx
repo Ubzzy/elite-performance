@@ -37,6 +37,18 @@ function decimalsOf(n: number): number {
  * Number input flanked by large − / + buttons, built for logging sets in a gym:
  * 44–56px targets, numeric keyboard on mobile, arrow keys step on desktop.
  */
+/**
+ * The number a stepper's text stands for: a number, null for an empty field,
+ * or undefined while the text is still incomplete ("-", ".").
+ */
+export function draftValue(text: string): number | null | undefined {
+  const t = text.trim();
+  if (t === "") return null;
+  if (t === "." || t === "-" || t === "-.") return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export function Stepper({
   value,
   onValueChange,
@@ -123,11 +135,21 @@ export function Stepper({
             aria-valuetext={value == null ? "empty" : unit ? `${value} ${unit}` : String(value)}
             onChange={(e) => {
               const text = e.target.value.replace(",", ".");
-              if (/^-?\d*\.?\d*$/.test(text)) setDraft(text);
+              if (!/^-?\d*\.?\d*$/.test(text)) return;
+              setDraft(text);
+              // Save as you type, so the value is kept even if the field never
+              // loses focus (on iPhone, tapping a button doesn't blur an input).
+              // The text stays as typed; blur only tidies it.
+              const parsed = draftValue(text);
+              if (parsed === undefined) return;
+              const v = parsed === null ? null : round(clamp(parsed));
+              if (v === value) return;
+              setLastValue(v);
+              onValueChange(v);
             }}
             onBlur={() => {
-              if (draft.trim() === "" || draft === "." || draft === "-") commit(null);
-              else commit(Number(draft));
+              const parsed = draftValue(draft);
+              commit(parsed === undefined ? null : parsed);
             }}
             onKeyDown={(e) => {
               if (e.key === "ArrowUp") {

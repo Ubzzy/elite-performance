@@ -30,6 +30,18 @@ export function tracksLoad(exercise: Pick<Exercise, "bodyweight" | "loadIncremen
   return !!exercise && exercise.bodyweight !== true && exercise.loadIncrementKg > 0;
 }
 
+/**
+ * A completed working set of a loaded exercise with no weight entered. The set
+ * still counts (some people log a bodyweight variation), but the logger points
+ * it out so a forgotten weight is easy to spot and fix.
+ */
+export function missingLoad(
+  set: Pick<WorkoutSet, "completed" | "isWarmup" | "weightKg">,
+  showsLoad: boolean,
+): boolean {
+  return showsLoad && set.completed && !set.isWarmup && set.weightKg === null;
+}
+
 /** Conditioning blocks log minutes in the reps field. */
 export function repsUnit(exercise: Pick<Exercise, "kind"> | undefined): "reps" | "min" {
   return exercise?.kind === "conditioning" ? "min" : "reps";

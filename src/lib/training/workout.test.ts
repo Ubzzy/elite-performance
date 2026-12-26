@@ -18,6 +18,7 @@ import {
   newPersonalRecords,
   prefillSets,
   prefillValues,
+  missingLoad,
   previousForIndex,
   previousSets,
   renumber,
@@ -282,5 +283,19 @@ describe("summaries and records", () => {
     expect(
       newPersonalRecords(before, { ...current, sets: [set({ sessionId: "b", weightKg: 70, reps: 8 })] }),
     ).toEqual([]);
+  });
+});
+
+describe("missingLoad", () => {
+  const base = { completed: true, isWarmup: false, weightKg: null };
+  it("flags a completed working set of a loaded exercise with no weight", () => {
+    expect(missingLoad(base, true)).toBe(true);
+  });
+  it("ignores sets with a weight, unfinished sets, warm-ups and unloaded exercises", () => {
+    expect(missingLoad({ ...base, weightKg: 90 }, true)).toBe(false);
+    expect(missingLoad({ ...base, weightKg: 0 }, true)).toBe(false);
+    expect(missingLoad({ ...base, completed: false }, true)).toBe(false);
+    expect(missingLoad({ ...base, isWarmup: true }, true)).toBe(false);
+    expect(missingLoad(base, false)).toBe(false);
   });
 });
