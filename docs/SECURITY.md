@@ -1,6 +1,6 @@
 # Security and privacy
 
-This document describes what ELITE PERFORMANCE stores, where it goes, and how it is protected, based on the code in this repository. The app is not deployed yet; statements about Vercel describe the intended deployment in [DEPLOYMENT.md](DEPLOYMENT.md).
+This document describes what ELITE PERFORMANCE stores, where it goes, and how it is protected, based on the code in this repository on 2026-12-26. The app is deployed on Vercel in **demo mode only**: no Supabase project or AI provider is connected yet, so the account and AI sections describe implemented code that is not live. See [DEPLOYMENT.md](DEPLOYMENT.md) and [STATUS.md](STATUS.md).
 
 ## Data inventory
 
@@ -10,10 +10,10 @@ This document describes what ELITE PERFORMANCE stores, where it goes, and how it
 | --- | --- | --- |
 | Email, password hash, sessions | Supabase Auth (`auth.users`) | The user (their own session); Supabase as the processor; the service role |
 | Profile: display name, optional age, sex, height, weight, body fat, goal, experience, schedule, equipment, movements to avoid (+ free-text notes), diet preferences, allergies, typical sleep, units, settings, AI consent | `public.profiles` | The owner (RLS); the service role |
-| Training plans, workout sessions (incl. free-text notes), sets | `programs`, `workout_sessions`, `workout_sets` | The owner; the service role |
+| Training plans (generated or edited, pause state), workout sessions (incl. free-text session notes and per-exercise notes), sets | `programs`, `workout_sessions`, `workout_sets` | The owner; the service role |
 | Body weight and circumferences, body-fat estimate | `body_metrics` | The owner; the service role |
 | Progress photos (images) and their metadata (date, pose, note) | Storage bucket `progress-photos` (private) and `progress_photos` | The owner (storage and table policies; images through 10-minute signed URLs); the service role |
-| Food entries (names and macros), saved meals | `food_entries`, `saved_meals` | The owner; the service role |
+| Food entries (names, macros, provenance, dataset reference and portion), saved meals | `food_entries`, `saved_meals` | The owner; the service role |
 | Supplements, water and supplements taken per day | `user_supplements`, `daily_logs` | The owner; the service role |
 | Recovery check-ins (sleep, energy, soreness, stress, pain flag, note) | `recovery_checkins` | The owner; the service role |
 | AI usage ledger (provider, model, token counts, estimated cost, cached flag) | `ai_usage` | The owner can read own rows; only the service role writes |
@@ -39,12 +39,12 @@ Demo mode never sends data to a server: `LocalDataStore` has no network code, an
 | Service | Receives | When |
 | --- | --- | --- |
 | **Supabase** (Auth, PostgREST, Storage) | Everything in the account inventory above: sign-in credentials, all user data, photos, AI usage rows and cached replies | Whenever a signed-in user uses the app |
-| **Vercel** (when deployed) | All HTTP requests to the app. For the coach route, that includes the request body (question, recent coach exchanges, summary) and the access token. The handler logs only event names and coarse codes (`console.warn("[coach] …")`), never keys, tokens, questions or replies | Every page load and coach request |
-| **AI provider** (Anthropic, or the configured OpenAI-compatible endpoint) | The system prompt; up to 3 earlier question/AI-answer pairs from the current tab's chat (each ≤ 2000 chars); the question (≤ 1000 chars); and the summary, wrapped in `<app_data>` tags. The API key is sent as a header | Only if the server has a provider configured, **and** the user is signed in, **and** `profiles.ai_consent` is true (checked on the server), **and** no cap or safety screen stopped the request first |
+| **Vercel** (hosting; live in demo mode) | All HTTP requests to the app. In demo mode that is page and asset requests only, because demo data never leaves the browser. For the coach route, that includes the request body (question, recent coach exchanges, summary) and the access token. The handler logs only event names and coarse codes (`console.warn("[coach] …")`), never keys, tokens, questions or replies | Every page load and coach request |
+| **AI provider** (Anthropic, or the configured OpenAI-compatible endpoint; not configured on the live demo) | The system prompt; up to 3 earlier question/AI-answer pairs from the current tab's chat (each ≤ 2000 chars); the question (≤ 1000 chars); the summary, wrapped in `<app_data>` tags; and an evidence block of up to 5 notes from the research registry (≤ 4000 chars, built on the server, no user data). The API key is sent as a header | Only if the server has a provider configured, **and** the user is signed in, **and** `profiles.ai_consent` is true (checked on the server), **and** no cap or safety screen stopped the request first |
 
 **What the summary contains** (`src/lib/coach/summarize.ts`, capped at 6000 characters): age, sex (if specified), height, profile weight, self-reported body fat, experience, goal, training days and session length, activity level, equipment, flagged movement limitations (as tags), diet preferences and allergies, typical sleep, nutrition on/off and units; the active plan's days and exercises; plateau and progress flags; personal bests from the last 4 weeks; planned vs. done weekly volume per muscle; readiness scores and 7-day averages of sleep, soreness, stress and energy; dates on which pain was flagged (last 5); nutrition targets and 14-day averages of calories and protein; bodyweight and waist trend; up to 10 recent sessions with session title and best set per exercise.
 
-**What it leaves out:** display name, email, user id, photos, free-text notes (session notes, check-in notes, limitation notes) and food names. The question the user types is sent as written, so anything they type in it goes to the provider.
+**What it leaves out:** display name, email, user id, photos, free-text notes (session notes, per-exercise notes, check-in notes, limitation notes) and food names. The question the user types is sent as written, so anything they type in it goes to the provider.
 
 The system prompt tells the model to treat the summary as data, not instructions, not to diagnose or prescribe, never to encourage training through pain, and to avoid extreme dieting and unsafe supplement claims.
 
@@ -53,11 +53,11 @@ The system prompt tells the model to treat the summary as data, not instructions
 - **Authentication:** Supabase Auth with email + password (minimum 8 characters on sign-up, validated with Zod) or email magic link, PKCE flow (`src/lib/supabase/client.ts`). Sessions persist and refresh automatically in supabase-js.
 - **Authorization is in the database.** RLS on every table limits each user to rows where `user_id = auth.uid()`; `anon` has no table privileges; composite foreign keys stop references to other users' sessions, programs or saved meals; storage policies limit each user to their own folder. Details: [DATABASE.md](DATABASE.md#row-level-security-model). The redirect in `AppShell` for signed-out visitors is navigation only, not a security control.
 - **Server routes** (`/api/coach`, `/api/coach/status`) require `Authorization: Bearer <access token>`. The token is validated with `admin.auth.getUser(token)`, and the user id used for consent, caps, cache and the ledger comes only from that validation, never from the request body.
-- **Tested:** `tests/db/rls.test.ts` (130 tests) checks cross-user isolation on every table, `anon` lockout, the AI-table rules, storage policies and account deletion against the real migrations. The e2e suite checks that `/api/coach` returns 401 without a token.
+- **Tested:** `tests/db/rls.test.ts` (141 tests, passing on 2026-12-26) checks cross-user isolation on every table, `anon` lockout, the AI-table rules, storage policies and account deletion against the real migrations. The e2e suite checks that `/api/coach` returns 401 without a token.
 
 ## Input validation
 
-- **Database:** check constraints on every user-entered column (ranges, enums, array membership, text lengths), `jsonb_typeof` checks, foreign keys and unique keys. 29 constraint cases are covered by the DB tests.
+- **Database:** check constraints on every user-entered column (ranges, enums, array membership, text lengths), `jsonb_typeof` checks (plus a 16 KiB size cap on `exercise_notes`), foreign keys and unique keys. 29 rejection cases, plus the columns added in migrations 3 and 4, are covered by the DB tests.
 - **Client:** Zod schemas for the auth form and the profile (`src/lib/profile/schema.ts`); photo type (JPEG, PNG, WebP) and size (≤ 5 MB) checked before upload.
 - **Coach API:** body ≤ 32 KiB (checked against `Content-Length` and the body text), then Zod: question 1–1000 chars, ≤ 6 history messages of ≤ 2000 chars with role `user` or `assistant`, summary ≤ 6000 chars. Invalid bodies get `400 invalid_request` after authentication.
 - **Errors:** database errors are mapped to short user-facing messages (`friendlyError` in `supabase-store.ts`); AI provider errors become a fixed set of codes, and upstream response bodies are never read into anything returned or logged.
@@ -67,7 +67,7 @@ The system prompt tells the model to treat the summary as data, not instructions
 - `.env.example` contains placeholders only; `.env*` is gitignored except `.env.example`.
 - `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` are read only in `src/lib/supabase/admin.ts`, `src/lib/ai/providers.ts` and `src/lib/ai/deps.ts`, all of which `import "server-only"`, so the Next.js build fails if a client component imports them.
 - Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` reach the browser. The anon key is designed to be public; RLS is what protects data.
-- **Bundle check (2026-12-26):** after `npm run build`, `grep` over `.next/static` found no occurrence of `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `service_role`, `x-api-key` or `api.anthropic.com`. This is a manual check, not an automated CI step.
+- **Bundle check (2026-12-26):** after `npx next build`, `grep` over `.next/static` found no occurrence of `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `service_role`, `x-api-key` or `api.anthropic.com`. This is a manual check, not an automated CI step.
 - `AI_BASE_URL` must be `https` (plain `http` only for localhost) and may not contain credentials, so a typo can't send the key in clear text.
 
 ## Rate limiting and AI caps
@@ -88,6 +88,21 @@ Private bucket; per-user folder enforced by storage policies and by the `progres
 - **Export** (Settings → Data): `exportAll()` downloads a JSON file with the profile, programs, sessions and sets, body metrics, food entries, saved meals, supplements, daily logs, check-ins and photo metadata. Supabase reads are paged in 1000-row pages. AI usage rows and cached replies are not included.
 - **Delete** (Settings → Data, type a confirmation word for accounts): removes the user's photo objects through the Storage API, calls `delete_my_account()` (deletes the auth user; every table cascades, including `ai_usage` and `ai_cache`), then signs out locally. In demo mode it clears the demo document.
 
+## AI output: citation and link stripping
+
+The coach must not show references or links that weren't checked by hand ([ADR 0006](decisions/0006-verified-citation-registry.md)). `validateCitations` (`src/lib/ai/citations.ts`) runs on every reply, fresh or cached, on the server:
+
+- Citation markers (`[src:<id>]`) are kept only if the id is in the registry (`src/lib/research/sources.ts`) **and** was supplied to the model for that question. Anything else is removed and the reply ends with "One citation was removed because it could not be verified." (or the plural).
+- Markdown links keep their text and lose the URL; bare `http(s)://` and `www.` URLs and bare domains on common TLDs are removed, with a note that a web link was removed.
+- The structured citation list (`id`, `title`, `url`) is built from the registry, never from model text. Conversations stored in `sessionStorage` are re-normalized against the registry when loaded (`normalizeCitations`), so a tampered stored message can't show an unverified link.
+- Replies are rendered as text, not HTML; the codebase has no `dangerouslySetInnerHTML`.
+
+## Food data
+
+- The food dataset is a static JSON file in the repository (`src/lib/domain/nutrition/foods/foods.json`), loaded with a dynamic import. It is **currently empty**. No food database API is called at runtime, so searches don't leave the browser.
+- It will be built from the Canadian Nutrient File (Open Government Licence – Canada) by `scripts/build-food-db.mjs`, which records the SHA-256 of each input file and stops on unknown file layouts. Raw downloads are never committed ([data/FOODS.md](data/FOODS.md)).
+- Each food entry records where its numbers came from (`source`, `food_ref`, `portion_grams`); the dataset reference is a public id, not personal data.
+
 ## Threat model notes
 
 | Threat | Mitigation |
@@ -101,11 +116,12 @@ Private bucket; per-user folder enforced by storage policies and by the `progres
 | Cached reply served to the wrong user | User id is in the cache key and in the lookup filter |
 | Service-role or AI key leaks to the browser | `server-only` imports; manual bundle check |
 | Path traversal in photo storage | `..` rejected in the table constraint and client; folder enforced by policy |
+| Model invents a reference or writes a link | Citation markers checked against the registry and the ids supplied; links stripped; citation titles and URLs come from the registry |
 | Medical emergencies typed into the coach | Phrase screen returns a fixed emergency or crisis-line reply without calling a model (same screen in the rule-based coach) |
 
 ## Known gaps
 
-- **Not verified on hosted Supabase.** RLS has been tested on vanilla PostgreSQL with a stub, not on a real project.
+- **Not verified on hosted Supabase.** RLS has been tested on vanilla PostgreSQL with a stub, not on a real project, and no Supabase project is connected to the deployment yet.
 - **Concurrency:** the budget check and the usage insert are not atomic, so simultaneous requests can overshoot a cap slightly.
 - **Burst limiter is per instance** and resets when a serverless instance is recycled.
 - **Security headers:** `next.config.ts` sets `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and HSTS on every route. There is no Content-Security-Policy yet (it needs nonces for Next.js inline scripts).

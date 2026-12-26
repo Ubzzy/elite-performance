@@ -1,11 +1,17 @@
 # Database
 
-The schema lives in two plain-SQL migrations:
+The schema lives in four plain-SQL migrations, applied in filename order:
 
 | File | Contents |
 | --- | --- |
 | `supabase/migrations/20261226000001_init.sql` | Tables, constraints, indexes, `updated_at` triggers, RLS policies, grants, `handle_new_user`, `activate_program`, `delete_my_account` |
 | `supabase/migrations/20261226000002_storage.sql` | Private `progress-photos` bucket and its policies on `storage.objects` |
+| `supabase/migrations/20261226000003_dashboard_order.sql` | `profiles.dashboard_order`; `hidden_modules` constraint widened for the `muscle_map` and `weekly_summary` modules |
+| `supabase/migrations/20261226000004_profile_program_extensions.sql` | New goals; `profiles.priority_muscles`; `programs.paused_at` and `customized`; `workout_sessions.exercise_notes`; `body_metrics.hips_cm`; `food_entries.source`, `food_ref`, `portion_grams`; new supplement kinds |
+
+Migrations 3 and 4 only add columns with defaults (or nullable columns) and replace check constraints, so existing rows stay valid. They add no tables and no policies: the existing row policies already cover the new columns.
+
+None of the migrations has been applied to a hosted Supabase project yet; they are tested on PostgreSQL 16 with a stub (below).
 
 Conventions: snake_case columns that map 1:1 to the camelCase types in `src/lib/types.ts` (mapping code in `src/lib/data/mappers.ts`); metric units only (kg, cm, ml); UUID primary keys that the client generates (with database defaults for server inserts), so every write can be an idempotent upsert.
 
@@ -57,7 +63,9 @@ erDiagram
     text units
     boolean nutrition_enabled
     jsonb nutrition_overrides
+    text_array priority_muscles
     text_array hidden_modules
+    text_array dashboard_order
     boolean ai_consent
     boolean onboarding_complete
   }
@@ -66,6 +74,8 @@ erDiagram
     uuid user_id FK
     jsonb plan
     boolean is_active
+    timestamptz paused_at
+    boolean customized
   }
   WORKOUT_SESSIONS {
     uuid id PK
@@ -76,6 +86,7 @@ erDiagram
     timestamptz started_at
     timestamptz completed_at
     text notes
+    jsonb exercise_notes
   }
   WORKOUT_SETS {
     uuid id PK
@@ -97,6 +108,7 @@ erDiagram
     date measured_on UK
     numeric weight_kg
     numeric waist_cm
+    numeric hips_cm
     numeric body_fat_pct
   }
   PROGRESS_PHOTOS {
@@ -123,6 +135,9 @@ erDiagram
     uuid saved_meal_id FK
     numeric calories
     boolean is_estimate
+    text source
+    text food_ref
+    numeric portion_grams
   }
   USER_SUPPLEMENTS {
     uuid id PK
@@ -176,15 +191,15 @@ All tables except `ai_usage` and `ai_cache` also have `created_at` and `updated_
 
 | Table | Purpose | Key constraints |
 | --- | --- | --- |
-| `profiles` | Onboarding answers and preferences; one row per user, created by the `handle_new_user` trigger | PK `id` → `auth.users`. Enum checks (sex, experience, goal, activity level, units). Arrays limited to known values with `<@` (training days 0–6, equipment, limitations, diet, allergies, hidden modules). Ranges: age 13–100, height 100–250 cm, weight 25–350 kg, body fat 2–70 %, session 15–180 min. `ai_consent` defaults to false. `nutrition_overrides` must be a JSON object |
-| `programs` | Generated training plans (`plan` jsonb) | `plan` must be a JSON object. Partial unique index: at most one `is_active` row per user. `unique (id, user_id)` as the target for same-owner foreign keys |
-| `workout_sessions` | One row per workout | Title 1–120 chars, notes ≤ 2000. `completed_at >= started_at`. Composite FK `(program_id, user_id)` → `programs(id, user_id)` so a session can only reference the same user's program; `ON DELETE SET NULL (program_id)` |
+| `profiles` | Onboarding answers and preferences; one row per user, created by the `handle_new_user` trigger | PK `id` → `auth.users`. Enum checks (sex, experience, activity level, units; goal is one of `fat_loss`, `muscle_gain`, `recomposition`, `strength`, `performance`, `general_fitness`). Arrays limited to known values with `<@` (training days 0–6, equipment, limitations, diet, allergies). `priority_muscles` ⊆ the 20 muscle-group ids, at most 4. `hidden_modules` and `dashboard_order` ⊆ the 9 dashboard module ids; an empty `dashboard_order` means the default order. Ranges: age 13–100, height 100–250 cm, weight 25–350 kg, body fat 2–70 %, session 15–180 min. `ai_consent` defaults to false. `nutrition_overrides` must be a JSON object |
+| `programs` | Generated or hand-edited training plans (`plan` jsonb) | `plan` must be a JSON object. Partial unique index: at most one `is_active` row per user. `unique (id, user_id)` as the target for same-owner foreign keys. `paused_at` (nullable) is set while the user has paused the program; `customized` (default false) becomes true once the plan is edited |
+| `workout_sessions` | One row per workout | Title 1–120 chars, notes ≤ 2000. `completed_at >= started_at`. `exercise_notes` is a JSON object keyed by exercise id (default `{}`, at most 16 KiB). Composite FK `(program_id, user_id)` → `programs(id, user_id)` so a session can only reference the same user's program; `ON DELETE SET NULL (program_id)` |
 | `workout_sets` | Logged sets | Composite FK `(session_id, user_id)` → `workout_sessions(id, user_id)`, `ON DELETE CASCADE`. Set number 1–50, reps 0–100, weight 0–1000 kg, RIR 0–10, exercise order 0–100 |
-| `body_metrics` | Body weight, circumferences, optional body-fat estimate | `unique (user_id, measured_on)` (one row per day; upsert key). Ranges per measurement |
+| `body_metrics` | Body weight, circumferences (including `hips_cm`, 40–250), optional body-fat estimate | `unique (user_id, measured_on)` (one row per day; upsert key). Ranges per measurement |
 | `progress_photos` | Photo metadata; the image is in Storage | `storage_path` unique, ≤ 300 chars, no `..`, and must start with `{user_id}/` |
 | `saved_meals` | Reusable meals | Macros ≥ 0 (calories ≤ 20 000). `unique (id, user_id)` |
-| `food_entries` | Food log | Meal slot enum. Composite FK `(saved_meal_id, user_id)` → `saved_meals(id, user_id)`, `ON DELETE SET NULL (saved_meal_id)`, so deleting a meal keeps the entries' values |
-| `user_supplements` | Supplements the user tracks | Kind enum (`protein`, `creatine`, `electrolytes`, `other`); name ≤ 80, dose ≤ 80 |
+| `food_entries` | Food log | Meal slot enum. Provenance: `source` is null or one of `database`, `label`, `estimate`, `user`; `food_ref` (≤ 64 chars, a dataset id such as `cnf:1234`) and `portion_grams` (0–5000) for database foods. Composite FK `(saved_meal_id, user_id)` → `saved_meals(id, user_id)`, `ON DELETE SET NULL (saved_meal_id)`, so deleting a meal keeps the entries' values |
+| `user_supplements` | Supplements the user tracks | Kind enum (`protein`, `creatine`, `electrolytes`, `caffeine`, `vitamin_mineral`, `other`); name ≤ 80, dose ≤ 80 |
 | `daily_logs` | Water and supplements taken per day | PK `(user_id, log_date)`. Water 0–20 000 ml. `supplements_taken` is a text array (≤ 50) so history survives supplement deletes |
 | `recovery_checkins` | Daily sleep, energy, soreness, stress, pain flag | `unique (user_id, checkin_date)`. Ratings 1–5, sleep 0–24 h, note ≤ 500 |
 | `ai_usage` | Ledger of AI calls: tokens, estimated cost, cached flag | Non-negative tokens and cost. Written only by the server (service role) |
@@ -246,7 +261,7 @@ Supabase grants new `public` tables to `anon` by default, so any future table ne
 
 1. Without `DATABASE_URL`, it creates a throwaway PostgreSQL cluster in `./.pgtest` on a free port (as an unprivileged `pgtest` user when run as root) and deletes it on exit. With `DATABASE_URL` (CI uses a `postgres:16` service), it uses that database and refuses URLs that look like a Supabase project.
 2. `tests/db/apply-sql.mjs` applies `tests/db/supabase-stub.sql` and then every migration in filename order, each in its own transaction.
-3. Vitest runs `tests/db/rls.test.ts` (130 tests, all passing on 2026-12-26). Each query under test runs in a transaction that does what PostgREST does for a signed-in request, and is rolled back:
+3. Vitest runs `tests/db/rls.test.ts` (141 tests, all passing on 2026-12-26 against a local PostgreSQL 16 cluster). Each query under test runs in a transaction that does what PostgREST does for a signed-in request, and is rolled back:
 
 ```sql
 begin;
@@ -257,7 +272,7 @@ set local role authenticated;
 rollback;
 ```
 
-The suites cover schema bootstrap, cross-user isolation for every table, `anon` lockout, own-row CRUD and upserts, programs, check constraints, the AI tables, storage policies and `delete_my_account`.
+The suites cover schema bootstrap, cross-user isolation for every table, `anon` lockout, own-row CRUD and upserts, programs, check constraints (29 rejection cases), the columns and constraints added in migrations 3 and 4 (defaults on existing rows, accepted and rejected values), the AI tables, storage policies and `delete_my_account`.
 
 **What the stub is.** `supabase-stub.sql` is not Supabase. It creates the `anon`, `authenticated` and `service_role` (`BYPASSRLS`) roles; a minimal `auth.users` table; `auth.uid()`, `auth.role()` and `auth.jwt()` reading the same request settings PostgREST sets; `storage.buckets`, `storage.objects` (RLS on) and `storage.foldername()` (same implementation as Supabase); and Supabase-style default grants on `public`, so the migrations' own revokes are actually exercised.
 

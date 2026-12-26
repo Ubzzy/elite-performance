@@ -788,11 +788,11 @@ describe("check constraints", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Migration 4 (master spec): goals, priority muscles, program flags,
+// Migration 4: goals, priority muscles, program flags,
 // per-exercise notes, hips, food provenance, supplement kinds
 // ---------------------------------------------------------------------------
 
-describe("master spec columns and constraints", () => {
+describe("migration 4 columns and constraints", () => {
   it("gives existing and new rows safe defaults", async () => {
     await asUser(A, async (q) => {
       const p = await q("select priority_muscles from public.profiles where id = $1", [A]);

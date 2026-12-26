@@ -1,6 +1,11 @@
 # Deployment
 
-ELITE PERFORMANCE is **not deployed yet**. This guide is for the repository owner: it deploys the app with **Supabase** (database, auth, photo storage) and **Vercel** (the Next.js app). Nothing here needs a paid plan.
+## Current state (2026-12-26)
+
+- **Live demo:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel **in demo mode only**. With no Supabase variables set, sign-in is disabled and every visitor uses demo mode (data stays in their browser).
+- **Still to do:** create and connect the Supabase project (section a, then the Supabase variables in b), optionally enable the AI coach (c), run the checklist (d), and build the food dataset ([data/FOODS.md](data/FOODS.md)).
+
+This guide is for the repository owner. It uses **Supabase** (database, auth, photo storage) and **Vercel** (the Next.js app). Nothing here needs a paid plan.
 
 > **Never commit secrets.** Keys go into Vercel's environment variables and your local `.env.local` (gitignored) only. `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` must never be given a `NEXT_PUBLIC_` prefix or pasted into code.
 
@@ -10,14 +15,18 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
 
 1. **Create a project.** In the Supabase dashboard, create a new project on the **Free** plan. As checked on 2026-12-26 the Free plan allows 2 active projects, a 500 MB database and 1 GB of file storage, and pauses projects after 1 week of inactivity. Pick a region near your users and save the database password in a password manager.
 2. **Apply the migrations**, in filename order, exactly once each. Use one of:
-   - **SQL editor (no tooling):** open *SQL Editor*, paste the full contents of `supabase/migrations/20261226000001_init.sql`, run it, then do the same with `supabase/migrations/20261226000002_storage.sql`.
+   - **SQL editor (no tooling):** open *SQL Editor* and run the full contents of each file, one at a time, in this order:
+     1. `supabase/migrations/20261226000001_init.sql`
+     2. `supabase/migrations/20261226000002_storage.sql`
+     3. `supabase/migrations/20261226000003_dashboard_order.sql`
+     4. `supabase/migrations/20261226000004_profile_program_extensions.sql`
    - **Supabase CLI:**
      ```bash
      supabase login
      supabase link --project-ref <your-project-ref>
      supabase db push        # applies supabase/migrations/* not yet applied
      ```
-   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. These migrations have been tested on PostgreSQL 16 with a Supabase stub, but not yet on a hosted project, so read any error carefully and stop if something fails.
+   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. Spot-check that `profiles` has `priority_muscles` and `dashboard_order` and that `food_entries` has `source` (migrations 3 and 4). These migrations have been tested on PostgreSQL 16 with a Supabase stub, but not yet on a hosted project, so read any error carefully and stop if something fails.
 3. **Auth settings** (*Authentication*):
    - Make sure the **Email** provider is enabled (the app uses email + password and magic links). Decide whether new users must confirm their email.
    - *URL Configuration*: set **Site URL** to your production URL, e.g. `https://<your-app>.vercel.app`. Add **Redirect URLs** for `https://<your-app>.vercel.app/app` (sign-up confirmation and magic links redirect there) and `http://localhost:3000/app` for local development. If you want preview deployments to sign in, add a wildcard for your Vercel preview domain as well.
@@ -31,7 +40,7 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
 
 ## (b) Vercel
 
-1. **Import the repository.** In Vercel, *Add New → Project*, import the GitHub repository. The framework preset is detected as Next.js; keep the default build command (`next build`) and output settings. Vercel's **Hobby** plan is free for personal, non-commercial use as of 2026-12-26; check the current terms.
+1. **Project.** The Vercel project already exists and serves the demo. (For a fresh setup: *Add New → Project* and import the GitHub repository.) The framework preset is detected as Next.js; keep the default build command (`next build`) and output settings. Vercel's **Hobby** plan is free for personal, non-commercial use as of 2026-12-26; check the current terms.
 2. **Environment variables** (*Settings → Environment Variables*; set them for Production, and for Preview if you use it):
 
    | Variable | Value | Notes |
@@ -42,10 +51,10 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
    | `AI_PROVIDER` | `none` | Leave AI off for the first deploy (see (c)) |
 
    Because `NEXT_PUBLIC_*` values are compiled into the client bundle, **redeploy after changing them**.
-3. **Deploy.** Vercel builds and deploys. The build output should list 21 routes, with `/api/coach` and `/api/coach/status` as the only dynamic ones.
+3. **Redeploy.** Vercel rebuilds. The build output should list 23 route entries, with `/api/coach` and `/api/coach/status` as the only dynamic ones (as in the local build on 2026-12-26).
 4. Copy the production URL back into Supabase's Site URL and Redirect URLs if it differs from what you entered in (a)3.
 
-Without the Supabase variables, the deployed app still works in demo mode only.
+Without the Supabase variables, the deployed app works in demo mode only, which is the current state.
 
 ## (c) Optional: AI coach
 
@@ -75,7 +84,8 @@ The rule-based coach works without any of this. To enable AI answers:
 - [ ] **Demo:** `/demo` opens the dashboard with "Demo mode" sample data; training, progress, nutrition, recovery and coach pages load; "Reset demo" works.
 - [ ] **Sign up:** create an account on `/login` with a test email; confirm the email if required; you land on `/app/onboarding`.
 - [ ] **Onboarding:** finish it; a plan is generated and shown.
-- [ ] **Log a workout:** start today's (or any) workout, log a set, finish; it appears in history. Optional: go offline in dev tools, log a set, go back online and confirm it saves.
+- [ ] **Plan editor:** change a set count, save, reload; the change persists and the plan shows as customized.
+- [ ] **Log a workout:** start today's (or any) workout, log a set, finish; it appears in history and on the muscle map. Optional: go offline in dev tools, log a set, go back online and confirm it saves.
 - [ ] **RLS with two accounts:** sign up a second test account in a private window. Confirm it sees none of the first account's data. Optional direct check: with account B's access token, call `GET https://<ref>.supabase.co/rest/v1/workout_sessions?select=*` with headers `apikey: <anon key>` and `Authorization: Bearer <B's token>`; it must return only B's rows (or `[]`).
 - [ ] **Anonymous access:** the same request with only the anon key (no user token) must not return data.
 - [ ] **Coach fallback:** with `AI_PROVIDER=none`, ask a question; you get "Built-in guidance". If AI is configured: with consent off you still get built-in guidance; with consent on you get an AI answer and the usage counter increases. `POST /api/coach` without a token returns 401.
@@ -84,7 +94,7 @@ The rule-based coach works without any of this. To enable AI answers:
 - [ ] **Delete account:** delete a test account; it is signed out, and its rows and photos are gone in Supabase (*Table Editor*, *Storage*).
 - [ ] **No secrets in the browser:** in dev tools, search loaded JS for `service_role` and your AI key; nothing should match.
 
-Record what you verified and when in the README before linking the live demo.
+Record what you verified and when in [STATUS.md](STATUS.md) and the README's status note.
 
 ## (e) Keeping the free Supabase project from pausing
 

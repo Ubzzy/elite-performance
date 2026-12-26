@@ -1,52 +1,50 @@
 # ELITE PERFORMANCE
 
-ELITE PERFORMANCE is a web app for strength training, nutrition and recovery. It builds a weekly training plan from a short onboarding questionnaire, logs workouts set by set and suggests the next load or rep target, estimates calorie and macro targets, turns a 30-second recovery check-in into a readiness estimate, and includes a coach that answers from the user's own data with deterministic rules and can optionally call an AI model. It is built with Next.js 16, TypeScript and Supabase (PostgreSQL, Auth, Storage), and has a demo mode that runs entirely in the browser with no account and no backend.
+ELITE PERFORMANCE is a web app for strength training, nutrition and recovery. It builds a weekly training plan from a short onboarding questionnaire and lets the user edit it, logs workouts set by set with suggestions for the next load or rep target, shows which muscles the week's training reached on an interactive body map, estimates calorie and macro targets, turns a quick recovery check-in into a readiness estimate, and includes a coach that answers from the user's own data with deterministic rules, cites a hand-checked research list, and can optionally call an AI model. It is built with Next.js 16, TypeScript and Supabase (PostgreSQL, Auth, Storage), and has a demo mode that runs entirely in the browser with no account and no backend.
 
-> **Status:** feature-complete for a first release and tested (see [Testing](#testing)). It is **not deployed yet**: deploying needs the author's own Supabase and Vercel accounts. Step-by-step instructions are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
-## Problem
-
-People who train on their own usually juggle several tools: one for a program, a notes app or spreadsheet for logging, a calorie tracker, and nothing for recovery. The tools don't share data, so none of them can say "you've stalled on bench, your sleep has been short and your protein is low". Generic programs also ignore the equipment people actually have, their schedule, and movements they want to avoid.
-
-ELITE PERFORMANCE keeps the plan, the log, nutrition and recovery in one data model and connects them with plain, testable rules: progression suggestions, plateau detection, weekly volume per muscle, readiness and coach insights. An AI model is optional and only adds to those rules.
+> **Status (2026-12-26):** live as a **demo-mode** deployment on Vercel. No Supabase project is connected yet, so accounts, sync, progress photos and AI answers are not live. The food database feature is built but its dataset is **empty** until the Canadian Nutrient File download is run through the build script. The CI end-to-end job is currently failing (2 of 25 tests). Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Try it
 
-- **Live demo:** [not yet deployed]
-- **Locally, no setup beyond Node:** run the app (see [Local setup](#local-setup)) and open <http://localhost:3000/demo>. Demo mode seeds a fictional "Demo Athlete" with six weeks of synthetic history in your browser's `localStorage`. Nothing is sent to a server. "Reset demo" in Settings restores the sample data.
+- **Live demo:** <https://elite-performance-ashy.vercel.app> (demo mode only). Open it and choose "Explore the demo", or go straight to `/demo`. It seeds a fictional "Demo Athlete" with six weeks of synthetic history in your browser's `localStorage`. Nothing is sent to a server. "Reset demo" in Settings restores the sample data.
+- **Locally:** see [Local setup](#local-setup) and open <http://localhost:3000/demo>.
+
+## Problem
+
+People who train on their own usually juggle several tools: one for a program, a notes app or spreadsheet for logging, a calorie tracker, and nothing for recovery. The tools don't share data, so none of them can say "you've stalled on bench, your sleep has been short and your protein is low". Generic programs also ignore the equipment people have, their schedule, and movements they want to avoid.
+
+ELITE PERFORMANCE keeps the plan, the log, nutrition and recovery in one data model and connects them with plain, testable rules: progression suggestions, plateau detection, weekly volume per muscle, readiness and coach insights. Evidence-based statements point to a registry of sources checked by hand. An AI model is optional and only adds to those rules.
 
 ## Features
 
 | Area | Feature | Status |
 | --- | --- | --- |
-| Onboarding | Multi-step profile (goal, experience, schedule, session length, equipment, movements to avoid, diet, allergies, units); the draft survives a refresh (`sessionStorage`) | Implemented |
-| Training plan | Deterministic plan generator: split chosen by number of training days, equipment and limitation filtering with substitutes, sets/reps/RIR/rest by goal and experience, sessions trimmed to the time budget, weekly volume capped per muscle, plain-language rationale | Implemented |
-| Training plan | Active-recovery and rest days with mobility drills and optional zone 2 cardio | Implemented |
-| Exercise library | 78 exercises written for this project (cues, muscles, equipment, substitutes); search and filters, detail view | Implemented |
-| Workout logging | Logger prefilled from history with a progression suggestion, steppers, rest timer, exercise swap, warm-up toggle, finish summary | Implemented |
-| Workout logging | Autosave: every edit is queued in `localStorage` first, then sent as idempotent upserts; failed saves retry on reconnect, on an interval and when the page is hidden | Implemented |
-| Offline | Full offline use (service worker, offline page loads) | Not implemented: only workout set logging survives a dropped connection |
-| Progression | Double progression with RIR, plateau detection, personal records (Epley e1RM), deload heuristics | Implemented |
-| Progress | Overview, strength, weekly volume, body measurements and nutrition tabs with charts | Implemented |
-| Progress photos | Upload to a private bucket, view through 10-minute signed URLs, delete | Implemented for accounts only (not in demo mode) |
-| Nutrition | Calorie, macro, fibre and water estimates (Mifflin–St Jeor), user overrides, quick add, saved meals, water tracking, meal ideas filtered by diet and allergens, pre/post-workout guidance; can be switched off | Implemented |
-| Nutrition | Food database or barcode scanning | Not implemented |
-| Recovery | Daily check-in → readiness estimate (train / reduce / recover) with reasons; a pain flag always means "recover"; trend chart; mobility routines | Implemented |
-| Supplements | Track protein, creatine, electrolytes and others; information cards; optional in-app reminder on the dashboard | Implemented |
-| Notifications | Push or email notifications | Not implemented |
-| Dashboard | Today's workout, readiness, nutrition, hydration and supplements, strength, trend and insight modules; modules can be hidden | Implemented |
-| Coach | Rule-based insights, weekly summary and question answering from the user's own data (no AI, no network) | Implemented |
-| Coach | AI answers through Anthropic or an OpenAI-compatible API, with opt-in consent, per-user and global caps, caching and fallback to the rules | Implemented, but needs provider keys configured by whoever deploys it; not available in demo mode |
-| Accounts | Email + password and email magic link (Supabase Auth); row-level security on every table | Implemented; not yet run against a hosted Supabase project |
-| Privacy | JSON export of all data; account deletion (photos, then the auth user, which cascades to every table) | Implemented |
-| Units | Metric storage, imperial display option | Implemented |
-| Install | Web app manifest | Partial: manifest only, no service worker |
+| Onboarding | Five steps: goal (six options), experience, schedule, session length, equipment, movements to avoid, up to four priority muscles, body stats, diet, allergies, units; the draft survives a refresh | Implemented |
+| Training plan | Deterministic generator: split by number of training days, equipment and limitation filtering with substitutes, sets/reps/RIR/rest by goal and experience, sessions trimmed to the time budget, weekly volume capped per muscle, bounded extra volume for priority muscles, plain-language rationale; active-recovery and rest days | Implemented |
+| Plan editor | Reorder, swap, add and remove exercises; edit sets, reps, RIR and rest; move days; live duration and volume warnings; pause, resume and regenerate the program | Implemented |
+| Exercise library | 78 exercises written for this project: cues, common mistakes, difficulty, muscles, equipment, substitutes; body diagram of the muscles worked; search, filters and deep links. No photos or videos ([ADR 0009](docs/decisions/0009-no-third-party-exercise-media.md)) | Implemented |
+| Muscle map | Original front/back SVG figure with 20 selectable muscle groups; weighted working sets per muscle (primary 1, secondary 0.5) for this week, 7 or 30 days; detail panel and under-trained suggestions; keyboard and screen-reader support | Implemented |
+| Workout logging | Logger prefilled from history with a progression suggestion, steppers, rest timer, swaps, warm-ups, per-exercise notes, live personal-best feedback, finish summary; edit past workouts | Implemented |
+| Workout logging | Offline-safe autosave: edits are queued in `localStorage` and sent as idempotent upserts, retried on reconnect, on an interval and when the page is hidden | Implemented |
+| Offline | Loading pages offline (service worker) | Not implemented: only workout logging survives a dropped connection |
+| Progress | Overview, body, strength, records, volume and nutrition tabs with charts and tables | Implemented |
+| Progress photos | Private bucket, 10-minute signed URLs, delete | Implemented for accounts only; not live on the demo |
+| Nutrition | Calorie, macro, fibre and water estimates (Mifflin–St Jeor), overrides, quick add, from-a-label entry, one-tap saved meals, water, meal ideas filtered by diet and allergens, provenance badges (Database / Label / Estimate / User) | Implemented |
+| Nutrition | Food database search with portions, from the Canadian Nutrient File | UI and build script implemented; **dataset empty** ([docs/data/FOODS.md](docs/data/FOODS.md)) |
+| Recovery | Check-in → readiness estimate (train / reduce / recover) with reasons; a pain flag always means "recover"; trend chart; mobility routines | Implemented |
+| Supplements | Track protein, creatine, electrolytes, caffeine, vitamins/minerals and others; information cards with sources; optional dashboard reminder | Implemented |
+| Dashboard | Nine modules (today's workout, readiness, weekly summary, muscle map, nutrition, hydration and supplements, strength, trend, insight) that can be hidden and reordered | Implemented |
+| Coach | Rule-based insights, weekly summary and answers with citations from a registry of 28 hand-checked sources | Implemented |
+| Coach | AI answers through Anthropic or an OpenAI-compatible API, with opt-in consent, per-user and global caps, caching, citation validation and fallback to the rules | Implemented; needs Supabase and provider keys, so not live on the demo |
+| Accounts | Email + password and magic link (Supabase Auth); row-level security on every table | Implemented; not yet run against a hosted Supabase project |
+| Privacy | JSON export of all data; account deletion | Implemented |
+| Notifications, barcode scanning, wearables | — | Not implemented |
 
-The complete list, with precise limitations, is in [docs/FEATURES.md](docs/FEATURES.md).
+Complete list with limitations: [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Screenshots
 
-Demo mode with synthetic data.
+Demo mode with synthetic data. These were captured before the dashboard redesign and muscle map and will be refreshed.
 
 | Dashboard | Training plan |
 | --- | --- |
@@ -56,71 +54,72 @@ Demo mode with synthetic data.
 | **Coach (built-in guidance)** | **Mobile dashboard** |
 | ![Coach (demo mode with synthetic data)](docs/screenshots/desktop/coach.png) | ![Mobile dashboard (demo mode with synthetic data)](docs/screenshots/mobile/dashboard.png) |
 
-Screenshots are captured from the running app by `tests/e2e/screenshots.spec.ts` (`SCREENSHOTS=1 npx playwright test screenshots`), which the `Screenshots` GitHub Actions workflow runs.
+Screenshots are captured from the running app by `tests/e2e/screenshots.spec.ts` (`SCREENSHOTS=1 npx playwright test screenshots`), which the `Screenshots` GitHub Actions workflow runs and publishes to the `ci-screenshots` branch for review.
 
 ## Tech stack
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Framework | Next.js 16.5 (App Router, Turbopack, `cacheComponents`, `partialPrefetching`), React 19.3 | Static marketing pages and a static app shell, plus server route handlers for the one feature that needs a server (the AI coach) |
+| Framework | Next.js 16.5 (App Router, Turbopack, Cache Components, partial prefetching), React 19.3 | Static pages and app shells, plus server route handlers for the one feature that needs a server (the AI coach) ([ADR 0012](docs/decisions/0012-cache-components-static-shells.md)) |
 | Language | TypeScript 5 (`strict`) | One set of domain types (`src/lib/types.ts`) shared by the UI, domain logic and both storage adapters |
-| Styling | Tailwind CSS 4, small in-repo UI components, lucide-react icons | No component-library dependency; one consistent dark design |
-| Charts | Recharts 3 | Line, column and sparkline charts for progress data |
-| Validation | Zod 4 | Profile/auth forms and the coach API request body |
-| Backend | Supabase: PostgreSQL, Auth, Storage (`@supabase/supabase-js` 2) | Managed Postgres with row-level security as the authorization layer; a free plan exists |
-| AI (optional) | Anthropic Messages API or any OpenAI-compatible chat completions API, called with plain `fetch` | Provider is configurable; no SDK dependency |
-| Unit tests | Vitest 5 | Fast tests for pure domain logic, adapters and the coach handler |
-| Database tests | Vitest + `pg` against real PostgreSQL 16 | Runs the real migrations and checks RLS without needing Supabase |
-| End-to-end tests | Playwright 1.66 (Chromium; desktop and Pixel 7 projects) | Critical journeys in demo mode |
-| Tooling | ESLint 10 (`eslint-config-next`), Prettier 3, GitHub Actions | Lint, typecheck, tests and build on every push to `main` and every pull request |
+| Styling | Tailwind CSS 4, small in-repo UI components, lucide-react icons, CSS-only motion | One dark design system with no component-library dependency ([docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)) |
+| Charts | Recharts 3, plus custom SVG for the muscle map, rings and donut | |
+| Validation | Zod 4 | Profile and auth forms, the coach API body |
+| Backend | Supabase: PostgreSQL, Auth, Storage (`@supabase/supabase-js` 2) | Managed Postgres with row-level security as the authorization layer |
+| AI (optional) | Anthropic Messages API or any OpenAI-compatible chat completions API, via plain `fetch` | Configurable provider, no SDK ([ADR 0005](docs/decisions/0005-ai-provider-budget-cache.md)) |
+| Tests | Vitest 5 (unit), Vitest + `pg` on PostgreSQL 16 (database), Playwright 1.66 with axe-core (end-to-end and accessibility) | |
+| Tooling | ESLint 10, Prettier 3, GitHub Actions | Lint, typecheck, tests and build on every push to `main` and every pull request |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   subgraph Browser
-    Pages["Next.js pages<br/>(static HTML shell)"]
-    UI["Client components<br/>under /app"]
+    Pages["Static page and app shells"]
+    UI["Client components under /app"]
     Domain["src/lib/domain<br/>pure TypeScript rules"]
+    Research["Research registry<br/>src/lib/research"]
     Provider["DataStoreProvider"]
     Local["LocalDataStore<br/>(demo, localStorage)"]
     SupaStore["SupabaseDataStore<br/>(user's JWT)"]
-    Queue["Pending-sets queue<br/>(localStorage)"]
+    Queue["Pending-writes queue<br/>(localStorage)"]
+    Foods["foods.json<br/>(lazy import, empty)"]
   end
   subgraph Server["Next.js route handlers"]
     Coach["POST /api/coach<br/>GET /api/coach/status"]
   end
-  subgraph Supabase
+  subgraph Supabase["Supabase (not yet connected)"]
     Auth["Auth"]
     PG[("PostgreSQL<br/>RLS on every table")]
-    Storage["Storage<br/>private progress-photos bucket"]
+    Storage["Storage<br/>private progress-photos"]
   end
   AI["AI provider<br/>(Anthropic or OpenAI-compatible)"]
 
   Pages --> UI
   UI --> Domain
+  UI --> Research
+  UI --> Foods
   UI --> Provider
   Provider --> Local
   Provider --> SupaStore
-  UI --> Queue
-  Queue --> SupaStore
+  UI --> Queue --> SupaStore
   SupaStore --> Auth
   SupaStore --> PG
   SupaStore --> Storage
   UI -->|"Bearer token, question,<br/>summarized context"| Coach
-  Coach -->|"service role: verify token,<br/>read consent, usage ledger, cache"| Supabase
-  Coach -->|"only with consent<br/>and within caps"| AI
+  Coach -->|"service role: verify token,<br/>consent, usage ledger, cache"| Supabase
+  Coach -->|"evidence from registry;<br/>only with consent and within caps"| AI
 ```
 
-- Every `/app` page is a client component that reads and writes through one `DataStore` interface (`src/lib/data/store.ts`). In demo mode that is `LocalDataStore`; with an account it is `SupabaseDataStore`, which sends every query with the signed-in user's token so PostgreSQL row-level security decides what they can see.
-- Business rules (plan generation, progression, volume, nutrition targets, readiness, insights) are pure functions in `src/lib/domain` with unit tests beside them.
-- The only server code is the AI coach's two route handlers. They use the Supabase service-role key to verify tokens, read the consent flag and write the usage ledger and cache.
+- Every `/app` page is a client component that reads and writes through one `DataStore` interface: `LocalDataStore` in demo mode, `SupabaseDataStore` with an account, where PostgreSQL row-level security decides what the user can see ([ADR 0001](docs/decisions/0001-client-side-datastore.md), [ADR 0002](docs/decisions/0002-rls-authorization-boundary.md)).
+- Business rules are pure functions in `src/lib/domain` with unit tests beside them.
+- The only server code is the coach's two route handlers. Replies are checked so they can cite only registry sources supplied for that question ([ADR 0006](docs/decisions/0006-verified-citation-registry.md)).
 
-More detail, data-flow diagrams and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Database
 
-13 tables in `public` (`profiles`, `programs`, `workout_sessions`, `workout_sets`, `body_metrics`, `progress_photos`, `saved_meals`, `food_entries`, `user_supplements`, `daily_logs`, `recovery_checkins`, `ai_usage`, `ai_cache`) and one private Storage bucket. Every row belongs to an `auth.users` row with `ON DELETE CASCADE`. RLS is enabled on every table, `anon` has no table privileges, and composite foreign keys stop a row from pointing at another user's session, program or saved meal. ER diagram, constraints, policies and functions: [docs/DATABASE.md](docs/DATABASE.md).
+13 tables in `public` and one private Storage bucket, defined in four plain-SQL migrations. Every row belongs to an `auth.users` row with `ON DELETE CASCADE`; RLS is enabled on every table; `anon` has no table privileges; composite foreign keys stop a row from pointing at another user's session, program or saved meal. ER diagram, constraints, policies and functions: [docs/DATABASE.md](docs/DATABASE.md).
 
 ## Local setup
 
@@ -132,11 +131,11 @@ cp .env.example .env.local   # optional: the app runs in demo mode without any e
 npm run dev                  # http://localhost:3000
 ```
 
-Without Supabase variables, sign-in is disabled and only demo mode is available. To use real accounts locally, create a Supabase project, apply the migrations (below) and fill in the Supabase variables in `.env.local`.
+Without Supabase variables, sign-in is disabled and only demo mode is available. To use accounts, create a Supabase project, apply the migrations and fill in the Supabase variables ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 ### Environment variables
 
-All are optional. `.env.example` contains placeholders only. Never commit real values (`.env*` is gitignored, except `.env.example`).
+All are optional. `.env.example` contains placeholders only; never commit real values (`.env*` is gitignored except `.env.example`).
 
 | Variable | Used in | Purpose |
 | --- | --- | --- |
@@ -144,86 +143,109 @@ All are optional. `.env.example` contains placeholders only. Never commit real v
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser | Supabase anon (public) key. Safe to expose because RLS is the gate. Inlined at build time |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only (`src/lib/supabase/admin.ts`) | Verifies access tokens, reads AI consent, writes the AI usage ledger and cache. Bypasses RLS: never expose it |
 | `SUPABASE_URL` | Server only | Optional URL override for the service-role client (defaults to `NEXT_PUBLIC_SUPABASE_URL`) |
-| `AI_PROVIDER` | Server only | `anthropic`, `openai` (any OpenAI-compatible endpoint) or `none`. Missing or unknown values mean AI is off |
+| `AI_PROVIDER` | Server only | `anthropic`, `openai` (any OpenAI-compatible endpoint) or `none`. Missing or unknown means AI is off |
 | `AI_API_KEY` | Server only | Provider API key. Empty means AI is off |
 | `AI_MODEL` | Server only | Model id. Required for `openai`; for `anthropic` it defaults to `DEFAULT_ANTHROPIC_MODEL` in `src/lib/ai/config.ts` |
 | `AI_BASE_URL` | Server only | For OpenAI-compatible providers other than OpenAI. Must be `https` (plain `http` only for localhost) |
-| `AI_MONTHLY_BUDGET_USD` | Server only | Global estimated spend cap per UTC month. Code default 5 |
-| `AI_DAILY_REQUESTS_PER_USER` | Server only | Per-user AI requests per UTC day. Code default 20 |
-| `AI_MONTHLY_REQUESTS_PER_USER` | Server only | Per-user AI requests per UTC month. Code default 200 |
-| `AI_WARN_AT_FRACTION` | Server only | Show a warning once estimated spend reaches this fraction of the budget. Code default 0.8 |
-| `AI_INPUT_COST_PER_MTOK`, `AI_OUTPUT_COST_PER_MTOK` | Server only | Estimated USD per million tokens, used for spend estimates. Defaults are 4 / 20 (code and `.env.example`). For models listed in `KNOWN_MODEL_PRICES` the higher of this value and the listed price is used |
+| `AI_MONTHLY_BUDGET_USD` | Server only | Global estimated spend cap per UTC month. Default 5 |
+| `AI_DAILY_REQUESTS_PER_USER` | Server only | Per-user AI requests per UTC day. Default 20 |
+| `AI_MONTHLY_REQUESTS_PER_USER` | Server only | Per-user AI requests per UTC month. Default 200 |
+| `AI_WARN_AT_FRACTION` | Server only | Warn once estimated spend reaches this fraction of the budget. Default 0.8 |
+| `AI_INPUT_COST_PER_MTOK`, `AI_OUTPUT_COST_PER_MTOK` | Server only | Estimated USD per million tokens for spend estimates. Defaults 4 / 20. For models in `KNOWN_MODEL_PRICES` the higher of this and the listed price is used |
 
 ### Database migrations and seed
 
-- Migrations are plain SQL files in `supabase/migrations/`, applied in filename order: paste each file into the Supabase SQL editor, or run `supabase link --project-ref <ref>` and then `supabase db push`. See [supabase/README.md](supabase/README.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-- **There is no database seed.** Demo data is generated in the browser by `src/lib/data/demo-seed.ts` when someone opens `/demo`, and it is stored only in that browser. Real accounts start empty; the `handle_new_user` trigger creates their `profiles` row on sign-up.
+- Migrations are plain SQL files in `supabase/migrations/`, applied in filename order (SQL editor, or `supabase link` then `supabase db push`). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **There is no database seed.** Demo data is generated in the browser by `src/lib/data/demo-seed.ts`. Real accounts start empty; the `handle_new_user` trigger creates their `profiles` row on sign-up.
+
+### Food dataset
+
+`src/lib/domain/nutrition/foods/foods.json` ships empty. To build it, download the Canadian Nutrient File and run `node scripts/build-food-db.mjs` as described in [docs/data/FOODS.md](docs/data/FOODS.md). Nutrition values are never typed in by hand.
 
 ## Scripts
 
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Development server |
-| `npm run build` | Production build |
-| `npm run start` | Serve the production build |
+| `npm run build` / `npm run start` | Production build / serve it |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Unit tests (Vitest, `src/**/*.test.ts`) |
+| `npm test` | Unit tests (Vitest, `src/**/*.test.ts` and `tests/unit`) |
 | `npm run test:watch` | Unit tests in watch mode |
-| `npm run test:db` | Applies a Supabase stub and the real migrations to a throwaway PostgreSQL cluster, then runs the RLS and constraint tests (`scripts/test-db.sh`). Needs PostgreSQL server binaries, or `DATABASE_URL` pointing at an empty, disposable database |
-| `npm run test:e2e` | Playwright end-to-end tests. Run `npm run build` and `npx playwright install chromium` first |
+| `npm run test:db` | Applies a Supabase stub and the real migrations to a throwaway PostgreSQL cluster, then runs the RLS and constraint tests. Needs PostgreSQL server binaries, or `DATABASE_URL` pointing at an empty, disposable database |
+| `npm run test:e2e` | Playwright end-to-end and axe tests. Run `npm run build` and `npx playwright install chromium` first |
 | `npm run format` | Prettier |
 | `npm run check` | Typecheck, lint and unit tests |
+| `node scripts/build-research-doc.mjs [--check]` | Regenerates (or checks) `docs/RESEARCH_SOURCES.md` from the registry |
+| `node scripts/build-food-db.mjs …` | Builds the food dataset from an official download |
 
 ## Testing
 
-Results observed on 2026-12-26 when this documentation was written:
+Observed on 2026-12-26:
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Unit tests | `npx vitest run` | 36 files, 496 tests passed |
-| Database / RLS tests | `npm run test:db` | 1 file, 130 tests passed (PostgreSQL 16, throwaway local cluster) |
+| Unit tests | `npx vitest run` | 57 files, 785 tests passed |
+| Database / RLS tests | `npm run test:db` | 1 file, 141 tests passed (PostgreSQL 16, throwaway local cluster) |
 | Typecheck | `npx tsc --noEmit` | No errors |
 | Lint | `npx eslint .` | No problems reported |
-| Production build | `npm run build` | Succeeded; 21 routes (19 static, 2 dynamic: `/api/coach` and `/api/coach/status`) |
-| End-to-end | `npx playwright test` | Not run locally (Chromium could not be downloaded in the environment used). Runs in the CI `e2e` job: 7 desktop journeys and 1 mobile navigation test, all in demo mode |
+| Production build | `npx next build` | Succeeded; 23 route entries (21 static, 2 dynamic: `/api/coach`, `/api/coach/status`) |
+| End-to-end + axe | `npx playwright test` (CI) | Latest CI run: 19 passed, **2 failed**, 4 skipped. Failing: the axe check on `/app/nutrition` (`label-content-name-mismatch`) and the mobile navigation test. Not run locally (no browser available) |
 
 What the tests cover:
 
-- **Domain logic:** plan generation (day counts, equipment and limitation combinations, time budgets, volume caps), progression and plateaus, volume, nutrition targets and overrides, readiness, insights, meal suggestions, mobility, unit conversion.
-- **Data layer:** `LocalDataStore` behaviour, row mappers, `SupabaseDataStore` against a fake client, the pending-sets queue, the workout start and logging flow.
-- **AI coach:** request handler paths (401, 400, 403, 429, 502, 503, 200), budget caps, cache keys, providers with a mocked `fetch`, the safety screen, the summary builder and the rule-based fallback.
-- **Database:** RLS isolation for every table, `anon` lockout, check constraints, cascades, the one-active-program rule, AI-table permissions, storage policies and account deletion. [tests/db/README.md](tests/db/README.md) explains what the Supabase stub does and does not cover.
-- **Code coverage:** [not measured].
+- **Domain logic:** plan generation, progression and plateaus, volume and muscle activity, nutrition targets, readiness, insights, meals, mobility, units, plan and history edit operations.
+- **Data layer:** both storage adapters (Supabase against a fake client), row mappers, the pending-writes queue, the workout start and logging flow.
+- **AI coach:** every handler status path, budget caps, cache keys, providers with mocked `fetch`, the safety screen, evidence retrieval, citation validation and the rule-based fallback.
+- **Research and food data:** registry integrity, food search, portions, provenance, and the food build script.
+- **Database:** RLS isolation for every table, `anon` lockout, check constraints, cascades, the one-active-program rule, AI-table permissions, storage policies and account deletion ([tests/db/README.md](tests/db/README.md)).
+- **End-to-end (demo mode):** landing to demo, logging and finishing a workout, quick add, recovery check-in, coach, sign-in redirect, coach API 401, plan editing, editing a past workout, food search empty state, mobile navigation, and axe checks on 10 pages.
+- **Code coverage:** not measured.
 
-CI (`.github/workflows/ci.yml`) runs three jobs on every push to `main` and on pull requests: lint + typecheck + unit tests + build; database tests against a `postgres:16` service; Playwright end-to-end tests.
+CI (`.github/workflows/ci.yml`) runs three jobs on every push to `main` and on pull requests: lint + typecheck + unit tests + build; database tests on a `postgres:16` service; Playwright tests. Current results and history: [docs/STATUS.md](docs/STATUS.md#testing-status).
 
 ## Deployment
 
-Not deployed yet. The intended setup is Vercel (Hobby plan) for the Next.js app and Supabase (Free plan) for database, auth and storage; nothing requires a paid plan. Exact steps, environment variables, a post-deploy checklist and rollback: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Deployed on Vercel in demo mode at <https://elite-performance-ashy.vercel.app>. Connecting Supabase (accounts, photos) and optionally an AI provider is still to do; steps, checklist and rollback: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Privacy and security
 
 - Row-level security on every table is the authorization boundary; hidden UI is never relied on. Storage policies limit each user to their own folder in a private bucket.
-- Server-only secrets (`SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`) are read only in modules that import `server-only`, so importing them from a client component fails the build.
-- The AI coach stays off unless it is configured on the server **and** the user turns on consent in Settings. It then receives the question, recent coach exchanges and a capped plain-text summary that leaves out name, email, photos, free-text notes and food names.
-- Users can export all their data as JSON and delete their account from Settings.
+- Server-only secrets are read only in modules that import `server-only`, so importing them from a client component fails the build.
+- The AI coach stays off unless it is configured on the server **and** the user turns on consent. It then receives the question, recent coach exchanges and a capped summary without name, email, photos, free-text notes or food names. Citations in replies are limited to the verified registry; model-written links are removed.
+- Users can export all their data as JSON and delete their account.
 
-Data inventory, threat notes and known gaps: [docs/SECURITY.md](docs/SECURITY.md).
+Details and known gaps: [docs/SECURITY.md](docs/SECURITY.md).
 
-## Known limitations and future improvements
+## Documentation
 
-- Not deployed. The migrations have only been run against vanilla PostgreSQL with a Supabase stub, not against a hosted Supabase project.
-- No service worker: the app needs a connection to load. Only workout set logging is protected against dropped connections.
-- No food database, barcode scanning, wearable integrations or notifications.
-- Progress photos and AI answers need an account; demo mode uses the rule-based coach only.
-- AI budget checks are not atomic across concurrent requests, and the burst limiter is in memory per server instance.
-- Expired `ai_cache` rows are not cleaned up automatically.
-- Next steps: deploy and verify on hosted Supabase; scheduled cleanup of expired cache rows; an atomic budget reservation in SQL; a service worker for offline loading; a food database integration.
+| Document | Contents |
+| --- | --- |
+| [docs/STATUS.md](docs/STATUS.md) | Current milestone, outstanding issues, test and CI status, next priorities |
+| [docs/FEATURES.md](docs/FEATURES.md) | Every feature and its limitations |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, data flows, algorithms, trade-offs |
+| [docs/DATABASE.md](docs/DATABASE.md) | Schema, migrations, RLS model, functions, storage, how the RLS tests work |
+| [docs/SECURITY.md](docs/SECURITY.md) | Data inventory, external services, threat notes, known gaps |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Supabase, Vercel and AI setup, checklist, rollback |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Tokens, measured contrast, typography, layout, components, charts, muscle-map scale |
+| [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | Automated checks, CI results, expert WCAG 2.2 AA review, known gaps |
+| [docs/UX_REVIEW.md](docs/UX_REVIEW.md) | Expert review of key journeys with tap counts |
+| [docs/QUALITY_GATE.md](docs/QUALITY_GATE.md) | Quality gate across twelve areas |
+| [docs/decisions/](docs/decisions/README.md) | Architecture decision records 0001–0012 |
+| [docs/RESEARCH_SOURCES.md](docs/RESEARCH_SOURCES.md) | The verified research registry (generated) |
+| [docs/data/FOODS.md](docs/data/FOODS.md) | Food dataset source, licence and build |
+| [docs/PORTFOLIO_CASE_STUDY.md](docs/PORTFOLIO_CASE_STUDY.md) | Case study |
+| [CHANGELOG.md](CHANGELOG.md) | History by milestone |
+| [supabase/README.md](supabase/README.md), [tests/db/README.md](tests/db/README.md) | Migrations; database test harness |
 
-## Project status
+## Known limitations
 
-Portfolio project. Feature work for the first release is complete; the next step is deployment and verification on real infrastructure. History: [CHANGELOG.md](CHANGELOG.md). Case study: [docs/PORTFOLIO_CASE_STUDY.md](docs/PORTFOLIO_CASE_STUDY.md).
+- Supabase and AI are not connected on the deployment; the migrations have only run on vanilla PostgreSQL with a stub.
+- CI's end-to-end job is failing (see [docs/STATUS.md](docs/STATUS.md#outstanding-issues)).
+- The food dataset is empty.
+- No service worker, notifications, barcode scanning or wearable integrations.
+- AI budget checks are not atomic, the burst limiter is per server instance, and expired cache rows are not purged.
+- No Content-Security-Policy yet (baseline security headers only).
 
 ## License
 
@@ -233,4 +255,4 @@ The bundled Inter font (`src/app/fonts/InterVariable-latin.woff2`) is licensed u
 
 ## Disclaimer
 
-ELITE PERFORMANCE provides general fitness information. It is not medical advice. Calorie targets, readiness scores and one-rep-max figures are estimates. The app does not diagnose or treat any condition. Talk to a qualified professional before making significant changes to your training or diet, and stop any exercise that causes pain.
+ELITE PERFORMANCE provides general fitness information. It is not medical advice. Calorie targets, readiness scores, one-rep-max figures and muscle-volume ranges are estimates. The app does not diagnose or treat any condition. Talk to a qualified professional before making significant changes to your training or diet, and stop any exercise that causes pain.

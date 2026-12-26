@@ -2,34 +2,37 @@
 
 ## 1. Project summary
 
-ELITE PERFORMANCE is a web app for people who train on their own and want one place for their plan, workout log, nutrition and recovery. It generates a weekly training plan from a profile, logs workouts with progression suggestions, estimates nutrition targets, scores daily readiness, and offers a coach that works without AI and can optionally use one. It is a solo portfolio project built with Next.js 16, TypeScript and Supabase. It is not deployed yet and has no users; a demo mode with synthetic data runs entirely in the browser.
+ELITE PERFORMANCE is a web app for people who train on their own and want one place for their plan, workout log, nutrition and recovery. It generates and lets users edit a weekly training plan, logs workouts with progression suggestions, maps the week's training onto an interactive body diagram, estimates nutrition targets, scores daily readiness, and offers a coach that works without AI, cites only hand-checked research, and can optionally use an AI model. It is a solo portfolio project built with Next.js 16, TypeScript and Supabase.
+
+**Honest status (2026-12-26):** live as a demo-mode deployment at <https://elite-performance-ashy.vercel.app>, with synthetic data in the visitor's browser. No Supabase project or AI provider is connected yet, the food dataset is empty, and the CI end-to-end job is failing 2 of 25 tests. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
 
 ## 2. Problem
 
-Self-coached lifters typically split their training across a program from somewhere, a notes app or spreadsheet for logging, a calorie tracker, and nothing for recovery. Because the data is scattered, no tool can connect "this lift has stalled" with "sleep has been short and protein is low". Generic programs also ignore the equipment people have, how many days and minutes they can train, and movements they want to avoid.
+Self-coached lifters typically split their training across a program from somewhere, a notes app or spreadsheet for logging, a calorie tracker, and nothing for recovery. Because the data is scattered, no tool can connect "this lift has stalled" with "sleep has been short and protein is low". Generic programs also ignore the equipment people have, how many days and minutes they can train, and movements they want to avoid. Fitness apps that add "AI coaching" often present unsourced claims with confident formatting.
 
 ## 3. Solution
 
 - One data model (`src/lib/types.ts`) for profile, plan, sessions and sets, body metrics, food, supplements and recovery.
-- A deterministic plan generator that respects equipment, limitations, schedule and session length, and explains its choices.
-- A fast logger that prefills from history and suggests the next load or rep target using double progression.
-- Nutrition targets and readiness scores computed with documented formulas and always labelled as estimates.
-- A coach whose default answers are rules over the user's own data, so it costs nothing and can be tested; an AI model can be added behind consent, caps and a cache.
+- A deterministic plan generator that respects equipment, limitations, schedule, session length and priority muscles, explains its choices, and can then be edited by hand.
+- A fast logger that prefills from history and suggests the next load or rep target with double progression, and never loses a set to a bad connection.
+- A muscle map that shows, from completed sets only, which muscles the week reached.
+- Nutrition targets and readiness scores from documented formulas, always labelled as estimates; food entries labelled by where their numbers came from.
+- A coach whose default answers are rules over the user's own data, citing a registry of sources checked by hand; an AI model can be added behind consent, caps, a cache and citation validation.
 - Privacy built in: database row-level security, export and account deletion.
 
 ## 4. Key features (implemented)
 
-- Onboarding and plan generation (1–7 training days, 78-exercise library written for the project, substitutions, time budget, weekly volume balancing, rationale).
-- Workout logger with rest timer, swaps, warm-up sets, progression suggestions and offline-safe autosave.
-- Progress analytics: strength (e1RM and PRs), weekly volume per muscle, body measurements, nutrition; progress photos for accounts.
-- Nutrition targets with overrides, quick add, saved meals, water, diet- and allergen-filtered meal ideas.
-- Recovery check-in → readiness estimate with reasons; mobility routines.
-- Supplement tracking with information cards and in-app reminders.
-- Customizable dashboard.
-- Coach: rule-based insights, weekly summary and Q&A; optional AI answers (Anthropic or OpenAI-compatible).
-- Demo mode with six weeks of generated history; email/password and magic-link accounts; JSON export; account deletion.
+- Onboarding and plan generation (1–7 training days, six goals, 78-exercise library written for the project, substitutions, time budget, weekly volume balancing, priority muscles, rationale).
+- Plan editor: reorder, swap, add and remove exercises, edit prescriptions, move days, with live duration and volume warnings; pause and resume.
+- Workout logger with rest timer, swaps, warm-ups, per-exercise notes, live personal bests and offline-safe autosave; editing past workouts.
+- Interactive muscle map and exercise detail with a body diagram and technique guide.
+- Progress analytics: overview, strength, records, weekly volume per muscle, body measurements, nutrition; progress photos for accounts.
+- Nutrition targets, quick add, from-a-label entry, one-tap saved meals, water, meal ideas, provenance badges, and a food search UI (dataset pending).
+- Recovery check-in → readiness estimate; mobility routines; supplements with sourced information.
+- Dashboard with nine modules that can be hidden and reordered.
+- Coach with rule-based insights, weekly summary and Q&A with citations; optional AI answers.
 
-Not implemented: service worker / offline page loads, notifications, food database, wearables. See [FEATURES.md](FEATURES.md).
+Not implemented: offline page loads, notifications, barcode scanning, wearables. See [FEATURES.md](FEATURES.md).
 
 ## 5. Architecture
 
@@ -41,80 +44,113 @@ flowchart LR
   S --> PG[("Supabase Postgres<br/>RLS on every table")]
   S --> ST["Supabase Storage<br/>(private bucket)"]
   UI --> D["Pure domain rules<br/>src/lib/domain"]
+  UI --> RR["Research registry<br/>src/lib/research"]
   UI -->|"Bearer token + summary"| API["Next.js route handler<br/>/api/coach"]
   API -->|"service role:<br/>token check, consent,<br/>ledger, cache"| PG
-  API -->|"consent + within caps"| LLM["AI provider"]
+  API -->|"evidence from registry;<br/>consent + within caps"| LLM["AI provider"]
+  API -->|"validateCitations"| RR
 ```
 
-The pages are prerendered as a static shell; data loads in the browser through the `DataStore` interface. With an account, the browser queries Supabase directly with the user's token, and PostgreSQL row-level security is the authorization boundary. The only server code is the AI coach's route handlers. Business rules are pure TypeScript functions with unit tests. Details: [ARCHITECTURE.md](ARCHITECTURE.md).
+Pages are prerendered as static shells; data loads in the browser through the `DataStore` interface. With an account, the browser queries Supabase directly with the user's token, and PostgreSQL row-level security is the authorization boundary. The only server code is the coach's route handlers. Business rules are pure TypeScript functions with unit tests. Details: [ARCHITECTURE.md](ARCHITECTURE.md); decisions: [decisions/](decisions/README.md).
 
 ## 6. Engineering challenges
 
-**Offline-safe workout autosave.** A gym is a bad place for network connections, and losing a logged set is the worst failure for this kind of app. Every edit is written to a `localStorage` queue before it is sent (`src/lib/training/pending-queue.ts`). Entries are keyed by record and carry a revision number; a successful flush removes an entry only if its revision hasn't changed in the meantime, so an edit made during an in-flight save isn't lost. Session and set ids are client-generated UUIDs and every write is an upsert, so retries can't create duplicates. Sessions flush before their sets, sets whose session failed are held back, and a delete cancels a queued upsert of the same set. Failed writes retry on the `online` event, every 15 seconds and when the page is hidden, and `mergePending` overlays unsynced edits after a reload. The queue is a pure module with injected storage, which made the edge cases unit-testable.
+**Offline-safe workout autosave.** Every edit is written to a `localStorage` queue before it is sent. Entries carry a revision number; a flush removes an entry only if its revision hasn't changed meanwhile, so an edit made during a save isn't lost. Client-generated UUIDs and upserts make retries idempotent; sessions flush before their sets; a delete cancels a queued upsert. Retries run on `online`, every 15 s and when the page is hidden ([ADR 0007](decisions/0007-offline-safe-autosave.md)).
 
-**Proving row-level security without Supabase.** RLS is the whole authorization model, so it had to be tested against real PostgreSQL, but the tests also had to run in CI with no Supabase account. `tests/db/supabase-stub.sql` recreates just enough of Supabase (roles, `auth.users`, `auth.uid()` reading the same request settings PostgREST sets, the storage tables and `storage.foldername()`, Supabase-style default grants) for the real migrations to run unchanged on vanilla PostgreSQL 16. Each test sets the JWT claims and `set local role authenticated` inside a transaction, the same way PostgREST does, and rolls back. 130 tests cover isolation on every table, `anon` lockout, constraints, cascades, the AI tables, storage policies and account deletion. The stub's limits are documented rather than hidden ([DATABASE.md](DATABASE.md#how-the-rls-tests-work)).
+**Proving row-level security without Supabase.** A small SQL stub recreates just enough of Supabase (roles, `auth.uid()` reading PostgREST's request settings, storage tables, default grants) for the real migrations to run on vanilla PostgreSQL 16 in CI. Each test sets JWT claims and `set local role authenticated` in a transaction and rolls back. 141 tests cover isolation on every table, constraints, cascades, the AI tables, storage policies and account deletion; the stub's limits are documented ([ADR 0004](decisions/0004-rls-tests-on-vanilla-postgres.md)).
 
-**AI cost caps that fail closed.** The coach could otherwise run up a bill. Per-user daily and monthly caps and a global monthly budget are computed from a usage ledger that users can read but not write. Before each call, the handler estimates the worst case (a pessimistic 3 characters per token for the prompt plus the full output allowance) and refuses if that could cross the budget. Prices are never lower than the list price for known models. If the ledger can't be read or written, there is no provider call. Replies are cached for 24 hours under a key that includes the user id and hashes of the summary and history, so a cached answer can't be served to another user or describe stale data. Every refusal falls back to the rule-based coach. The handler takes all dependencies as parameters, so each status path is unit-tested without the network.
+**AI cost caps that fail closed.** Per-user and global caps come from a ledger users can read but not write. A pessimistic worst-case estimate must fit the budget before each call; if the ledger is unavailable, there is no call. Replies are cached per user for 24 hours; every refusal falls back to the rule-based coach ([ADR 0005](decisions/0005-ai-provider-budget-cache.md)).
 
-**Building on Next.js 16 with Cache Components.** With `cacheComponents` enabled, pages are prerendered as a static shell and anything that reads request-time data must sit inside a `Suspense` boundary; route handlers can't use the `runtime` or `dynamic` segment exports. The app shell (which uses `usePathname`) and the pages that read search params are wrapped in Suspense with skeleton fallbacks, and the coach routes rely on the default Node.js runtime (needed for `node:crypto` and the service-role client). The production build lists 19 static routes and only the 2 coach routes as dynamic.
+**Citation integrity.** A model can invent references. The server picks evidence notes for the question with a deterministic keyword matcher, builds the evidence block from the registry, and after every reply keeps only citation markers whose id is both in the registry and among those supplied; Markdown links lose their URL, bare URLs and domains are removed, and the user is told when something was removed. The citation list's titles and URLs always come from the registry ([ADR 0006](decisions/0006-verified-citation-registry.md)).
 
-**Deterministic plan generation under a time budget.** The generator maps a split onto the user's weekdays, resolves each template slot to an exercise they can do, and prescribes sets, reps, RIR and rest. It then has to make sessions fit the stated minutes without wrecking weekly balance: when it removes an exercise, it removes the one whose muscles get the most work elsewhere in the week. A second pass caps weekly sets per muscle, and a third adds sets to under-trained muscles only if the session still fits. The function is pure and deterministic, so tests can sweep combinations of day counts, equipment and limitations.
+**An accessible muscle map.** The figure is original SVG: each shape is drawn once and mirrored, so the body is exactly symmetric. Each of the 20 muscle groups is one button (both sides together) with a name that includes its level; arrow keys move between muscles and Escape clears. The numbers behind the colours count only completed working sets, with secondary muscles at half a set, matching the plan's volume convention ([ADR 0008](decisions/0008-svg-muscle-map-weighted-activity.md)).
 
-**A demo with zero infrastructure.** Reviewers shouldn't need an account or a backend. Because the UI only talks to the `DataStore` interface, a second adapter backed by `localStorage` gives the whole app (except photos and AI) a working demo. The local adapter mirrors database behaviour (upserts, one active program, cascading deletes, sets requiring a session) so the UI behaves the same in both modes. The demo seed uses the real plan generator and follows double progression over six weeks, with one lift deliberately stalled so plateau detection has something to report.
+**A plan editor that keeps the plan honest.** Every edit is a pure function that returns a new plan with recomputed minutes and weekly volume, so the editor can show live totals and warn when a session runs more than 10 minutes over the user's limit or a muscle exceeds 22 weekly sets. Reordering uses Move up/down buttons with announced results instead of drag and drop, which keeps it keyboard-accessible.
 
-## 7. Technical decisions
+**Next.js 16 Cache Components.** Pages are prerendered as static shells and anything that reads request-time data must sit behind `Suspense`. The app shell and every page that reads search params have page-shaped skeleton fallbacks; the build lists 21 static entries and only the 2 coach routes as dynamic ([ADR 0012](decisions/0012-cache-components-static-shells.md)).
 
-- **Client-side data layer + RLS** instead of server components fetching data: one UI for demo and accounts, a fully static build, and authorization enforced in the database. Trade-off: skeleton loading states on every page and no server-rendered personal data.
-- **Untrusted client-built coach summary:** the browser already has the data, so it builds the summary; the server never uses it for identity, consent, limits or billing.
-- **Original exercise library** instead of the wger API or dataset: wger's code is AGPL-licensed and its exercise data carries per-entry Creative Commons licences, so writing original entries avoids attribution and share-alike obligations and a runtime dependency, and lets each entry carry generator-specific fields (`avoidWith`, ordered `substitutes`, `loadIncrementKg`).
-- **Provider abstraction over `fetch`:** two small adapters (Anthropic, OpenAI-compatible) with fixed error codes; no SDK.
-- **Self-hosted Inter** through `next/font/local` so builds never depend on Google Fonts.
-- **Known compromises:** in-memory burst limiter per server instance; non-atomic budget check; plans stored as JSON documents.
+## 7. Research approach
 
-## 8. Testing and security
+- **Registry first.** 28 sources across 16 topics (volume, frequency, proximity to failure, rest, progression, protein, energy deficits, BMR, creatine, caffeine, fluids and electrolytes, vitamin D, supplement quality, sleep, deloads, the exercise library) live in `src/lib/research/sources.ts`. Each entry is recorded as opened and checked by hand on its access date (title, authors, year, venue and the specific claim) and lists its limitations. [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md) is generated from that file so the two can't drift.
+- **Five kinds of information kept apart:** verified external information, values the app calculates, user-entered data, estimates, and AI suggestions. Evidence notes say when a number is the app's own heuristic (for example the weekly volume ranges).
+- **Conservative wording.** Ranges are "typical", not targets; readiness and calorie numbers are estimates; a pain flag always means "recover".
+- **Limits:** a curated list assembled by the author, not a systematic review, and not reviewed by a coach, dietitian or clinician.
 
-- **Observed on 2026-12-26:** 496 unit tests in 36 files passed (`npx vitest run`); 130 database tests passed (`npm run test:db`); `tsc --noEmit` and ESLint reported no problems; `npm run build` succeeded.
-- **End-to-end:** 7 desktop journeys and 1 mobile navigation test (Playwright, demo mode) run in the CI `e2e` job; they were not run in the environment where this document was written.
-- **CI:** three GitHub Actions jobs on every push to `main` and pull request (checks + build, database tests on `postgres:16`, Playwright).
-- **Protections:** RLS on all 13 tables; `anon` with no table privileges; composite same-owner foreign keys; private photo bucket with per-user folder policies and signed URLs; server-only secrets enforced by `import "server-only"`; Zod validation and size limits on the coach API; consent checked on the server; per-user and global AI caps; an emergency-phrase screen that answers without a model; export and account deletion. Gaps are listed in [SECURITY.md](SECURITY.md#known-gaps).
-- **Coverage percentage:** [not measured].
+## 8. UX decisions
 
-## 9. Performance and cost
+From the expert review in [UX_REVIEW.md](UX_REVIEW.md) (no user testing has been done):
 
-Measured on 2026-12-26 from a local production build (`npm run build`):
+- **Two taps to log a set** from the dashboard when the prefilled suggestion is right (Start workout, Complete set); the rest timer starts automatically.
+- **One-tap saved meals** with Undo instead of a confirmation dialog, and the meal slot preselected by time of day.
+- **A one-screen check-in** with typical sleep prefilled and four 1–5 scales.
+- **Provenance in plain sight:** every food entry carries a Database, Label, Estimate or User badge.
+- **No third-party exercise media:** a body diagram and a written technique guide instead ([ADR 0009](decisions/0009-no-third-party-exercise-media.md)).
+- **Reorderable dashboard without holes:** modules pack a 12-column grid in the user's order, and visual order always equals focus order.
+- Known friction is listed honestly in the review (meal slot chosen before the tap, neutral check-in defaults, Recovery missing from the mobile tab bar).
+
+## 9. Testing, accessibility and security
+
+- **Observed on 2026-12-26:** 785 unit tests in 57 files passed (`npx vitest run`); 141 database tests passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
+- **CI (latest run, read 2026-12-26):** lint, typecheck, unit tests, build and database tests passed; the Playwright job had 19 passed, 2 failed and 4 skipped. The failures are an axe `label-content-name-mismatch` on the nutrition page's saved-meal buttons and the mobile navigation test. The previous commit's axe findings on all 10 checked pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container) were fixed in the latest commit.
+- **Accessibility:** measured contrast for every text token on every surface is ≥ 5.09:1; keyboard-operable composite widgets; reduced-motion handling. Gaps and an expert WCAG 2.2 AA review: [ACCESSIBILITY.md](ACCESSIBILITY.md).
+- **Security:** RLS on all 13 tables, `anon` locked out, same-owner composite foreign keys, private photo bucket, server-only secrets, consent checked on the server, AI caps, emergency screen, citation stripping, export and deletion. Gaps: [SECURITY.md](SECURITY.md#known-gaps).
+- **Coverage percentage:** not measured.
+
+## 10. Performance and cost
+
+Measured on 2026-12-26 from a local production build (`npx next build`, Next.js 16.5.3 with Turbopack):
 
 | Measurement | Value |
 | --- | --- |
-| Routes | 21: 19 prerendered static, 2 dynamic (`/api/coach`, `/api/coach/status`) |
-| Client JavaScript in `.next/static/chunks` (all routes combined, not per page) | 41 files, about 2,182 KiB uncompressed; about 640 KiB when all files are concatenated and gzipped |
-| CSS | 1 file, 59,031 bytes uncompressed |
-| Unit test run (`npx vitest run`) | 3.03 s for 496 tests (one machine, indicative only) |
-| Database test run | 421 ms for 130 tests, excluding cluster setup (indicative only) |
+| Route entries | 23: 21 prerendered static, 2 dynamic (`/api/coach`, `/api/coach/status`) |
+| All JavaScript in `.next/static` | 55 files, 2,665,567 bytes (2,603.1 KiB) uncompressed; 817.4 KiB when each file is gzipped (level 9) and the results summed |
+| CSS | 1 file, 71,439 bytes (69.8 KiB); 12.7 KiB gzipped |
+| Font | 1 WOFF2, 48,368 bytes |
 
-Not measured: per-route first-load JavaScript, Lighthouse scores, Core Web Vitals, API latency, real-world AI cost: [not measured].
+JavaScript per route, uncompressed and gzipped. **Method:** for each prerendered HTML file in `.next/server/app`, collect every `/_next/static/…` `.js` file it references (script tags, preload hints and the inline React Server Components payload), then sum those files' sizes on disk and their individual gzip (level 9) sizes. This approximates what a first visit downloads; it excludes chunks loaded later by dynamic import (such as the food dataset) and doesn't account for Brotli or HTTP caching.
 
-Cost:
+| Route | JS files | Uncompressed (KiB) | Gzipped (KiB) |
+| --- | --- | --- | --- |
+| `/`, `/privacy` | 9 | 603.5 | 187.9 |
+| `/demo` | 11 | 703.5 | 218.9 |
+| `/login` | 11 | 967.4 | 286.7 |
+| `/app` (dashboard) | 18 | 1,510.3 | 454.7 |
+| `/app/training` | 16 | 1,067.2 | 321.5 |
+| `/app/training/workout` | 16 | 1,068.1 | 321.2 |
+| `/app/training/edit` | 16 | 1,035.5 | 311.9 |
+| `/app/training/library` | 17 | 1,051.5 | 318.4 |
+| `/app/training/muscles` | 15 | 1,032.9 | 311.0 |
+| `/app/training/history` | 15 | 1,032.4 | 309.3 |
+| `/app/nutrition` | 20 | 1,551.3 | 464.3 |
+| `/app/progress` | 20 | 1,578.3 | 474.3 |
+| `/app/recovery` | 16 | 1,028.6 | 309.1 |
+| `/app/supplements` | 16 | 1,049.6 | 317.8 |
+| `/app/coach` | 18 | 1,108.3 | 340.5 |
+| `/app/settings` | 17 | 1,151.4 | 344.3 |
+| `/app/onboarding` | 17 | 1,156.1 | 347.1 |
 
-- Demo mode: $0, no infrastructure.
-- Planned hosting on Supabase Free and Vercel Hobby: $0 within their limits (estimate; plan terms checked on 2026-12-26 and subject to change).
-- AI: optional and off by default. Spend is bounded by the app's estimated caps (default `AI_MONTHLY_BUDGET_USD=5`) and by a provider-side spending limit. Actual spend: [not measured].
+The two largest chunks are Recharts (397,504 bytes, referenced by the dashboard, nutrition and progress pages) and supabase-js (249,152 bytes, referenced by every `/app` page and `/login`, including in demo mode where it isn't used). These are the main candidates for reduction.
 
-## 10. What I learned
+Not measured: Lighthouse scores and Core Web Vitals (no browser was available on the machine used; no field data exists), API latency, and real AI cost.
+
+Cost: demo mode needs no backend and is hosted on Vercel. The planned Supabase Free and Vercel Hobby setup costs $0 within their limits (plan terms change; re-check them). AI is optional and off by default, bounded by the app's caps (default `AI_MONTHLY_BUDGET_USD=5`) and a provider-side spending limit.
+
+## 11. What I learned
 
 [Author: personalize this section]
 
-- Treating the database as the authorization layer only works if it is tested like code; policies, grants and foreign keys can only be checked by running the real migrations against real PostgreSQL, which mocks can't do.
-- Designing writes as idempotent upserts with client-generated ids makes offline retry logic much simpler than tracking what has already been sent.
-- Cost controls for an LLM feature need a pessimistic estimate before the call and a fail-closed default when the accounting is unavailable.
-- Keeping business rules pure and framework-free made the most important logic (plans, progression, nutrition, readiness) the easiest to test.
-- A new framework version can change basic assumptions (here, Cache Components and Suspense requirements); reading the version's own documentation beat relying on older patterns.
-- A storage interface with two adapters paid for itself: it gave the project a zero-cost demo and made UI behaviour consistent across modes.
+- Treating the database as the authorization layer only works if it is tested like code, against real PostgreSQL.
+- Idempotent upserts with client-generated ids make offline retry logic much simpler.
+- Cost controls for an LLM feature need a pessimistic estimate before the call and a fail-closed default.
+- If an app shows citations, it must control them: generating the evidence on the server and validating every reply was simpler than trying to trust model output.
+- Keeping business rules pure and framework-free made the most important logic the easiest to test.
+- Automated accessibility checks found real problems (contrast, label-in-name) on the first run; adding them earlier would have been cheaper.
 
-## 11. Future work
+## 12. Future work
 
-1. Deploy to Supabase and Vercel and run the post-deploy checklist, including a two-account RLS check on the hosted project.
-2. Make the AI budget check atomic (reserve spend in a SQL function) and add a scheduled cleanup of expired `ai_cache` rows.
-3. Add a service worker so the app loads offline, not just set logging.
-4. Add a nonce-based Content-Security-Policy on top of the baseline security headers.
-5. Add a food database or barcode lookup.
-6. Measure performance (Lighthouse, per-route bundle size) and add automated bundle and dependency checks to CI.
+1. Fix the two failing end-to-end tests and keep CI green.
+2. Connect Supabase, apply the migrations and run the post-deploy checklist, including a two-account RLS check.
+3. Build the Canadian Nutrient File dataset.
+4. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
+5. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.
+6. Manual accessibility testing with screen readers and on real phones; usability testing with real users.
