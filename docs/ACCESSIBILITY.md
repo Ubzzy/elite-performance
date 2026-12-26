@@ -1,6 +1,6 @@
 # Accessibility
 
-Target: WCAG 2.2 level AA. This document has three parts: what is checked automatically, an **expert review** of the code and interaction design against WCAG 2.2 AA, and the known gaps. Status as of 2026-12-26 (commit `db56640`).
+Target: WCAG 2.2 level AA. This document has three parts: what is checked automatically, an **expert review** of the code and interaction design against WCAG 2.2 AA, and the known gaps. Status as of 2026-12-26 (commit `b4b4b55`).
 
 > **What this is and isn't.** The expert review below is the author's own review of the source code and behaviour, done without assistive-technology users. **No testing with disabled users or with screen readers on real devices has been done.** Automated checks catch only part of WCAG. Treat this as a starting point, not a conformance claim.
 
@@ -10,10 +10,11 @@ Target: WCAG 2.2 level AA. This document has three parts: what is checked automa
 
 ### Latest CI results (read from GitHub Actions on 2026-12-26)
 
-| Commit | Run | axe result |
-| --- | --- | --- |
-| `418c752` (axe checks added) | 51918343125 | 10 of 10 pages failed |
-| `db56640` (fixes, latest commit) | 51919474164 | 9 of 10 pages pass; `/app/nutrition` fails |
+| Commit                       | Run         | axe result                                 |
+| ---------------------------- | ----------- | ------------------------------------------ |
+| `418c752` (axe checks added) | 51918343125 | 10 of 10 pages failed                      |
+| `db56640` (fixes)            | 51919474164 | 9 of 10 pages pass; `/app/nutrition` fails |
+| `50b8f8a` (nutrition fixes)  | 51922084430 | 10 of 10 pages pass                        |
 
 Violations reported on `418c752` (unchanged on `bba8639`, which only renamed a migration):
 
@@ -24,9 +25,9 @@ Violations reported on `418c752` (unchanged on `bba8639`, which only renamed a m
 
 `db56640` fixed these: logo links now take their name from their visible text, `subtle` was raised to `#8b93a0` (now ≥ 5.09:1 on every surface, see below), the readiness chart's Recharts accessibility layer is turned off and its surface is not focusable, and the food search sets `aria-controls` only when the results list exists.
 
-**Still failing on the latest run:** `label-content-name-mismatch (serious): 4 × .snap-start.shrink-0:nth-child(1) > .max-w-[16rem].gap-0.text-left` on `/app/nutrition`. These are the saved-meal quick-add buttons (`src/components/nutrition/nutrition-view.tsx:530–537`): the visible text is "{meal} {kcal} kcal · {protein} g protein" but the `aria-label` is "Add {meal} to {slot}, {kcal} kcal, {protein} grams protein", so speech-input users saying the visible words may not match. Not fixed at the time of writing.
+**Failing on `db56640`, fixed in `50b8f8a`:** `label-content-name-mismatch` (serious) on 4 saved-meal quick-add buttons on `/app/nutrition` (`src/components/nutrition/nutrition-view.tsx`). The visible text was "{meal} {kcal} kcal · {protein} g protein" but the `aria-label` was "Add {meal} to {slot}, {kcal} kcal, {protein} grams protein", so speech-input users saying the visible words might not match. The `aria-label` was removed: the accessible name is now the visible text followed by visually hidden text ", add to {slot}".
 
-The same run also failed the mobile navigation test (`tests/e2e/mobile.spec.ts`), which is relevant to keyboard and pointer access on phones: on the Pixel 7 profile, after navigating to Nutrition, Playwright could not click the bottom tab bar's **Progress** link because a `<ul class="flex flex-col gap-3">` inside the main content "intercepts pointer events". This test has failed on every CI run since commit `f45a2aa`, and the `isolate` change in `db56640` did not fix it. The cause has not been confirmed (no browser was available where this document was written). See [STATUS.md](STATUS.md#outstanding-issues).
+The `db56640` run also failed the mobile navigation test (`tests/e2e/mobile.spec.ts`), which is relevant to pointer access on phones: on the Pixel 7 profile, after navigating to Nutrition, Playwright could not click the bottom tab bar's **Progress** link because a `<ul class="flex flex-col gap-3">` inside the main content "intercepted pointer events". It had failed on every CI run since `f45a2aa`. Cause: single-column grids used an implicit track whose minimum width is `auto`, so wide content (the saved-meal row, macro bars) widened the page past the viewport and over the tab bar. `50b8f8a` gives single-column grids across the app a shrinkable track (`grid-cols-1`, i.e. `minmax(0, 1fr)`) and adds `min-w-0` to `<main>`, so that content scrolls inside its card. The test passed in CI on `50b8f8a` and `d173144`, and Nutrition no longer overflows horizontally at narrow widths.
 
 ## Expert review (WCAG 2.2 AA)
 
@@ -80,7 +81,7 @@ Most controls are at least 44 × 44 px: `md` buttons, inputs, icon buttons, step
 ### Text resize, reflow and orientation (1.4.4, 1.4.10, 1.3.4)
 
 - The viewport does not disable zoom (no `maximum-scale` or `user-scalable`). Type uses `rem`, and `text-size-adjust` is 100 %.
-- Layouts are single-column below 640 px and the mobile test checks for no horizontal overflow on the dashboard; wide data tables scroll inside their own container.
+- Layouts are single-column below 640 px, using a shrinkable grid track so wide content can't widen the page, and the mobile test checks for no horizontal overflow on the dashboard; wide data tables scroll inside their own container.
 - Chart text is a fixed 12 px inside SVG and some compact labels are 10–11 px; they scale with browser zoom but not with a larger default font size.
 - 200 % zoom and 320 px reflow were **not** checked in a browser for this review.
 
@@ -91,11 +92,9 @@ Most controls are at least 44 × 44 px: `md` buttons, inputs, icon buttons, step
 
 ## Known gaps
 
-1. Saved-meal quick-add buttons fail `label-content-name-mismatch` (`src/components/nutrition/nutrition-view.tsx:536`); this is the remaining axe failure in CI.
-2. The mobile navigation e2e test fails: a list in the Nutrition page's main content intercepts taps on the bottom tab bar's Progress link on the Pixel 7 profile (`tests/e2e/mobile.spec.ts:9`; shell in `src/components/app/app-shell.tsx:73` and `mobile-nav.tsx:44`). Root cause unconfirmed.
-3. Text-field boundaries are below 3:1 (1.4.11).
-4. Overview and nutrition trend charts have no table or text list of their values.
-5. Small muscle shapes may be hard to tap on phones; target sizes not measured.
-6. Undo for food entries is only available while its 4-second toast is visible.
-7. Axe runs only on initial page states on desktop; dialogs, the workout logger, onboarding, the plan editor and the mobile layout are not scanned.
-8. No manual screen-reader pass (VoiceOver, TalkBack, NVDA), no 200 % zoom test, and no testing with disabled users.
+1. Text-field boundaries are below 3:1 (1.4.11).
+2. Overview and nutrition trend charts have no table or text list of their values.
+3. Small muscle shapes may be hard to tap on phones; target sizes not measured.
+4. Undo for food entries is only available while its 4-second toast is visible.
+5. Axe runs only on initial page states on desktop; dialogs, the workout logger, onboarding, the plan editor and the mobile layout are not scanned.
+6. No manual screen-reader pass (VoiceOver, TalkBack, NVDA), no 200 % zoom test, and no testing with disabled users.

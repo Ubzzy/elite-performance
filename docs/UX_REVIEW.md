@@ -1,6 +1,6 @@
 # UX review
 
-> **Expert review, not user testing.** This is the author's walkthrough of the code and the demo-mode interface, written on 2026-12-26 against commit `db56640`. **No usability testing with users has taken place**, and no analytics exist. Tap counts are derived from the code paths named below and the Playwright journeys in `tests/e2e/`, not from observed sessions.
+> **Expert review, not user testing.** This is the author's walkthrough of the code and the demo-mode interface, written on 2026-12-26 against commit `db56640`; later fixes are noted where they change a finding. **No usability testing with users has taken place**, and no analytics exist. Tap counts are derived from the code paths named below and the Playwright journeys in `tests/e2e/`, not from observed sessions.
 
 Conventions: "tap" means one click or tap. Counts start with the app open on the dashboard (`/app`), which is where `/demo` and sign-in land. Mobile means below 768 px (bottom tab bar: Dashboard, Training, Nutrition, Progress, Coach; Recovery, Supplements and Settings are not in the tab bar).
 
@@ -10,12 +10,12 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 
 **Steps (today is a planned training day):**
 
-| # | Action | Where |
-| --- | --- | --- |
-| 1 | Tap **Start workout** on the Today's training card | `src/components/dashboard/today-workout-card.tsx` |
-| — | The logger opens with every set prefilled from the progression suggestion (weight, reps) based on up to 20 earlier sessions of each exercise | `src/lib/training/start.ts` |
-| 2 | Tap **Complete set 1 of N** | `src/components/training/set-row.tsx` |
-| — | The set is queued locally and saved; the rest timer starts with the planned rest | `pending-queue.ts`, `use-rest-timer.ts` |
+| #   | Action                                                                                                                                       | Where                                             |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1   | Tap **Start workout** on the Today's training card                                                                                           | `src/components/dashboard/today-workout-card.tsx` |
+| —   | The logger opens with every set prefilled from the progression suggestion (weight, reps) based on up to 20 earlier sessions of each exercise | `src/lib/training/start.ts`                       |
+| 2   | Tap **Complete set 1 of N**                                                                                                                  | `src/components/training/set-row.tsx`             |
+| —   | The set is queued locally and saved; the rest timer starts with the planned rest                                                             | `pending-queue.ts`, `use-rest-timer.ts`           |
 
 **Taps:** 2 when the suggestion matches what was lifted. Each weight or rep change adds one tap per stepper step (the exercise's load increment, in the user's units), or one tap on "Use last time's …" to copy the previous performance. If an unfinished session exists, a resume prompt adds one tap. On a non-training day: Training tab → **Start this workout** on a plan day → complete set = 3 taps.
 
@@ -25,7 +25,7 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 - The resume prompt appears whenever an earlier session wasn't finished, which is correct but is an extra decision mid-gym.
 - On phones the logger, sticky progress bar, rest timer and tab bar share the screen; the logger scrolls the current set into the gap between them (`workout-logger.tsx`), which depends on fixed pixel offsets (190 px).
 
-**Changed during development (from the commit history):** prefilled sets and progression suggestions; an offline-safe save queue so a dropped connection can't lose a set ([ADR 0007](decisions/0007-offline-safe-autosave.md)); a sticky progress bar, current-set focus and live personal-best feedback (`f45a2aa`); editing past workouts, including sets, notes, start time and duration (`6848670`), so a mistake no longer has to be fixed mid-session.
+**Changed during development (from the commit history):** prefilled sets and progression suggestions; an offline-safe save queue so a dropped connection can't lose a set ([ADR 0007](decisions/0007-offline-safe-autosave.md)); a sticky progress bar, current-set focus and live personal-best feedback (`f45a2aa`); editing past workouts, including sets, notes, start time and duration (`6848670`), so a mistake no longer has to be fixed mid-session; a pause and resume control on the rest timer, each exercise's best from earlier sessions, and RIR prefilled at the plan's target so a set done as planned needs no RIR change (`d173144`).
 
 **Remaining issues:** no "repeat last set" shortcut beyond the previous-performance button; offset-based scrolling is untested on small or very tall phones; the mobile navigation e2e test currently fails (see [STATUS.md](STATUS.md#outstanding-issues)).
 
@@ -35,12 +35,12 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 
 **Steps:**
 
-| # | Action | Where |
-| --- | --- | --- |
-| 1 | Tap **Nutrition** (tab bar or sidebar), or **Log** on the dashboard nutrition card | `nav-config.ts`, `nutrition-card.tsx` |
-| — | The meal slot is preselected by time of day | `defaultSlotForTime`, `nutrition-view.tsx:83` |
-| 2 | Tap the saved meal's chip (name, kcal and protein shown) | `nutrition-view.tsx:530` |
-| — | The entry is added with a **User** provenance badge and a toast with **Undo** | `entryFromSavedMeal`, toast |
+| #   | Action                                                                             | Where                                         |
+| --- | ---------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1   | Tap **Nutrition** (tab bar or sidebar), or **Log** on the dashboard nutrition card | `nav-config.ts`, `nutrition-card.tsx`         |
+| —   | The meal slot is preselected by time of day                                        | `defaultSlotForTime`, `nutrition-view.tsx:83` |
+| 2   | Tap the saved meal's chip (name, kcal and protein shown)                           | `nutrition-view.tsx:530`                      |
+| —   | The entry is added with a **User** provenance badge and a toast with **Undo**      | `entryFromSavedMeal`, toast                   |
 
 **Taps:** 2. Choosing a different meal slot first adds one tap.
 
@@ -49,10 +49,9 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 - The slot must be chosen before tapping the chip; a meal logged late lands in the time-of-day slot unless the user notices.
 - On phones the chips scroll horizontally, so only the first few saved meals are visible without swiping.
 - Undo is only available for the 4 seconds the toast is visible.
-- The chips' accessible names don't contain their visible text, which fails axe's `label-content-name-mismatch` rule in CI ([ACCESSIBILITY.md](ACCESSIBILITY.md#known-gaps)).
 - The food database search is built but its dataset is empty, so search shows an empty state ([data/FOODS.md](data/FOODS.md)).
 
-**Changed during development:** saved meals moved to one-tap chips on the main nutrition screen; Undo on add and delete; provenance badges so database, label, estimate and user values are distinguishable (`6848670`).
+**Changed during development:** saved meals moved to one-tap chips on the main nutrition screen; Undo on add and delete; provenance badges so database, label, estimate and user values are distinguishable (`6848670`); the chips' accessible names now start with their visible text, which fixed axe's `label-content-name-mismatch` failure, and the chip row scrolls inside its card instead of widening the page on phones (`50b8f8a`).
 
 **Remaining issues:** move the slot choice next to the confirmation (or let the toast change it); fix the chips' accessible names; build the food dataset.
 
@@ -62,14 +61,14 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 
 **Steps:**
 
-| # | Action | Where |
-| --- | --- | --- |
-| 1 | Tap **30-second check-in** on the readiness card | `readiness-card.tsx:92` |
-| — | The form is prefilled: sleep hours from the profile's typical sleep, the four 1–5 ratings at a neutral 3, no pain flag | `draftFrom`, `src/lib/nutrition-ui/recovery.ts` |
-| 2–5 | Set sleep quality, energy, soreness and stress (one tap each, only if not 3) | `checkin-form.tsx` |
-| 6 | Adjust sleep hours if different (stepper, 0.5 h steps) | |
-| 7 | Tap **Save check-in** | |
-| — | Score (0–100), level (Train / Reduce / Recover) and up to three reasons are shown | `assessReadiness` |
+| #   | Action                                                                                                                 | Where                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1   | Tap **30-second check-in** on the readiness card                                                                       | `readiness-card.tsx:92`                         |
+| —   | The form is prefilled: sleep hours from the profile's typical sleep, the four 1–5 ratings at a neutral 3, no pain flag | `draftFrom`, `src/lib/nutrition-ui/recovery.ts` |
+| 2–5 | Set sleep quality, energy, soreness and stress (one tap each, only if not 3)                                           | `checkin-form.tsx`                              |
+| 6   | Adjust sleep hours if different (stepper, 0.5 h steps)                                                                 |                                                 |
+| 7   | Tap **Save check-in**                                                                                                  |                                                 |
+| —   | Score (0–100), level (Train / Reduce / Recover) and up to three reasons are shown                                      | `assessReadiness`                               |
 
 **Taps:** minimum 2 (open, save with defaults); typically 4–7. If today's check-in exists, the page shows the result with **Edit**.
 

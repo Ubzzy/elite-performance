@@ -4,7 +4,7 @@
 
 ELITE PERFORMANCE is a web app for people who train on their own and want one place for their plan, workout log, nutrition and recovery. It generates and lets users edit a weekly training plan, logs workouts with progression suggestions, maps the week's training onto an interactive body diagram, estimates nutrition targets, scores daily readiness, and offers a coach that works without AI, cites only hand-checked research, and can optionally use an AI model. It is a solo portfolio project built with Next.js 16, TypeScript and Supabase.
 
-**Honest status (2026-12-26):** live as a demo-mode deployment at <https://elite-performance-ashy.vercel.app>, with synthetic data in the visitor's browser. No Supabase project or AI provider is connected yet, the food dataset is empty, and the CI end-to-end job is failing 2 of 25 tests. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
+**Honest status (2026-12-26):** live as a demo-mode deployment at <https://elite-performance-ashy.vercel.app>, with synthetic data in the visitor's browser. No Supabase project or AI provider is connected yet and the food dataset is empty. All CI jobs passed on `50b8f8a` and `d173144`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
 
 ## 2. Problem
 
@@ -90,8 +90,8 @@ From the expert review in [UX_REVIEW.md](UX_REVIEW.md) (no user testing has been
 
 ## 9. Testing, accessibility and security
 
-- **Observed on 2026-12-26:** 785 unit tests in 57 files passed (`npx vitest run`); 141 database tests passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
-- **CI (latest run, read 2026-12-26):** lint, typecheck, unit tests, build and database tests passed; the Playwright job had 19 passed, 2 failed and 4 skipped. The failures are an axe `label-content-name-mismatch` on the nutrition page's saved-meal buttons and the mobile navigation test. The previous commit's axe findings on all 10 checked pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container) were fixed in the latest commit.
+- **Observed on 2026-12-26:** 797 unit tests in 58 files passed (`npx vitest run`); 141 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
+- **CI (read 2026-12-26):** all jobs passed on `50b8f8a`, `d173144` and `b4b4b55`; Playwright on `b4b4b55`: 21 passed, 0 failed, 4 skipped (food search with an empty dataset, the mobile-only test on the desktop project, and screenshot capture on both projects), with axe passing on all 10 checked pages. The first axe run failed all 10 pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container); `db56640` fixed those, and `50b8f8a` fixed the last two failures (label-in-name on the saved-meal buttons, and the mobile navigation test).
 - **Accessibility:** measured contrast for every text token on every surface is ≥ 5.09:1; keyboard-operable composite widgets; reduced-motion handling. Gaps and an expert WCAG 2.2 AA review: [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **Security:** RLS on all 13 tables, `anon` locked out, same-owner composite foreign keys, private photo bucket, server-only secrets, consent checked on the server, AI caps, emergency screen, citation stripping, export and deletion. Gaps: [SECURITY.md](SECURITY.md#known-gaps).
 - **Coverage percentage:** not measured.
@@ -100,34 +100,34 @@ From the expert review in [UX_REVIEW.md](UX_REVIEW.md) (no user testing has been
 
 Measured on 2026-12-26 from a local production build (`npx next build`, Next.js 16.5.3 with Turbopack):
 
-| Measurement | Value |
-| --- | --- |
-| Route entries | 23: 21 prerendered static, 2 dynamic (`/api/coach`, `/api/coach/status`) |
+| Measurement                      | Value                                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Route entries                    | 23: 21 prerendered static, 2 dynamic (`/api/coach`, `/api/coach/status`)                                                   |
 | All JavaScript in `.next/static` | 55 files, 2,665,567 bytes (2,603.1 KiB) uncompressed; 817.4 KiB when each file is gzipped (level 9) and the results summed |
-| CSS | 1 file, 71,439 bytes (69.8 KiB); 12.7 KiB gzipped |
-| Font | 1 WOFF2, 48,368 bytes |
+| CSS                              | 1 file, 71,439 bytes (69.8 KiB); 12.7 KiB gzipped                                                                          |
+| Font                             | 1 WOFF2, 48,368 bytes                                                                                                      |
 
 JavaScript per route, uncompressed and gzipped. **Method:** for each prerendered HTML file in `.next/server/app`, collect every `/_next/static/…` `.js` file it references (script tags, preload hints and the inline React Server Components payload), then sum those files' sizes on disk and their individual gzip (level 9) sizes. This approximates what a first visit downloads; it excludes chunks loaded later by dynamic import (such as the food dataset) and doesn't account for Brotli or HTTP caching.
 
-| Route | JS files | Uncompressed (KiB) | Gzipped (KiB) |
-| --- | --- | --- | --- |
-| `/`, `/privacy` | 9 | 603.5 | 187.9 |
-| `/demo` | 11 | 703.5 | 218.9 |
-| `/login` | 11 | 967.4 | 286.7 |
-| `/app` (dashboard) | 18 | 1,510.3 | 454.7 |
-| `/app/training` | 16 | 1,067.2 | 321.5 |
-| `/app/training/workout` | 16 | 1,068.1 | 321.2 |
-| `/app/training/edit` | 16 | 1,035.5 | 311.9 |
-| `/app/training/library` | 17 | 1,051.5 | 318.4 |
-| `/app/training/muscles` | 15 | 1,032.9 | 311.0 |
-| `/app/training/history` | 15 | 1,032.4 | 309.3 |
-| `/app/nutrition` | 20 | 1,551.3 | 464.3 |
-| `/app/progress` | 20 | 1,578.3 | 474.3 |
-| `/app/recovery` | 16 | 1,028.6 | 309.1 |
-| `/app/supplements` | 16 | 1,049.6 | 317.8 |
-| `/app/coach` | 18 | 1,108.3 | 340.5 |
-| `/app/settings` | 17 | 1,151.4 | 344.3 |
-| `/app/onboarding` | 17 | 1,156.1 | 347.1 |
+| Route                   | JS files | Uncompressed (KiB) | Gzipped (KiB) |
+| ----------------------- | -------- | ------------------ | ------------- |
+| `/`, `/privacy`         | 9        | 603.5              | 187.9         |
+| `/demo`                 | 11       | 703.5              | 218.9         |
+| `/login`                | 11       | 967.4              | 286.7         |
+| `/app` (dashboard)      | 18       | 1,510.3            | 454.7         |
+| `/app/training`         | 16       | 1,067.2            | 321.5         |
+| `/app/training/workout` | 16       | 1,068.1            | 321.2         |
+| `/app/training/edit`    | 16       | 1,035.5            | 311.9         |
+| `/app/training/library` | 17       | 1,051.5            | 318.4         |
+| `/app/training/muscles` | 15       | 1,032.9            | 311.0         |
+| `/app/training/history` | 15       | 1,032.4            | 309.3         |
+| `/app/nutrition`        | 20       | 1,551.3            | 464.3         |
+| `/app/progress`         | 20       | 1,578.3            | 474.3         |
+| `/app/recovery`         | 16       | 1,028.6            | 309.1         |
+| `/app/supplements`      | 16       | 1,049.6            | 317.8         |
+| `/app/coach`            | 18       | 1,108.3            | 340.5         |
+| `/app/settings`         | 17       | 1,151.4            | 344.3         |
+| `/app/onboarding`       | 17       | 1,156.1            | 347.1         |
 
 The two largest chunks are Recharts (397,504 bytes, referenced by the dashboard, nutrition and progress pages) and supabase-js (249,152 bytes, referenced by every `/app` page and `/login`, including in demo mode where it isn't used). These are the main candidates for reduction.
 
@@ -145,12 +145,12 @@ Cost: demo mode needs no backend and is hosted on Vercel. The planned Supabase F
 - If an app shows citations, it must control them: generating the evidence on the server and validating every reply was simpler than trying to trust model output.
 - Keeping business rules pure and framework-free made the most important logic the easiest to test.
 - Automated accessibility checks found real problems (contrast, label-in-name) on the first run; adding them earlier would have been cheaper.
+- A CSS grid's implicit track has a minimum width of `auto`, so one wide child (a scrolling row of chips) widened the whole page on phones and pushed content over the fixed tab bar, which broke taps in the mobile test. Giving single-column grids a `minmax(0, 1fr)` track fixed it.
 
 ## 12. Future work
 
-1. Fix the two failing end-to-end tests and keep CI green.
-2. Connect Supabase, apply the migrations and run the post-deploy checklist, including a two-account RLS check.
-3. Build the Canadian Nutrient File dataset.
-4. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
-5. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.
-6. Manual accessibility testing with screen readers and on real phones; usability testing with real users.
+1. Connect Supabase, apply the migrations and run the post-deploy checklist, including a two-account RLS check.
+2. Build the Canadian Nutrient File dataset.
+3. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
+4. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.
+5. Manual accessibility testing with screen readers and on real phones; usability testing with real users.
