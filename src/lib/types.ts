@@ -91,6 +91,8 @@ export type Allergen = (typeof ALLERGENS)[number];
 export const DASHBOARD_MODULES = [
   "today_workout",
   "readiness",
+  "weekly_summary",
+  "muscle_map",
   "nutrition",
   "hydration_supplements",
   "strength",
@@ -98,6 +100,20 @@ export const DASHBOARD_MODULES = [
   "insight",
 ] as const;
 export type DashboardModule = (typeof DASHBOARD_MODULES)[number];
+
+/**
+ * Resolve the dashboard's module order: the user's saved order first (unknown
+ * ids dropped, duplicates removed), then any remaining modules in default order.
+ */
+export function orderDashboardModules(saved: readonly string[] | null | undefined): DashboardModule[] {
+  const known = new Set<string>(DASHBOARD_MODULES);
+  const out: DashboardModule[] = [];
+  for (const id of saved ?? []) {
+    if (known.has(id) && !out.includes(id as DashboardModule)) out.push(id as DashboardModule);
+  }
+  for (const id of DASHBOARD_MODULES) if (!out.includes(id)) out.push(id);
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // Profile
@@ -137,6 +153,12 @@ export interface Profile {
   nutritionOverrides: NutritionOverrides;
   /** Dashboard modules the user has hidden. */
   hiddenModules: DashboardModule[];
+  /**
+   * Preferred dashboard order. Modules not listed keep their default position
+   * after the listed ones (see orderDashboardModules), so new modules appear
+   * automatically for existing users.
+   */
+  dashboardOrder: DashboardModule[];
   /** Explicit consent to send summarized app data to a third-party AI provider. */
   aiConsent: boolean;
   onboardingComplete: boolean;
@@ -182,6 +204,10 @@ export interface Exercise {
   substitutes: string[];
   /** Suggested load increment in kg when progressing. */
   loadIncrementKg: number;
+  /** Relative technical difficulty, for the library filter. */
+  difficulty?: "beginner" | "intermediate" | "advanced";
+  /** 1–3 common technique mistakes, written for this project. */
+  commonMistakes?: string[];
   /** True when load is not tracked (bodyweight-only holds, mobility). */
   bodyweight?: boolean;
 }

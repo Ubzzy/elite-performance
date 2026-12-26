@@ -426,6 +426,19 @@ describe("cross-user isolation", () => {
       ),
     ).rejects.toThrow(CHECK);
   });
+
+  it("dashboard order and hidden modules only accept known module ids", async () => {
+    await asUser(A, (q) =>
+      q("update public.profiles set dashboard_order = $2, hidden_modules = $3 where id = $1", [
+        A,
+        ["muscle_map", "today_workout"],
+        ["weekly_summary"],
+      ]),
+    );
+    await expect(
+      asUser(A, (q) => q("update public.profiles set dashboard_order = $2 where id = $1", [A, ["weather"]])),
+    ).rejects.toThrow(CHECK);
+  });
 });
 
 // ---------------------------------------------------------------------------

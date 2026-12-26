@@ -47,6 +47,7 @@ export const DEMO_PROFILE: ProfileInput = {
   nutritionEnabled: true,
   nutritionOverrides: {},
   hiddenModules: [],
+  dashboardOrder: [],
   aiConsent: false,
   onboardingComplete: true,
 };

@@ -112,6 +112,7 @@ export const profileInputSchema = z.object({
   nutritionEnabled: z.boolean(),
   nutritionOverrides: nutritionOverridesSchema,
   hiddenModules: uniqueEnumArray(DASHBOARD_MODULES),
+  dashboardOrder: uniqueEnumArray(DASHBOARD_MODULES),
   aiConsent: z.boolean(),
   onboardingComplete: z.boolean(),
 });
@@ -146,6 +147,7 @@ export function defaultProfileInput(): ProfileInput {
     nutritionEnabled: true,
     nutritionOverrides: {},
     hiddenModules: [],
+    dashboardOrder: [],
     aiConsent: false,
     onboardingComplete: false,
   };

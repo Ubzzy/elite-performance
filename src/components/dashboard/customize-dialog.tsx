@@ -15,6 +15,8 @@ export const MODULE_INFO: Record<DashboardModule, { label: string; description: 
     description: "Today's session or rest-day advice, and the week so far",
   },
   readiness: { label: "Readiness", description: "Today's check-in result and the 7-day trend" },
+  weekly_summary: { label: "Weekly summary", description: "Sessions, sets, volume and records over the last 7 days" },
+  muscle_map: { label: "Muscle map", description: "Which muscles you trained in the last 7 days" },
   nutrition: { label: "Nutrition", description: "Calories and protein against today's targets" },
   hydration_supplements: {
     label: "Water & supplements",

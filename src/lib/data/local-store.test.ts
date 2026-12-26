@@ -47,6 +47,7 @@ const profileInput = (overrides: Partial<ProfileInput> = {}): ProfileInput => ({
   nutritionEnabled: true,
   nutritionOverrides: {},
   hiddenModules: [],
+  dashboardOrder: [],
   aiConsent: false,
   onboardingComplete: true,
   ...overrides,

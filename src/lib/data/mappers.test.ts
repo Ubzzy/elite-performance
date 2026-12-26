@@ -70,6 +70,7 @@ const profile: Profile = {
   nutritionEnabled: true,
   nutritionOverrides: { proteinG: 170 },
   hiddenModules: ["insight"],
+  dashboardOrder: ["insight", "today_workout"],
   aiConsent: false,
   onboardingComplete: true,
   createdAt: TS,

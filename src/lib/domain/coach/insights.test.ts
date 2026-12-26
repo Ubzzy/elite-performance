@@ -46,6 +46,7 @@ const PROFILE: Profile = {
   nutritionEnabled: true,
   nutritionOverrides: {},
   hiddenModules: [],
+  dashboardOrder: [],
   aiConsent: false,
   onboardingComplete: true,
   createdAt: "2026-10-01T00:00:00.000Z",

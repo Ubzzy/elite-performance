@@ -142,6 +142,8 @@ export const ALLERGEN_LABELS: Record<Allergen, string> = {
 export const MODULE_LABELS: Record<DashboardModule, { label: string; description: string }> = {
   today_workout: { label: "Today's workout", description: "The session planned for today." },
   readiness: { label: "Readiness", description: "Your recovery check-in and training advice." },
+  weekly_summary: { label: "Weekly summary", description: "Sessions, sets, volume and records this week." },
+  muscle_map: { label: "Muscle map", description: "Which muscles you trained this week." },
   nutrition: { label: "Nutrition", description: "Calories and protein so far today." },
   hydration_supplements: { label: "Hydration & supplements", description: "Water and daily supplements." },
   strength: { label: "Strength progress", description: "Recent lifts and personal records." },

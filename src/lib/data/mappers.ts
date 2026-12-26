@@ -72,6 +72,7 @@ export interface ProfileRow {
   nutrition_enabled: boolean;
   nutrition_overrides: NutritionOverrides | null;
   hidden_modules: string[];
+  dashboard_order: string[];
   ai_consent: boolean;
   onboarding_complete: boolean;
   created_at: Timestamp;
@@ -280,6 +281,7 @@ export function profileFromRow(r: ProfileRow): Profile {
     nutritionEnabled: r.nutrition_enabled,
     nutritionOverrides: r.nutrition_overrides ?? {},
     hiddenModules: (r.hidden_modules ?? []) as DashboardModule[],
+    dashboardOrder: (r.dashboard_order ?? []) as DashboardModule[],
     aiConsent: r.ai_consent,
     onboardingComplete: r.onboarding_complete,
     createdAt: toIso(r.created_at),
@@ -313,6 +315,7 @@ export function profileToRow(input: ProfileInput, id: string): ProfileWrite {
     nutrition_enabled: input.nutritionEnabled,
     nutrition_overrides: input.nutritionOverrides ?? {},
     hidden_modules: [...new Set(input.hiddenModules)],
+    dashboard_order: [...new Set(input.dashboardOrder ?? [])],
     ai_consent: input.aiConsent,
     onboarding_complete: input.onboardingComplete,
   };
