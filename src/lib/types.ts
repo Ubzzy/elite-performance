@@ -344,6 +344,11 @@ export interface NutritionTargets extends Macros {
     tdee: number;
     method: "mifflin_st_jeor" | "default";
     adjustmentPct: number;
+    /** Weight used for protein/fat/water (bodyweight capped at BMI 30). */
+    referenceWeightKg?: number;
+    /** True when the calorie floor (max(BMR, 1200)) limited a deficit. */
+    floorApplied?: boolean;
+    notes?: string[];
   };
 }
 
