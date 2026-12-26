@@ -32,11 +32,13 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
   await row.getByRole("button", { name: /^Complete set 1 of / }).dispatchEvent("click");
   await expect(row.getByRole("button", { name: /^Mark set 1 of .* as not done$/ })).toBeVisible();
 
+  // "Set 1" is the first working set; a warm-up before it can make its set number 2.
+  const sessionId = new URL(page.url()).searchParams.get("session");
   await expect
     .poll(async () => {
       const d = await demoDoc(page);
-      const sets = d.sets as { completed: boolean; setNumber: number; weightKg: number | null }[];
-      return sets.some((s) => s.completed && s.setNumber === 1 && s.weightKg === 77.5);
+      const sets = d.sets as { sessionId: string; completed: boolean; weightKg: number | null }[];
+      return sets.some((s) => s.sessionId === sessionId && s.completed && s.weightKg === 77.5);
     })
     .toBe(true);
 
