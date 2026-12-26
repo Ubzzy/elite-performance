@@ -22,4 +22,11 @@ describe("coach cache keys", () => {
     expect(coachCacheKey({ ...base, summary: "S2" })).not.toBe(k);
     expect(coachCacheKey({ ...base, history: [{ role: "user", content: "hi" }] })).not.toBe(k);
   });
+
+  it("changes with the evidence source ids supplied to the model", () => {
+    const k = coachCacheKey({ ...base, sourceIds: ["morton-2018-protein"] });
+    expect(coachCacheKey({ ...base, sourceIds: ["morton-2018-protein", "jager-2017-issn-protein"] })).not.toBe(k);
+    expect(coachCacheKey(base)).not.toBe(k);
+    expect(coachCacheKey({ ...base, sourceIds: ["morton-2018-protein"] })).toBe(k);
+  });
 });

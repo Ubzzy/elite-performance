@@ -2,9 +2,11 @@
 
 import { AlertTriangle } from "lucide-react";
 
+import { SourceList } from "@/components/research/source-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GENERAL_SUPPLEMENT_DISCLAIMER, SUPPLEMENT_INFO } from "@/lib/domain/supplements";
+import { sourcesByIds } from "@/lib/research/evidence";
 
 import { SUPPLEMENT_KINDS } from "./supplement-dialog";
 
@@ -68,6 +70,7 @@ export function SupplementInfo() {
                     ))}
                   </ul>
                 </div>
+                <SourceList items={sourcesByIds(info.sourceIds)} />
               </TabsContent>
             );
           })}

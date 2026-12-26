@@ -1,6 +1,17 @@
 "use client";
 
-import { CalendarClock, Dumbbell, History, Play, RefreshCw, RotateCcw, Sparkles } from "lucide-react";
+import {
+  CalendarClock,
+  Dumbbell,
+  History,
+  PauseCircle,
+  Pencil,
+  Play,
+  PlayCircle,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -12,6 +23,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
 import { useDataStore, useStore } from "@/lib/data/provider";
+import { nowIso } from "@/lib/data/store";
 import {
   findInProgressSession,
   generatePlan,
@@ -21,16 +33,17 @@ import {
   volumeFromPlan,
 } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
-import { WEEK_ORDER, weekdayLabel } from "@/lib/training/labels";
+import { WEEK_ORDER, shortDate, weekdayLabel } from "@/lib/training/labels";
 import { useNow } from "@/lib/training/use-now";
 import { formatMinutes } from "@/lib/training/workout";
-import type { PlanDay, Profile, SessionWithSets, TrainingPlan } from "@/lib/types";
+import type { PlanDay, Profile, Program, SessionWithSets, TrainingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { CoverageChart } from "./coverage-chart";
 import { ExerciseDetailDialog } from "./exercise-detail-dialog";
 import { ErrorBlock, LoadingBlock, PainNote } from "./page-state";
 import { PlanDayCard } from "./plan-day-card";
+import { RegenerateDialog, type RegenerateMode } from "./regenerate-dialog";
 import { TrainingNav } from "./training-nav";
 
 function startHref(day: PlanDay): string {
@@ -61,7 +74,7 @@ export function PlanView() {
         <ErrorBlock title="Couldn't load your plan" error={data.error} onRetry={data.reload} />
       ) : data.data?.program ? (
         <ActivePlan
-          plan={data.data.program.plan}
+          program={data.data.program}
           sessions={data.data.sessions}
           profile={profile}
           onPlanChanged={data.reload}
@@ -159,36 +172,106 @@ function NoProgram({ profile, onActivated }: { profile: Profile; onActivated: ()
 // ---------------------------------------------------------------------------
 
 function ActivePlan({
-  plan,
+  program,
   sessions,
   profile,
   onPlanChanged,
 }: {
-  plan: TrainingPlan;
+  program: Program;
   sessions: SessionWithSets[];
   profile: Profile | null;
   onPlanChanged: () => void;
 }) {
   const store = useStore();
   const toast = useToast();
-  const [confirmOpen, setConfirmOpen] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
+  const plan = program.plan;
+  const paused = !!program.pausedAt;
+  const [regenMode, setRegenMode] = React.useState<RegenerateMode | null>(null);
+  const [pauseOpen, setPauseOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState<"regen" | "pause" | "resume" | null>(null);
   const [detailId, setDetailId] = React.useState<string | null>(null);
 
   async function regenerate() {
     if (!profile) return;
-    setBusy(true);
+    const restart = regenMode === "restart";
+    setBusy("regen");
     try {
       await store.activateProgram(generatePlan(profile));
-      setConfirmOpen(false);
-      toast.success("New plan ready", "Your logged workouts and records are unchanged.");
+      setRegenMode(null);
+      toast.success(
+        restart ? "Program restarted" : "New plan ready",
+        "Your logged workouts and records are unchanged.",
+      );
       onPlanChanged();
     } catch (err) {
-      toast.error("Couldn't regenerate your plan", err instanceof Error ? err.message : undefined);
+      toast.error(
+        restart ? "Couldn't restart your program" : "Couldn't regenerate your plan",
+        err instanceof Error ? err.message : undefined,
+      );
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
+
+  async function setPaused(pause: boolean) {
+    setBusy(pause ? "pause" : "resume");
+    try {
+      await store.updateProgram({ ...program, pausedAt: pause ? nowIso() : null });
+      setPauseOpen(false);
+      if (pause)
+        toast.success("Program paused", "Resume whenever you're ready. You can still log any workout.");
+      else toast.success("Program resumed", "Welcome back. Today's workout is ready when you are.");
+      onPlanChanged();
+    } catch (err) {
+      toast.error(
+        pause ? "Couldn't pause your program" : "Couldn't resume your program",
+        err instanceof Error ? err.message : undefined,
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const manage = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Manage program</CardTitle>
+        <CardDescription>
+          {program.customized ? "Edited by you." : "As generated from your profile."}{" "}
+          {paused && program.pausedAt ? `Paused since ${shortDate(program.pausedAt)}.` : "Active."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <Link href="/app/training/edit" className={buttonVariants({ variant: "secondary", block: true })}>
+          <Pencil aria-hidden="true" />
+          Edit plan
+        </Link>
+        {paused ? (
+          <Button block onClick={() => void setPaused(false)} loading={busy === "resume"}>
+            <PlayCircle aria-hidden="true" />
+            Resume program
+          </Button>
+        ) : (
+          <Button variant="secondary" block onClick={() => setPauseOpen(true)} disabled={busy !== null}>
+            <PauseCircle aria-hidden="true" />
+            Pause program
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          block
+          onClick={() => setRegenMode("restart")}
+          disabled={!profile || busy !== null}
+        >
+          <RotateCcw aria-hidden="true" />
+          Restart program
+        </Button>
+        <p className="text-xs text-subtle">
+          Restarting builds a fresh plan from your profile. Your workout history is always kept.
+        </p>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <>
@@ -202,37 +285,78 @@ function ActivePlan({
               <History aria-hidden="true" />
               History
             </Link>
-            <Button variant="secondary" onClick={() => setConfirmOpen(true)} disabled={!profile}>
+            <Link href="/app/training/edit" className={buttonVariants({ variant: "secondary" })}>
+              <Pencil aria-hidden="true" />
+              Edit plan
+            </Link>
+            <Button variant="secondary" onClick={() => setRegenMode("regenerate")} disabled={!profile}>
               <RefreshCw aria-hidden="true" />
               Regenerate plan
             </Button>
           </>
         }
       />
-      <TodayHero plan={plan} sessions={sessions} />
-      <PlanBody plan={plan} profile={profile} sessions={sessions} canStart onShowExercise={setDetailId} />
+      {paused && program.pausedAt ? (
+        <section
+          aria-label="Program paused"
+          className="mb-4 flex flex-col gap-3 rounded-xl border border-secondary/30 bg-secondary-soft p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <PauseCircle className="mt-0.5 size-5 shrink-0 text-secondary" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-foreground">
+                Program paused since {shortDate(program.pausedAt)}. Resume whenever you&apos;re ready.
+              </p>
+              <p className="text-sm text-muted">
+                Your plan is kept as it is. You can still log any workout while it&apos;s paused.
+              </p>
+            </div>
+          </div>
+          <Button className="shrink-0" onClick={() => void setPaused(false)} loading={busy === "resume"}>
+            <PlayCircle aria-hidden="true" />
+            Resume
+          </Button>
+        </section>
+      ) : null}
+      <TodayHero plan={plan} sessions={sessions} paused={paused} />
+      <PlanBody
+        plan={plan}
+        profile={profile}
+        sessions={sessions}
+        canStart
+        onShowExercise={setDetailId}
+        sidebar={manage}
+      />
 
+      <RegenerateDialog
+        open={regenMode !== null}
+        onOpenChange={(o) => !o && setRegenMode(null)}
+        mode={regenMode ?? "regenerate"}
+        customized={program.customized}
+        busy={busy === "regen"}
+        onConfirm={() => void regenerate()}
+      />
       <Dialog
-        open={confirmOpen}
-        onOpenChange={(o) => !busy && setConfirmOpen(o)}
-        title="Regenerate your plan?"
-        description="We'll build a fresh week from your current profile: goal, schedule, session length, equipment and movements to avoid."
+        open={pauseOpen}
+        onOpenChange={(o) => busy !== "pause" && setPauseOpen(o)}
+        title="Pause your program?"
+        description="Good for holidays, busy weeks or time off. Your plan stays exactly as it is."
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={busy}>
+            <Button variant="secondary" onClick={() => setPauseOpen(false)} disabled={busy === "pause"}>
               Cancel
             </Button>
-            <Button onClick={regenerate} loading={busy}>
-              Regenerate
+            <Button onClick={() => void setPaused(true)} loading={busy === "pause"}>
+              Pause program
             </Button>
           </>
         }
       >
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
-          <li>Your workout history, sets and personal records are kept.</li>
-          <li>The current plan is archived and the new one becomes active.</li>
-          <li>Changed your schedule or equipment? Update your profile in Settings first.</li>
+          <li>The dashboard stops suggesting today&apos;s workout until you resume.</li>
+          <li>You can still log any workout from your plan.</li>
+          <li>Your history and records are kept.</li>
         </ul>
       </Dialog>
       <ExerciseDetailDialog
@@ -244,7 +368,15 @@ function ActivePlan({
   );
 }
 
-function TodayHero({ plan, sessions }: { plan: TrainingPlan; sessions: SessionWithSets[] }) {
+function TodayHero({
+  plan,
+  sessions,
+  paused = false,
+}: {
+  plan: TrainingPlan;
+  sessions: SessionWithSets[];
+  paused?: boolean;
+}) {
   const now = useNow(60_000);
   const [anyOpen, setAnyOpen] = React.useState(false);
 
@@ -280,6 +412,22 @@ function TodayHero({ plan, sessions }: { plan: TrainingPlan; sessions: SessionWi
             <RotateCcw aria-hidden="true" />
             Resume workout
           </Link>
+        }
+      />
+    );
+  } else if (paused) {
+    content = (
+      <HeroLayout
+        eyebrow="Program paused"
+        title="Train whenever you like"
+        detail="Any workout from your plan can still be logged while your program is paused."
+        action={
+          startable.length > 0 ? (
+            <Button size="touch" onClick={() => setAnyOpen(true)}>
+              <Play aria-hidden="true" />
+              Start a workout
+            </Button>
+          ) : null
         }
       />
     );
@@ -413,12 +561,15 @@ function PlanBody({
   sessions,
   canStart,
   onShowExercise,
+  sidebar,
 }: {
   plan: TrainingPlan;
   profile: Profile | null;
   sessions: SessionWithSets[];
   canStart: boolean;
   onShowExercise: (id: string) => void;
+  /** Extra card(s) at the top of the side column. */
+  sidebar?: React.ReactNode;
 }) {
   const now = useNow(60_000);
   const todayWeekday = now > 0 ? new Date(now).getDay() : -1;
@@ -473,6 +624,7 @@ function PlanBody({
       </section>
 
       <div className="flex min-w-0 flex-col gap-6">
+        {sidebar}
         <Card>
           <CardHeader>
             <CardTitle>Why this plan</CardTitle>

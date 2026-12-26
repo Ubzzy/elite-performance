@@ -25,7 +25,7 @@ import {
   fetchCoachStatus,
   type CoachUsage,
 } from "@/lib/coach/api-client";
-import { answerWithRules } from "@/lib/coach/fallback";
+import { answerWithRulesCited } from "@/lib/coach/fallback";
 import { loadCoachContext, MissingProfileError } from "@/lib/coach/load-context";
 import { summarizeContext } from "@/lib/coach/summarize";
 import { useDataStore, useStore } from "@/lib/data/provider";
@@ -82,7 +82,10 @@ export function CoachView() {
   const onAsk = React.useCallback(
     async (question: string, previous: Parameters<typeof buildHistory>[0]): Promise<CoachReply> => {
       if (!data) return { content: "Your data is still loading. Please try again in a moment.", origin: "rules" };
-      const rules = (note?: string): CoachReply => ({ content: answerWithRules(question, data), origin: "rules", note });
+      const rules = (note?: string): CoachReply => {
+        const answer = answerWithRulesCited(question, data);
+        return { content: answer.content, citations: answer.citations, origin: "rules", note };
+      };
       if (aiMode === "demo" || aiMode === "no_consent") return rules();
       if (aiMode === "unconfigured") return rules(fallbackReasonMessage("not_configured"));
 
@@ -90,7 +93,7 @@ export function CoachView() {
       if (!token) return rules(fallbackReasonMessage("unauthorized"));
       const res = await askCoach({ question, history: buildHistory(previous), context: summary, accessToken: token });
       if (res.usage) setUsage(res.usage);
-      if (res.kind === "ok") return { content: res.reply, origin: res.origin };
+      if (res.kind === "ok") return { content: res.reply, origin: res.origin, citations: res.citations };
       return rules(fallbackReasonMessage(res.reason));
     },
     [aiMode, data, summary],

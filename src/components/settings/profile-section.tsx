@@ -12,6 +12,7 @@ import {
 } from "@/components/onboarding/profile-fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { RegenerateDialog } from "@/components/training/regenerate-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useStore } from "@/lib/data/provider";
@@ -38,7 +39,11 @@ const TABS: { value: string; label: string; fields: DraftField[] }[] = [
   { value: "schedule", label: "Schedule", fields: ["trainingDays", "sessionMinutes"] },
   { value: "equipment", label: "Equipment", fields: ["equipment", "limitations", "limitationNotes"] },
   { value: "body", label: "Body", fields: ["age", "sex", "height", "weight", "bodyFat"] },
-  { value: "lifestyle", label: "Lifestyle", fields: ["activityLevel", "sleep", "dietPreferences", "allergies"] },
+  {
+    value: "lifestyle",
+    label: "Lifestyle",
+    fields: ["activityLevel", "sleep", "dietPreferences", "allergies"],
+  },
 ];
 
 export function ProfileSection({ profile }: { profile: Profile }) {
@@ -52,6 +57,8 @@ export function ProfileSection({ profile }: { profile: Profile }) {
   const [saving, setSaving] = React.useState(false);
   const [planInput, setPlanInput] = React.useState<ProfileInput | null>(null);
   const [updatingPlan, setUpdatingPlan] = React.useState(false);
+  /** Set while asking whether to replace a hand-edited plan. */
+  const [confirmInput, setConfirmInput] = React.useState<ProfileInput | null>(null);
 
   // Units are edited in their own card; carry the new units into this form's text.
   if (draft.input.units !== profile.units) {
@@ -65,11 +72,30 @@ export function ProfileSection({ profile }: { profile: Profile }) {
     setDraft((d) => update(d));
   }, []);
 
+  /** Regenerates right away, or first asks when the current plan was edited by hand. */
+  async function requestPlanUpdate(input: ProfileInput) {
+    setUpdatingPlan(true);
+    let customized = false;
+    try {
+      customized = (await store.getActiveProgram())?.customized ?? false;
+    } catch {
+      // Can't tell: ask, so hand edits are never replaced silently.
+      customized = true;
+    }
+    if (customized) {
+      setUpdatingPlan(false);
+      setConfirmInput(input);
+      return;
+    }
+    await updatePlan(input);
+  }
+
   async function updatePlan(input: ProfileInput) {
     setUpdatingPlan(true);
     try {
       await store.activateProgram(generatePlan(input));
       setPlanInput(null);
+      setConfirmInput(null);
       toast.success("Your plan was updated", "Your workout history is kept.");
     } catch (err) {
       console.error("Plan update failed", err);
@@ -104,7 +130,7 @@ export function ProfileSection({ profile }: { profile: Profile }) {
           title: "Profile saved",
           description: "These changes affect your training plan.",
           duration: 8000,
-          action: { label: "Update my plan", onClick: () => void updatePlan(next) },
+          action: { label: "Update my plan", onClick: () => void requestPlanUpdate(next) },
         });
       } else {
         toast.success(
@@ -151,7 +177,7 @@ export function ProfileSection({ profile }: { profile: Profile }) {
                 <Button variant="ghost" size="sm" onClick={() => setPlanInput(null)} disabled={updatingPlan}>
                   Not now
                 </Button>
-                <Button size="sm" onClick={() => void updatePlan(planInput)} loading={updatingPlan}>
+                <Button size="sm" onClick={() => void requestPlanUpdate(planInput)} loading={updatingPlan}>
                   <RefreshCw aria-hidden="true" />
                   Update my plan
                 </Button>
@@ -200,6 +226,24 @@ export function ProfileSection({ profile }: { profile: Profile }) {
           </Button>
         </CardFooter>
       </form>
+      <RegenerateDialog
+        open={confirmInput !== null}
+        onOpenChange={(o) => {
+          if (!o) {
+            setConfirmInput(null);
+            setPlanInput(null);
+            toast.toast({
+              tone: "info",
+              title: "Kept your edited plan",
+              description: "You can edit it any time from Training.",
+            });
+          }
+        }}
+        mode="update"
+        customized
+        busy={updatingPlan}
+        onConfirm={() => confirmInput && void updatePlan(confirmInput)}
+      />
     </Card>
   );
 }

@@ -8,8 +8,18 @@
  * Order of checks for POST:
  *   bearer token present → server can verify tokens → token valid → body valid
  *   → profile.aiConsent → emergency screen (fixed reply, no model) → provider
- *   and ledger configured → burst limit → cache (free) → budget caps with a
- *   worst-case pre-flight estimate → provider call → record usage → cache.
+ *   and ledger configured → burst limit → evidence retrieval → cache (free) →
+ *   budget caps with a worst-case pre-flight estimate → provider call →
+ *   record usage → cache → citation validation.
+ *
+ * Citations: the server picks up to MAX_EVIDENCE_NOTES evidence notes for the
+ * question with a deterministic keyword matcher (lib/coach/retrieve) and adds
+ * them to the prompt. The evidence block is built from the registry on the
+ * server, never from the request, and has its own cap (MAX_EVIDENCE_CHARS),
+ * so MAX_CONTEXT_CHARS for the client's data summary is unchanged. Every reply,
+ * fresh or cached, goes through validateCitations against exactly the ids that
+ * were supplied, and is returned with structured citations { id, title, url }.
+ * The raw model text is what is cached; validation is deterministic.
  */
 import { z } from "zod";
 
@@ -26,6 +36,9 @@ import type { BurstLimiter } from "./burst";
 import { CACHE_TTL_MS, coachCacheKey } from "./cache";
 import type { BudgetConfig } from "./config";
 import { AiProviderError, type AiChatMessage, type AiProvider } from "./providers";
+import { buildEvidenceContext, retrieveEvidence } from "@/lib/coach/retrieve";
+
+import { validateCitations, type Citation } from "./citations";
 import { buildUserPrompt, COACH_SYSTEM_PROMPT, screenInput, type SafetyCategory } from "./safety";
 
 export const MAX_QUESTION_CHARS = 1000;
@@ -79,7 +92,7 @@ export interface UsageSummary {
 }
 
 export type CoachResponseBody =
-  | { reply: string; origin: "ai" | "cache"; usage: UsageSummary }
+  | { reply: string; origin: "ai" | "cache"; usage: UsageSummary; citations: Citation[] }
   | { reply: string; origin: "rules"; safety: SafetyCategory }
   | { fallback: true; reason: FallbackReason; usage?: UsageSummary }
   | { error: "unauthorized" | "invalid_request" };
@@ -171,8 +184,26 @@ export async function handleCoachRequest(
     return { status: 429, body: { fallback: true, reason: "burst" } };
   }
 
-  const messages: AiChatMessage[] = [...history, { role: "user", content: buildUserPrompt(context, question) }];
-  const key = coachCacheKey({ userId, model: provider.model, question, summary: context, history });
+  const evidence = buildEvidenceContext(retrieveEvidence(question));
+  const messages: AiChatMessage[] = [
+    ...history,
+    { role: "user", content: buildUserPrompt(context, question, evidence.text) },
+  ];
+  const key = coachCacheKey({
+    userId,
+    model: provider.model,
+    question,
+    summary: context,
+    history,
+    sourceIds: evidence.sourceIds,
+  });
+  const finish = (raw: string) => {
+    const checked = validateCitations(raw, evidence.sourceIds);
+    if (checked.removedCitations || checked.removedLinks) {
+      log("coach.citations_removed", { citations: checked.removedCitations, links: checked.removedLinks });
+    }
+    return checked;
+  };
 
   try {
     const cached = await ledger.getCache(key, userId, now);
@@ -188,7 +219,11 @@ export async function handleCoachRequest(
         createdAt: now,
       });
       const status = await checkBudget(ledger, userId, config, now);
-      return { status: 200, body: { reply: cached, origin: "cache", usage: usageFrom(status) } };
+      const checked = finish(cached);
+      return {
+        status: 200,
+        body: { reply: checked.text, origin: "cache", usage: usageFrom(status), citations: checked.citations },
+      };
     }
 
     const promptChars = COACH_SYSTEM_PROMPT.length + messages.reduce((n, m) => n + m.content.length, 0);
@@ -246,11 +281,13 @@ export async function handleCoachRequest(
     }
 
     const spentAfter = budget.spentThisMonthUsd + cost;
+    const checked = finish(completion.text);
     return {
       status: 200,
       body: {
-        reply: completion.text,
+        reply: checked.text,
         origin: "ai",
+        citations: checked.citations,
         usage: {
           requestsToday: budget.requestsToday + 1,
           dailyLimit: budget.dailyLimit,

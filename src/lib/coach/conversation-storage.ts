@@ -4,6 +4,7 @@
  * Keyed by account (or "demo") so two people sharing a browser don't see
  * each other's chat in the same tab session.
  */
+import { normalizeCitations, type Citation } from "@/lib/ai/citations";
 import type { CoachMessage } from "@/lib/types";
 
 const PREFIX = "ep-coach-conversation:v1:";
@@ -30,8 +31,11 @@ function isMessage(v: unknown): v is CoachMessage {
   );
 }
 
-/** A stored message may carry a note explaining why built-in guidance was used. */
-export type StoredCoachMessage = CoachMessage & { note?: string };
+/**
+ * A stored message may carry a note explaining why built-in guidance was used
+ * and the verified citations shown under it.
+ */
+export type StoredCoachMessage = CoachMessage & { note?: string; citations?: Citation[] };
 
 export function loadConversation(ownerKey: string): StoredCoachMessage[] {
   const raw = storage()?.getItem(PREFIX + ownerKey);
@@ -43,6 +47,11 @@ export function loadConversation(ownerKey: string): StoredCoachMessage[] {
       .filter(isMessage)
       .map((m) => m as StoredCoachMessage)
       .map((m) => (typeof m.note === "string" ? m : { ...m, note: undefined }))
+      // Re-check citations against the registry so stored data can't add links.
+      .map((m) => {
+        const citations = normalizeCitations((m as { citations?: unknown }).citations);
+        return { ...m, citations: citations.length ? citations : undefined };
+      })
       .slice(-MAX_STORED_MESSAGES);
   } catch {
     return [];

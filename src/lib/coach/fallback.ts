@@ -6,6 +6,11 @@
  * volume, readiness, nutrition targets, substitutions). Every answer is
  * labelled as built-in guidance, never invents numbers, and says when data
  * is missing. Emergency messages get the same fixed safety reply as the AI path.
+ *
+ * Evidence-based statements carry [src:<id>] markers for sources in the
+ * verified research registry; `answerWithRulesCited` returns them as
+ * structured citations (same rendering as AI answers), and `answerWithRules`
+ * returns plain text with the markers removed.
  */
 import { addDaysIso, sessionLocalDate, type CoachContextData } from "@/lib/domain/coach/context";
 import {
@@ -34,7 +39,9 @@ import {
 } from "@/lib/domain/training";
 import { formatWeight, roundTo } from "@/lib/domain/units";
 import type { CoachInsight, Exercise, MuscleGroup, SessionWithSets, SupplementKind } from "@/lib/types";
+import { stripCitationMarkers, validateCitations, type Citation } from "@/lib/ai/citations";
 import { screenInput } from "@/lib/ai/safety";
+import { RESEARCH_SOURCES } from "@/lib/research/sources";
 
 export const RULES_LABEL = "Built-in guidance (rule-based, from your logged data):";
 
@@ -77,6 +84,9 @@ export function detectIntent(question: string): CoachIntent {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Citation markers for registry source ids, e.g. "[src:morton-2018-protein]". */
+const cite = (...ids: string[]) => ids.map((id) => `[src:${id}]`).join("");
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const bullet = (lines: string[]) => lines.map((l) => `- ${l}`).join("\n");
@@ -176,8 +186,9 @@ function supplementAnswer(question: string): string {
             ? "protein"
             : "other";
   const info = SUPPLEMENT_INFO[kind];
+  const markers = kind === "other" ? "" : ` ${cite(...info.sourceIds)}`;
   return [
-    `${info.title}: ${info.summary}`,
+    `${info.title}: ${info.summary}${markers}`,
     bullet([...info.typicalUse.slice(0, 2), ...info.cautions.slice(0, 2)]),
     GENERAL_SUPPLEMENT_DISCLAIMER,
   ].join("\n");
@@ -227,7 +238,7 @@ function deloadAnswer(d: CoachContextData): string {
     scores.length ? `Recent readiness averages ${Math.round(mean(scores.slice(-7)))} (an estimate).` : "No recovery check-ins yet, so readiness isn't factored in.",
   ];
   const how = rec.recommend
-    ? "A simple deload: same exercises, about half the sets, loads around 10% lighter, stop well short of failure, for one week."
+    ? `A simple deload: same exercises, about half the sets, loads around 10% lighter, stop well short of failure, for one week. ${cite("bell-2023-deload")}`
     : "";
   return [rec.reason, bullet(facts), how].filter(Boolean).join("\n");
 }
@@ -265,7 +276,7 @@ function exerciseProgressAnswer(ex: Exercise, d: CoachContextData): string {
     const tips =
       top > 0 && ex.loadIncrementKg > 0
         ? [
-            `Keep ${formatWeight(top, units)} and aim for one more clean rep on your first set next time.`,
+            `Keep ${formatWeight(top, units)} and aim for one more clean rep on your first set next time. ${cite("acsm-2009-progression")}`,
             `If it still won't move, drop to about ${formatWeight(roundToIncrement(top * 0.9, ex.loadIncrementKg), units)} for a week and build back up.`,
           ]
         : ["Slow the lowering phase or add a short pause for a couple of weeks, keeping every rep clean."];
@@ -307,18 +318,22 @@ function volumeAnswer(d: CoachContextData): string {
     if (got < min && (planned[m] ?? 0) > 0) low.push(`${muscleLabel(m)} ${roundTo(got, 1)} sets (typical ${min}–${max})`);
     if (got > max) high.push(`${muscleLabel(m)} ${roundTo(got, 1)} sets (typical ${min}–${max})`);
   }
-  const lines = [`Hard sets in the last 7 days across ${week.length} session${week.length === 1 ? "" : "s"} (secondary muscles count half):`];
+  const lines = [
+    `Hard sets in the last 7 days across ${week.length} session${week.length === 1 ? "" : "s"} (secondary muscles count half ${cite("pelland-2026-volume-frequency")}):`,
+  ];
   lines.push(low.length ? `Below the usual range:\n${bullet(low)}` : "No planned muscle group is below the usual range.");
   if (high.length) lines.push(`Above the usual range (fine short-term, watch recovery):\n${bullet(high)}`);
   const coverage = topInsights(d, (i) => i.id === "coverage", 1);
   if (coverage.length) lines.push(coverage[0]);
-  lines.push("Ranges are rules of thumb for your experience level, not hard limits.");
+  lines.push(
+    `Ranges are rules of thumb for your experience level, not hard limits; research shows more weekly sets tend to build more muscle, with diminishing returns. ${cite("schoenfeld-2017-volume", "pelland-2026-volume-frequency")}`,
+  );
   return lines.join("\n");
 }
 
 function nutritionAnswer(d: CoachContextData): string {
   if (!d.profile.nutritionEnabled) {
-    return "Nutrition tracking is off, so I have no intake data. Turn it on in Settings to get estimated targets and protein feedback. General rule of thumb: most lifters do well with roughly 1.6–2.2 g of protein per kg of bodyweight per day, spread over 3–5 meals.";
+    return `Nutrition tracking is off, so I have no intake data. Turn it on in Settings to get estimated targets and protein feedback. General rule of thumb: most lifters do well with roughly 1.6–2.2 g of protein per kg of bodyweight per day, spread over 3–5 meals. ${cite("morton-2018-protein", "jager-2017-issn-protein")}`;
   }
   const t = d.targets;
   const p = proteinDays(d, 7);
@@ -346,7 +361,9 @@ function nutritionAnswer(d: CoachContextData): string {
   } else if (t) {
     lines.push("Protein looks on track; keep it consistent.");
   }
-  lines.push("Targets are estimates; adjust based on your bodyweight trend over a few weeks.");
+  lines.push(
+    `Targets are estimates; adjust based on your bodyweight trend over a few weeks. ${cite("mifflin-1990-ree", "frankenfield-2005-rmr")}`,
+  );
   return lines.join("\n");
 }
 
@@ -370,7 +387,11 @@ function recoveryAnswer(d: CoachContextData): string {
   const insight = topInsights(d, (i) => i.id.startsWith("readiness") || i.id === "pain-today", 1);
   const lines = [bullet(facts), latest.painFlag ? READINESS_ADVICE.pain : r.advice];
   if (insight.length) lines.push(insight[0]);
-  if (sleep.length && mean(sleep) < 7) lines.push("Sleep is the cheapest recovery lever: aim for 7–9 hours with a consistent bedtime.");
+  if (sleep.length && mean(sleep) < 7) {
+    lines.push(
+      `Sleep is the cheapest recovery lever: aim for 7 or more hours a night with a consistent bedtime. ${cite("watson-2015-sleep", "cunha-2023-sleep")}`,
+    );
+  }
   return lines.join("\n");
 }
 
@@ -402,13 +423,32 @@ function generalAnswer(d: CoachContextData): string {
     .join("\n");
 }
 
+export interface RulesAnswer {
+  /** Answer text; may contain [src:<id>] markers for the citations below. */
+  content: string;
+  citations: Citation[];
+}
+
+const REGISTRY_IDS = RESEARCH_SOURCES.map((s) => s.id);
+
 /**
- * Answers a question with deterministic rules over the user's data. The
- * result starts with RULES_LABEL so it's never mistaken for an AI answer.
+ * Answers a question with deterministic rules over the user's data, with
+ * registry citations for its evidence-based statements. The content starts
+ * with RULES_LABEL so it's never mistaken for an AI answer.
  */
-export function answerWithRules(question: string, data: CoachContextData): string {
+export function answerWithRulesCited(question: string, data: CoachContextData): RulesAnswer {
   const screen = screenInput(question);
-  if (screen.flagged) return screen.reply;
+  if (screen.flagged) return { content: screen.reply, citations: [] };
+  const checked = validateCitations(`${RULES_LABEL}\n${rulesBody(question, data)}`, REGISTRY_IDS);
+  return { content: checked.text, citations: checked.citations };
+}
+
+/** Plain-text built-in answer (citation markers removed). */
+export function answerWithRules(question: string, data: CoachContextData): string {
+  return stripCitationMarkers(answerWithRulesCited(question, data).content);
+}
+
+function rulesBody(question: string, data: CoachContextData): string {
   const intent = detectIntent(question);
   let body: string;
   switch (intent) {
@@ -442,5 +482,5 @@ export function answerWithRules(question: string, data: CoachContextData): strin
     default:
       body = generalAnswer(data);
   }
-  return `${RULES_LABEL}\n${body}`;
+  return body;
 }

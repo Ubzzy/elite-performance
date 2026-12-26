@@ -14,7 +14,13 @@ describe("askCoach", () => {
       res({ reply: "hi", origin: "cache", usage: { requestsToday: 2, dailyLimit: 20, warn: false } }),
     );
     const out = await askCoach(INPUT, fetchImpl);
-    expect(out).toEqual({ kind: "ok", reply: "hi", origin: "cache", usage: { requestsToday: 2, dailyLimit: 20, warn: false } });
+    expect(out).toEqual({
+      kind: "ok",
+      reply: "hi",
+      origin: "cache",
+      usage: { requestsToday: 2, dailyLimit: 20, warn: false },
+      citations: [],
+    });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/coach");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer tok");
@@ -78,5 +84,31 @@ describe("fallbackReasonMessage", () => {
   it("explains caps plainly", () => {
     expect(fallbackReasonMessage("user_daily")).toBe("Daily AI limit reached — showing built-in guidance.");
     expect(fallbackReasonMessage("network")).toContain("built-in guidance");
+  });
+});
+
+describe("askCoach citations", () => {
+  it("keeps only registry citations and takes title and URL from the registry", async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          reply: "Aim for 1.6 g/kg [src:morton-2018-protein].",
+          origin: "ai",
+          citations: [
+            { id: "morton-2018-protein", title: "tampered", url: "https://evil.example/x" },
+            { id: "made-up-2024", title: "Fake", url: "https://fake.example" },
+            "junk",
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    const out = await askCoach({ question: "q", history: [], context: "", accessToken: "t" }, fetchImpl);
+    expect(out.kind).toBe("ok");
+    if (out.kind !== "ok") return;
+    expect(out.citations).toHaveLength(1);
+    expect(out.citations[0].id).toBe("morton-2018-protein");
+    expect(out.citations[0].url).toBe("https://doi.org/10.1136/bjsports-2017-097608");
+    expect(out.citations[0].title).not.toBe("tampered");
   });
 });

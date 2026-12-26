@@ -6,7 +6,26 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sumMacros } from "@/lib/domain/nutrition";
 import { grams, kcal, MEAL_SLOT_LABEL, MEAL_SLOTS } from "@/lib/nutrition-ui/entries";
-import type { FoodEntry, MealSlot } from "@/lib/types";
+import { PROVENANCE_HINT, PROVENANCE_LABEL, provenanceOf } from "@/lib/nutrition-ui/food-log";
+import type { FoodEntry, FoodSource, MealSlot } from "@/lib/types";
+
+const PROVENANCE_VARIANT: Record<FoodSource, "secondary" | "outline" | "neutral"> = {
+  database: "secondary",
+  label: "outline",
+  estimate: "neutral",
+  user: "neutral",
+};
+
+/** Small badge saying where an entry's numbers came from. */
+export function ProvenanceBadge({ entry }: { entry: Pick<FoodEntry, "source" | "isEstimate"> }) {
+  const src = provenanceOf(entry);
+  return (
+    <Badge variant={PROVENANCE_VARIANT[src]} title={PROVENANCE_HINT[src]}>
+      <span className="sr-only">Source: </span>
+      {PROVENANCE_LABEL[src]}
+    </Badge>
+  );
+}
 
 export interface MealListProps {
   bySlot: Record<MealSlot, FoodEntry[]>;
@@ -76,12 +95,10 @@ export function MealList({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="truncate text-sm font-medium text-foreground">{e.name}</p>
-                        {e.isEstimate ? <Badge variant="neutral">Estimate</Badge> : null}
-                        {!e.isEstimate && e.source === "label" ? (
-                          <Badge variant="neutral">From label</Badge>
-                        ) : null}
+                        <ProvenanceBadge entry={e} />
                       </div>
                       <p className="tabular text-xs text-muted">
+                        {e.source === "database" && e.portionGrams ? `${grams(e.portionGrams)} g · ` : null}
                         {kcal(e.calories)} kcal · P {grams(e.proteinG)} · C {grams(e.carbsG)} · F{" "}
                         {grams(e.fatG)}
                       </p>

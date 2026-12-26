@@ -106,3 +106,12 @@ export const EXERCISE_KIND_LABELS: Record<Exercise["kind"], string> = {
   conditioning: "Conditioning",
   mobility: "Mobility",
 };
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Dec 20" in local time (no locale data needed). Empty for an invalid date. */
+export function shortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}`;
+}

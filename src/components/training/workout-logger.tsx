@@ -8,18 +8,27 @@ import * as React from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { useDataStore, useStore } from "@/lib/data/provider";
 import { newId, nowIso } from "@/lib/data/store";
 import { getExercise, suggestNext } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
+import {
+  SESSION_NOTE_MAX,
+  clampNote,
+  cleanSessionNote,
+  previousNote,
+  withExerciseNote,
+} from "@/lib/training/history-edits";
 import { liveRecords } from "@/lib/training/live-pr";
 import { dropSession, mergePending, pendingFor } from "@/lib/training/pending-queue";
 import { clearPrimedSession, takePrimedSession } from "@/lib/training/session-cache";
 import { useNow } from "@/lib/training/use-now";
 import { useRestTimer } from "@/lib/training/use-rest-timer";
-import { browserStorage, useWorkoutSync } from "@/lib/training/use-workout-sync";
+import { EDIT_DEBOUNCE_MS, browserStorage, useWorkoutSync } from "@/lib/training/use-workout-sync";
 import {
   appendSet,
   carryForward,
@@ -138,6 +147,12 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   const now = useNow(1000);
 
   const [session, setSession] = React.useState(initial.session);
+  const sessionRef = React.useRef(initial.session);
+  const [finishNote, setFinishNote] = React.useState(initial.session.notes ?? "");
+  /** Exercise notes typed but not yet handed to the save queue (debounced). */
+  const noteTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [notePending, setNotePending] = React.useState(false);
+  const syncRef = React.useRef(sync);
   const [sets, setSets] = React.useState(initial.sets);
   const setsRef = React.useRef(initial.sets);
   const touched = React.useRef(new Set<string>());
@@ -160,6 +175,75 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   /** Set to bring into view after the next render (the next set to do). */
   const scrollTarget = React.useRef<string | null>(null);
   const barRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    syncRef.current = sync;
+  }, [sync]);
+
+  /** Session as stored: notes trimmed, empty notes dropped. */
+  const storedSession = React.useCallback(
+    (s: WorkoutSession): WorkoutSession => ({
+      ...s,
+      exerciseNotes: Object.entries(s.exerciseNotes ?? {}).reduce<Record<string, string>>(
+        (acc, [id, text]) => withExerciseNote(acc, id, text),
+        {},
+      ),
+    }),
+    [],
+  );
+
+  /** Hands any debounced note to the save queue now (synchronous enqueue). */
+  const flushNotes = React.useCallback(() => {
+    if (!noteTimer.current) return;
+    clearTimeout(noteTimer.current);
+    noteTimer.current = null;
+    setNotePending(false);
+    void syncRef.current.saveSession(storedSession(sessionRef.current));
+  }, [storedSession]);
+
+  // Leaving the logger (in-app navigation) keeps the session; just make sure
+  // a note that was still being typed is queued.
+  React.useEffect(() => () => flushNotes(), [flushNotes]);
+
+  // Warn before closing or reloading the tab only while something hasn't
+  // reached the server yet (the pending-writes queue isn't empty). In-app
+  // navigation is never blocked: the workout is saved and can be resumed.
+  React.useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      flushNotes();
+      if (pendingFor(browserStorage(), store.userId).length === 0) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [flushNotes, store.userId]);
+
+  const onNoteChange = (exerciseId: string, text: string) => {
+    const next: WorkoutSession = {
+      ...sessionRef.current,
+      exerciseNotes: { ...(sessionRef.current.exerciseNotes ?? {}), [exerciseId]: clampNote(text) },
+    };
+    sessionRef.current = next;
+    setSession(next);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    setNotePending(true);
+    noteTimer.current = setTimeout(() => {
+      noteTimer.current = null;
+      setNotePending(false);
+      void syncRef.current.saveSession(storedSession(sessionRef.current));
+    }, EDIT_DEBOUNCE_MS);
+  };
+
+  const noteStatus = notePending
+    ? "Saving…"
+    : sync.statusOf(session.id) === "pending"
+      ? "Saving…"
+      : sync.statusOf(session.id) === "failed" || !sync.online
+        ? "Saved on this device"
+        : sync.statusOf(session.id) === "saved"
+          ? "Saved"
+          : undefined;
 
   const planned = React.useMemo(() => plannedFor(initial.program, initial.session), [initial]);
 
@@ -421,9 +505,19 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   async function finish() {
     setBusy("finish");
     timer.skip();
-    const done: WorkoutSession = { ...session, completedAt: nowIso() };
+    if (noteTimer.current) {
+      clearTimeout(noteTimer.current);
+      noteTimer.current = null;
+      setNotePending(false);
+    }
+    const done: WorkoutSession = {
+      ...storedSession(sessionRef.current),
+      notes: cleanSessionNote(finishNote),
+      completedAt: nowIso(),
+    };
     try {
       const synced = await sync.saveSession(done);
+      sessionRef.current = done;
       setSession(done);
       setJustFinished(true);
       setFinishOpen(false);
@@ -581,6 +675,10 @@ function LoggerInner({ initial }: { initial: Loaded }) {
                   const s = slots.find((x) => x.order === order);
                   if (s) setSwapTarget({ order, currentId: s.exerciseId, originalId: s.originalId });
                 }}
+                note={session.exerciseNotes?.[slot.exerciseId] ?? ""}
+                previousNote={history ? previousNote(history, slot.exerciseId, session.id) : null}
+                noteStatus={session.exerciseNotes?.[slot.exerciseId] !== undefined ? noteStatus : undefined}
+                onNoteChange={onNoteChange}
               />
             );
           })}
@@ -616,12 +714,26 @@ function LoggerInner({ initial }: { initial: Loaded }) {
             <Button variant="secondary" onClick={() => setFinishOpen(false)} disabled={busy === "finish"}>
               Keep going
             </Button>
-            <Button onClick={finish} loading={busy === "finish"}>
+            <Button onClick={finish} loading={busy === "finish"} data-autofocus>
               Finish workout
             </Button>
           </>
         }
-      />
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="finish-session-note" optional>
+            Session note
+          </Label>
+          <Textarea
+            id="finish-session-note"
+            rows={3}
+            maxLength={SESSION_NOTE_MAX}
+            value={finishNote}
+            onChange={(e) => setFinishNote(e.target.value)}
+            placeholder="Energy, sleep, anything worth remembering next time"
+          />
+        </div>
+      </Dialog>
 
       <Dialog
         open={discardOpen}

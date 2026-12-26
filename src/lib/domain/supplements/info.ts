@@ -2,6 +2,10 @@
  * Plain-language, evidence-informed supplement information. This is general
  * education, not medical advice, and the app never recommends a supplement a
  * user hasn't chosen to track. Food comes first.
+ *
+ * `sourceIds` point to entries in the verified research registry
+ * (src/lib/research/sources.ts) that back each entry's evidence-based
+ * statements; the UI lists them as "Sources".
  */
 import type { SupplementKind } from "@/lib/types";
 
@@ -11,6 +15,8 @@ export interface SupplementInfo {
   typicalUse: string[];
   evidenceNotes: string[];
   cautions: string[];
+  /** Registry source ids backing this entry (see docs/RESEARCH_SOURCES.md). */
+  sourceIds: string[];
 }
 
 export const GENERAL_SUPPLEMENT_DISCLAIMER =
@@ -36,6 +42,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Look for third-party tested products, since supplements are less tightly regulated than medicines.",
       "If you have kidney disease or have been told to limit protein, check with your doctor before increasing intake.",
     ],
+    sourceIds: ["morton-2018-protein", "jager-2017-issn-protein"],
   },
   creatine: {
     title: "Creatine monohydrate",
@@ -57,6 +64,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Not well studied in pregnancy or for under-18s; seek medical advice in those cases.",
       "Choose a third-party tested product.",
     ],
+    sourceIds: ["kreider-2017-issn-creatine"],
   },
   electrolytes: {
     title: "Electrolytes",
@@ -77,6 +85,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Drinking very large amounts of plain water during long events without replacing sodium can be harmful; aim to drink to thirst.",
       "Seek medical help for dizziness, confusion or cramping that does not settle with rest.",
     ],
+    sourceIds: ["acsm-2007-fluid"],
   },
   caffeine: {
     title: "Caffeine",
@@ -98,6 +107,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Talk to a doctor or pharmacist first if you have a heart condition, high blood pressure, anxiety, or take medication, since caffeine can interact with some medicines.",
       "Check labels: pre-workouts and energy drinks can contain a lot of caffeine per serving. Don't combine several sources or take more than labelled.",
     ],
+    sourceIds: ["health-canada-caffeine", "guest-2021-issn-caffeine"],
   },
   vitamin_mineral: {
     title: "Vitamins & minerals",
@@ -119,6 +129,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Check the combined amount if you take more than one product, and follow the label.",
       "Talk to a healthcare provider before starting if you are pregnant, take medication, or have a medical condition.",
     ],
+    sourceIds: ["health-canada-supplement-advice", "health-canada-vitamin-d", "nih-ods-vitamin-d", "health-canada-npn"],
   },
   other: {
     title: "Other supplements",
@@ -139,6 +150,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Get medical advice before taking supplements if you are pregnant, breastfeeding or under 18.",
       "Stop and seek medical advice if you notice side effects.",
     ],
+    sourceIds: ["health-canada-npn"],
   },
 };
 

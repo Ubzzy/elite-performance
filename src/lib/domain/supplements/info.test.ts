@@ -57,3 +57,15 @@ describe("SUPPLEMENT_INFO", () => {
     expect(all).toMatch(/healthcare provider/);
   });
 });
+
+describe("supplement sources", () => {
+  it("cites only sources from the verified registry", async () => {
+    const { isKnownSourceId } = await import("@/lib/research/sources");
+    for (const k of KINDS) {
+      const ids = SUPPLEMENT_INFO[k].sourceIds;
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(isKnownSourceId(id)).toBe(true);
+    }
+  });
+});

@@ -63,4 +63,19 @@ describe("prompts", () => {
     expect(msg.endsWith("My question: How's my week?")).toBe(true);
     expect(buildUserPrompt("", "q")).toContain("(No app data was shared.)");
   });
+
+  it("requires strict, registry-only citation markers", () => {
+    const p = COACH_SYSTEM_PROMPT;
+    expect(p).toContain("[src:<id>]");
+    expect(p).toMatch(/Cite only ids that appear in the <evidence> block/);
+    expect(p).toMatch(/never write a URL or link/);
+    expect(p).toMatch(/not backed by a source in the app's verified list/);
+  });
+
+  it("adds the evidence block before the question, or a no-citation line", () => {
+    const withEvidence = buildUserPrompt("S", "q", "Topic: Protein\n  [src:morton-2018-protein] Morton et al. 2018");
+    expect(withEvidence).toContain("<evidence>\nTopic: Protein");
+    expect(withEvidence.indexOf("<evidence>")).toBeLessThan(withEvidence.indexOf("My question"));
+    expect(buildUserPrompt("S", "q")).toContain("do not cite any sources");
+  });
 });

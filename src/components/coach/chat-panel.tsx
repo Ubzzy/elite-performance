@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { Citation } from "@/lib/ai/citations";
 import { COACH_DISCLAIMER } from "@/lib/ai/safety";
 import {
   clearConversation,
@@ -32,6 +33,8 @@ export interface CoachReply {
   origin: "ai" | "cache" | "rules";
   /** Shown above the reply, e.g. why built-in guidance was used. */
   note?: string;
+  /** Verified registry citations shown as a numbered Sources list. */
+  citations?: Citation[];
 }
 
 export interface ChatPanelProps {
@@ -77,7 +80,15 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
     }
     setMessages((m) => [
       ...m,
-      { id: newId(), role: "assistant", content: reply.content, origin: reply.origin, note: reply.note, createdAt: nowIso() },
+      {
+        id: newId(),
+        role: "assistant",
+        content: reply.content,
+        origin: reply.origin,
+        note: reply.note,
+        citations: reply.citations?.length ? reply.citations : undefined,
+        createdAt: nowIso(),
+      },
     ]);
     setPending(false);
   }
@@ -164,6 +175,10 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
         </div>
         <p id={hintId} className="text-xs text-subtle">
           Enter to send, Shift+Enter for a new line. {COACH_DISCLAIMER}
+        </p>
+        <p className="text-xs text-subtle">
+          Sources: Citations come only from a curated list of verified sources (see{" "}
+          <code className="text-[0.95em]">docs/RESEARCH_SOURCES.md</code> in the project repository).
         </p>
         {footer ? <div className="text-xs text-muted">{footer}</div> : null}
       </form>

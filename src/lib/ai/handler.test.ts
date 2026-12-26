@@ -112,7 +112,12 @@ describe("handleCoachRequest", () => {
     });
     expect(res).toEqual({
       status: 200,
-      body: { reply: "Aim for ~160 g.", origin: "ai", usage: { requestsToday: 1, dailyLimit: 3, warn: false } },
+      body: {
+        reply: "Aim for ~160 g.",
+        origin: "ai",
+        usage: { requestsToday: 1, dailyLimit: 3, warn: false },
+        citations: [],
+      },
     });
     const call = deps.provider.complete.mock.calls[0][0];
     expect(call.maxTokens).toBe(2048);
@@ -134,7 +139,12 @@ describe("handleCoachRequest", () => {
     });
     expect(again).toEqual({
       status: 200,
-      body: { reply: "Aim for ~160 g.", origin: "cache", usage: { requestsToday: 1, dailyLimit: 3, warn: false } },
+      body: {
+        reply: "Aim for ~160 g.",
+        origin: "cache",
+        usage: { requestsToday: 1, dailyLimit: 3, warn: false },
+        citations: [],
+      },
     });
     expect(deps.provider.complete).toHaveBeenCalledTimes(1);
     expect(deps.ledger.records[1]).toMatchObject({ cached: true, estCostUsd: 0, inputTokens: 0, outputTokens: 0 });
@@ -236,5 +246,69 @@ describe("handleStatusRequest", () => {
       authorization: AUTH,
     });
     expect(off.body).toEqual({ configured: false, consent: false, requestsToday: 0, dailyLimit: 3, warn: false });
+  });
+});
+
+describe("handleCoachRequest citations", () => {
+  it("supplies retrieved evidence ids to the model and returns validated citations", async () => {
+    const provider = fakeProvider(async () => ({
+      text: "Aim for about 1.6 g/kg a day [src:morton-2018-protein]. Studies agree [src:smith-2019-fake]. See https://example.com/protein.",
+      inputTokens: 1000,
+      outputTokens: 100,
+    }));
+    const deps = makeDeps({ provider });
+    const res = await handleCoachRequest(deps, { authorization: AUTH, body: BODY });
+    expect(res.status).toBe(200);
+    const body = res.body as { reply: string; citations: { id: string; url: string }[] };
+
+    const prompt = provider.complete.mock.calls[0][0].messages.at(-1).content as string;
+    expect(prompt).toContain("<evidence>");
+    expect(prompt).toContain("[src:morton-2018-protein]");
+    expect(provider.complete.mock.calls[0][0].system).toContain("[src:<id>]");
+
+    expect(body.citations.map((c) => c.id)).toEqual(["morton-2018-protein"]);
+    expect(body.citations[0].url).toBe("https://doi.org/10.1136/bjsports-2017-097608");
+    expect(body.reply).toContain("[src:morton-2018-protein]");
+    expect(body.reply).not.toContain("smith-2019-fake");
+    expect(body.reply).not.toMatch(/https?:\/\/|example\.com/);
+    expect(body.reply).toContain("One citation was removed because it could not be verified.");
+  });
+
+  it("drops a registry id that was not supplied for this question", async () => {
+    const provider = fakeProvider(async () => ({
+      text: "Take creatine [src:kreider-2017-issn-creatine].",
+      inputTokens: 10,
+      outputTokens: 10,
+    }));
+    const deps = makeDeps({ provider });
+    const res = await handleCoachRequest(deps, { authorization: AUTH, body: BODY });
+    const body = res.body as { reply: string; citations: unknown[] };
+    expect(body.citations).toEqual([]);
+    expect(body.reply).toBe("Take creatine.\n\nOne citation was removed because it could not be verified.");
+  });
+
+  it("validates cached replies the same way and keys the cache by evidence ids", async () => {
+    const provider = fakeProvider(async () => ({
+      text: "Protein [src:jager-2017-issn-protein] and [src:nope].",
+      inputTokens: 10,
+      outputTokens: 10,
+    }));
+    const deps = makeDeps({ provider });
+    const first = await handleCoachRequest(deps, { authorization: AUTH, body: BODY });
+    const again = await handleCoachRequest(deps, { authorization: AUTH, body: BODY });
+    expect(provider.complete).toHaveBeenCalledTimes(1);
+    expect((again.body as { origin: string }).origin).toBe("cache");
+    expect((again.body as { reply: string }).reply).toBe((first.body as { reply: string }).reply);
+    expect((again.body as { citations: unknown }).citations).toEqual((first.body as { citations: unknown }).citations);
+    // The stored text is the raw model reply; validation runs on read.
+    expect([...deps.ledger.cache.values()][0]).toMatchObject({ response: "Protein [src:jager-2017-issn-protein] and [src:nope]." });
+  });
+
+  it("tells the model not to cite when nothing matches", async () => {
+    const deps = makeDeps();
+    await handleCoachRequest(deps, { authorization: AUTH, body: { question: "hello there" } });
+    const prompt = deps.provider.complete.mock.calls[0][0].messages.at(-1).content as string;
+    expect(prompt).not.toContain("<evidence>");
+    expect(prompt).toContain("do not cite any sources");
   });
 });

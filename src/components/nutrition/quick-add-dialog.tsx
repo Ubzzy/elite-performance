@@ -16,8 +16,13 @@ export interface QuickAddValues extends Macros {
   meal: MealSlot;
 }
 
+/** "estimate" = rough quick add; "label" = numbers copied from a Nutrition Facts table. */
+export type QuickAddMode = "estimate" | "label";
+
 export interface QuickAddDialogProps {
   open: boolean;
+  /** Defaults to "estimate". */
+  mode?: QuickAddMode;
   onOpenChange: (open: boolean) => void;
   defaultSlot: MealSlot;
   onSubmit: (values: QuickAddValues) => Promise<void>;
@@ -34,25 +39,41 @@ function parse(raw: string): number | null {
   return Number.isFinite(n) ? n : Number.NaN;
 }
 
+const COPY: Record<QuickAddMode, { title: string; description: string; namePlaceholder: string }> = {
+  estimate: {
+    title: "Quick add",
+    description: "A rough estimate is fine. It will be marked as an estimate.",
+    namePlaceholder: "e.g. Chicken wrap",
+  },
+  label: {
+    title: "From a label",
+    description:
+      "Copy the numbers from the Nutrition Facts table for the amount you ate (multiply by servings). It will be marked as from a label.",
+    namePlaceholder: "e.g. Protein bar",
+  },
+};
+
 /**
- * Fast path for logging without a food database: calories and protein are
- * required; everything else is optional. Entries are marked as estimates.
+ * Logging without the food database: calories and protein are required;
+ * everything else is optional. In "estimate" mode entries are marked as
+ * estimates; in "label" mode as copied from a food label.
  */
 export function QuickAddDialog(props: QuickAddDialogProps) {
+  const copy = COPY[props.mode ?? "estimate"];
   // Remount the form each time the dialog opens so it starts clean.
   return (
     <Dialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title="Quick add"
-      description="A rough estimate is fine. It will be marked as an estimate."
+      title={copy.title}
+      description={copy.description}
     >
       {props.open ? <QuickAddForm {...props} /> : null}
     </Dialog>
   );
 }
 
-function QuickAddForm({ onOpenChange, defaultSlot, onSubmit }: QuickAddDialogProps) {
+function QuickAddForm({ onOpenChange, defaultSlot, onSubmit, mode = "estimate" }: QuickAddDialogProps) {
   const id = React.useId();
   const [name, setName] = React.useState("");
   const [meal, setMeal] = React.useState<MealSlot>(defaultSlot);
@@ -144,8 +165,10 @@ function QuickAddForm({ onOpenChange, defaultSlot, onSubmit }: QuickAddDialogPro
       </div>
       {check && !check.consistent ? (
         <FieldHint>
-          Heads up: those macros add up to about {check.computedCalories} kcal. That&apos;s fine for an
-          estimate; adjust if it was a typo.
+          Heads up: those macros add up to about {check.computedCalories} kcal.{" "}
+          {mode === "label"
+            ? "Labels round their numbers, so a small gap is normal; check for a typo if it's large."
+            : "That's fine for an estimate; adjust if it was a typo."}
         </FieldHint>
       ) : null}
       <div className="flex flex-col gap-1.5">
@@ -156,7 +179,7 @@ function QuickAddForm({ onOpenChange, defaultSlot, onSubmit }: QuickAddDialogPro
           id={`${id}-name`}
           value={name}
           maxLength={120}
-          placeholder="e.g. Chicken wrap"
+          placeholder={COPY[mode].namePlaceholder}
           onChange={(e) => setName(e.target.value)}
         />
       </div>

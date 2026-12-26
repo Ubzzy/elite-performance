@@ -4,6 +4,8 @@ import {
   ArrowLeftRight,
   ChevronDown,
   CircleCheck,
+  History,
+  NotebookPen,
   Plus,
   Repeat,
   ShieldCheck,
@@ -12,10 +14,14 @@ import {
   Trophy,
 } from "lucide-react";
 
+import * as React from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { getExercise } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
+import { EXERCISE_NOTE_MAX } from "@/lib/training/history-edits";
 import { muscleLabel } from "@/lib/training/labels";
 import type { LivePr } from "@/lib/training/live-pr";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
@@ -57,6 +63,14 @@ export interface ExerciseCardProps {
   onRemoveSet: (set: WorkoutSet) => void;
   onAddSet: (order: number) => void;
   onSwap: (order: number) => void;
+  /** This session's note for the exercise (raw text while typing). */
+  note?: string;
+  /** The note left for this exercise last time, shown as a hint. */
+  previousNote?: string | null;
+  /** Short save state for the note, e.g. "Saving…" / "Saved". */
+  noteStatus?: string;
+  /** Omit to hide the note control. */
+  onNoteChange?: (exerciseId: string, text: string) => void;
 }
 
 function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: "reps" | "min") {
@@ -109,7 +123,14 @@ export function ExerciseCard({
   onRemoveSet,
   onAddSet,
   onSwap,
+  note = "",
+  previousNote = null,
+  noteStatus,
+  onNoteChange,
 }: ExerciseCardProps) {
+  const [noteOpen, setNoteOpen] = React.useState(note.trim().length > 0);
+  const noteId = React.useId();
+  const noteCountId = React.useId();
   const exercise = getExercise(exerciseId);
   const name = exercise?.name ?? exerciseId;
   const original = substitutedFrom ? getExercise(substitutedFrom) : undefined;
@@ -223,6 +244,54 @@ export function ExerciseCard({
             {chip.label}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">{suggestion.reason}</p>
+        </div>
+      ) : null}
+
+      {previousNote ? (
+        <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-relaxed text-muted">
+          <History className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-foreground">Last time:</span> {previousNote}
+          </span>
+        </p>
+      ) : null}
+
+      {onNoteChange ? (
+        <div className="mt-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-11 -ml-2"
+            aria-expanded={noteOpen}
+            aria-controls={noteId}
+            onClick={() => setNoteOpen((o) => !o)}
+          >
+            <NotebookPen aria-hidden="true" />
+            {note.trim() ? "Note" : "Add note"}
+            <span className="sr-only"> for {name}</span>
+          </Button>
+          {noteOpen ? (
+            <div className="mt-1 flex flex-col gap-1">
+              <label htmlFor={noteId} className="sr-only">
+                Note for {name}
+              </label>
+              <Textarea
+                id={noteId}
+                rows={2}
+                maxLength={EXERCISE_NOTE_MAX}
+                value={note}
+                placeholder="Seat height, grip, how it felt…"
+                aria-describedby={noteCountId}
+                onChange={(e) => onNoteChange(exerciseId, e.target.value)}
+              />
+              <p id={noteCountId} className="flex justify-between text-xs text-subtle">
+                <span aria-live="polite">{noteStatus ?? ""}</span>
+                <span className="tabular">
+                  {note.length}/{EXERCISE_NOTE_MAX}
+                </span>
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

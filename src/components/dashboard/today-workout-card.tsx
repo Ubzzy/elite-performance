@@ -6,7 +6,9 @@ import {
   Dumbbell,
   Footprints,
   ListChecks,
+  PauseCircle,
   Play,
+  PlayCircle,
   RotateCcw,
   StretchHorizontal,
 } from "lucide-react";
@@ -14,8 +16,10 @@ import Link from "next/link";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useToast } from "@/components/ui/toast";
+import { useStore } from "@/lib/data/provider";
 import { daysBetweenIso, localIsoDate, sessionLocalDate } from "@/lib/domain/coach/context";
 import { suggestMobility } from "@/lib/domain/recovery";
 import {
@@ -27,6 +31,7 @@ import {
   workingSets,
 } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
+import { shortDate } from "@/lib/training/labels";
 import type { PlanDay, Readiness, SessionWithSets, TrainingPlan, UnitSystem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +45,55 @@ export interface TodayWorkoutCardProps {
   readiness: Readiness | null;
   soreness: number | null;
   units: UnitSystem;
+  /**
+   * When the active program was paused (Program.pausedAt). Leave undefined to
+   * let the card look it up itself.
+   */
+  pausedAt?: string | null;
   className?: string;
+}
+
+/**
+ * The program's pause state: the prop when given, otherwise read from the
+ * store. `resume` clears it in place so the card can show today's workout.
+ */
+function useProgramPause(pausedAtProp: string | null | undefined) {
+  const store = useStore();
+  const toast = useToast();
+  const [fetched, setFetched] = React.useState<string | null>(null);
+  const [override, setOverride] = React.useState<{ value: string | null } | null>(null);
+  const [resuming, setResuming] = React.useState(false);
+
+  React.useEffect(() => {
+    if (pausedAtProp !== undefined) return;
+    let cancelled = false;
+    store
+      .getActiveProgram()
+      .then((p) => {
+        if (!cancelled) setFetched(p?.pausedAt ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [store, pausedAtProp]);
+
+  const resume = React.useCallback(async () => {
+    setResuming(true);
+    try {
+      const program = await store.getActiveProgram();
+      if (program?.pausedAt) await store.updateProgram({ ...program, pausedAt: null });
+      setOverride({ value: null });
+      toast.success("Program resumed", "Welcome back. Here's today's plan.");
+    } catch (err) {
+      toast.error("Couldn't resume your program", err instanceof Error ? err.message : undefined);
+    } finally {
+      setResuming(false);
+    }
+  }, [store, toast]);
+
+  const pausedAt = override ? override.value : pausedAtProp !== undefined ? pausedAtProp : fetched;
+  return { pausedAt, resume, resuming };
 }
 
 /** Exercises shown before "+N more" (fewer on phones to keep the hero short). */
@@ -112,9 +165,11 @@ export function TodayWorkoutCard({
   readiness,
   soreness,
   units,
+  pausedAt: pausedAtProp,
   className,
 }: TodayWorkoutCardProps) {
   const link = { href: "/app/training", label: "Plan", srLabel: "Plan: open your training plan" };
+  const pause = useProgramPause(pausedAtProp);
 
   if (!plan) {
     return (
@@ -217,6 +272,35 @@ export function TodayWorkoutCard({
             View session
           </Link>
           {nextLine}
+        </div>
+      </div>
+    );
+  } else if (pause.pausedAt) {
+    body = (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary-soft text-secondary">
+            <PauseCircle className="size-5" aria-hidden="true" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <Badge variant="secondary" className="w-fit">
+              Paused
+            </Badge>
+            <p className="text-2xl font-bold tracking-tight text-balance">Program paused</p>
+          </div>
+        </div>
+        <p className="text-sm text-muted">
+          Paused since {shortDate(pause.pausedAt)}. Resume whenever you&apos;re ready and today&apos;s workout
+          will show here again. You can still log a workout any time.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="md" onClick={() => void pause.resume()} loading={pause.resuming}>
+            <PlayCircle aria-hidden="true" />
+            Resume program
+          </Button>
+          <Link href="/app/training" className={buttonVariants({ variant: "secondary" })}>
+            Log a workout anyway
+          </Link>
         </div>
       </div>
     );

@@ -5,7 +5,9 @@ import { addDaysIso } from "@/lib/domain/coach/context";
 import { weeklySummary } from "@/lib/domain/coach/insights";
 import { substitutesFor } from "@/lib/domain/training";
 
-import { answerWithRules, detectIntent, findExerciseInQuestion, RULES_LABEL } from "./fallback";
+import { RESEARCH_SOURCES } from "@/lib/research/sources";
+
+import { answerWithRules, answerWithRulesCited, detectIntent, findExerciseInQuestion, RULES_LABEL } from "./fallback";
 import { demoContext, emptyContext, emptyProfile } from "./test-fixtures";
 
 describe("detectIntent", () => {
@@ -134,5 +136,60 @@ describe("answerWithRules", () => {
   it("offers a menu for unrecognised questions", async () => {
     const { data } = await demoContext();
     expect(answerWithRules("hello there", data)).toContain("I can answer from your logged data about");
+  });
+});
+
+describe("answerWithRulesCited", () => {
+  const registryUrls = new Set(RESEARCH_SOURCES.map((s) => s.url));
+
+  it("attaches registry citations to evidence-based statements", () => {
+    const off = emptyContext({ profile: emptyProfile({ nutritionEnabled: false }) });
+    const a = answerWithRulesCited("How much protein should I eat?", off);
+    expect(a.citations.map((c) => c.id)).toEqual(["morton-2018-protein", "jager-2017-issn-protein"]);
+    expect(a.content).toContain("[src:morton-2018-protein]");
+    for (const c of a.citations) expect(registryUrls.has(c.url)).toBe(true);
+
+    const creatine = answerWithRulesCited("Should I take creatine?", emptyContext());
+    expect(creatine.citations.map((c) => c.id)).toEqual(["kreider-2017-issn-creatine"]);
+  });
+
+  it("cites volume research in volume answers", async () => {
+    const { data } = await demoContext();
+    const a = answerWithRulesCited("Am I neglecting any muscle groups?", data);
+    if (a.content.includes("Hard sets in the last 7 days")) {
+      expect(a.citations.map((c) => c.id)).toEqual(
+        expect.arrayContaining(["pelland-2026-volume-frequency", "schoenfeld-2017-volume"]),
+      );
+    }
+  });
+
+  it("adds no citations where nothing evidence-based is said, and none to safety replies", async () => {
+    const { data } = await demoContext();
+    expect(answerWithRulesCited("hello there", data).citations).toEqual([]);
+    expect(answerWithRulesCited("I passed out during squats", data)).toEqual({
+      content: MEDICAL_EMERGENCY_REPLY,
+      citations: [],
+    });
+  });
+
+  it("every marker in every answer resolves to a citation, and the plain answer has none", async () => {
+    const { data } = await demoContext();
+    for (const q of [
+      "Summarize my week",
+      "Why did my bench press stall?",
+      "Should I deload?",
+      "Am I getting enough protein?",
+      "How is my sleep and recovery?",
+      "Is caffeine okay before training?",
+      "Should I take vitamins in winter?",
+      "Do I need electrolytes?",
+      "Any other supplements worth it?",
+    ]) {
+      const a = answerWithRulesCited(q, data);
+      expect(a.content).not.toContain("could not be verified");
+      const ids = [...a.content.matchAll(/\[src:([a-z0-9-]+)\]/g)].map((m) => m[1]);
+      for (const id of ids) expect(a.citations.some((c) => c.id === id)).toBe(true);
+      expect(answerWithRules(q, data)).not.toContain("[src:");
+    }
   });
 });

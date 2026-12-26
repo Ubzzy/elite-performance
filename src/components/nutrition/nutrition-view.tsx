@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Pill, Plus, Settings2, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { Bookmark, FileText, Pill, Plus, Settings2, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -21,6 +21,7 @@ import {
   sumMacros,
   type MealIdea,
 } from "@/lib/domain/nutrition";
+import { attributionLine, loadFoodDatabase, sourceInfoFor } from "@/lib/domain/nutrition/foods";
 import { planDayFor } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { addWater, updateDailyLog } from "@/lib/nutrition-ui/daily-log";
@@ -37,15 +38,17 @@ import {
   MEAL_SLOTS,
   savedMealFromEntry,
 } from "@/lib/nutrition-ui/entries";
+import { databaseEntryData } from "@/lib/nutrition-ui/food-log";
 import { toProfileInput } from "@/lib/nutrition-ui/profile";
 import { dailyTotals } from "@/lib/nutrition-ui/trends";
 import type { FoodEntry, MealSlot, NutritionOverrides, Profile, SavedMeal } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { DateSwitcher } from "./date-switcher";
+import { FoodSearch, type FoodSearchAdd } from "./food-search";
 import { MealList } from "./meal-list";
 import { MealSuggestions } from "./meal-suggestions";
-import { QuickAddDialog, type QuickAddValues } from "./quick-add-dialog";
+import { QuickAddDialog, type QuickAddMode, type QuickAddValues } from "./quick-add-dialog";
 import { SavedMealsDialog } from "./saved-meals-dialog";
 import { TargetsEditorDialog } from "./targets-editor-dialog";
 import { TargetsSummary } from "./targets-summary";
@@ -78,7 +81,9 @@ function NutritionScreen({ profile }: { profile: Profile }) {
   const [today] = React.useState(() => toIsoDate());
   const [date, setDate] = React.useState(today);
   const [slot, setSlot] = React.useState<MealSlot>(() => defaultSlotForTime(new Date()));
-  const [quickAddOpen, setQuickAddOpen] = React.useState(false);
+  // Which manual-entry dialog is open: rough estimate or copied from a label.
+  const [addMode, setAddMode] = React.useState<QuickAddMode | null>(null);
+  const [lastAddMode, setLastAddMode] = React.useState<QuickAddMode>("estimate");
   const [targetsOpen, setTargetsOpen] = React.useState(false);
   const [savedOpen, setSavedOpen] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -99,6 +104,11 @@ function NutritionScreen({ profile }: { profile: Profile }) {
   const savedQ = useAsync(() => (enabled ? store.listSavedMeals() : Promise.resolve([])), [store, enabled]);
   const logQ = useAsync(() => store.getDailyLog(date), [store, date]);
   const programQ = useAsync(() => store.getActiveProgram(), [store]);
+  // The food database is a separate lazily loaded chunk; fetch it once tracking is on.
+  const foodDbQ = useAsync(() => (enabled ? loadFoodDatabase() : Promise.resolve(null)), [enabled]);
+  const foodDb = foodDbQ.data ?? null;
+  const foodSource = foodDb ? sourceInfoFor(foodDb.meta) : null;
+  const foodAttribution = foodDb ? attributionLine(foodDb.meta) : null;
 
   const calculated = React.useMemo(() => calculateTargets(profile), [profile]);
   const targets = React.useMemo(
@@ -207,9 +217,26 @@ function NutritionScreen({ profile }: { profile: Profile }) {
     }
   }
 
-  async function addQuick(v: QuickAddValues) {
-    await logEntry(buildEntry(ctx(v.meal), { ...v, isEstimate: true }));
+  async function addManual(v: QuickAddValues) {
+    const fromLabel = addMode === "label";
+    await logEntry(
+      buildEntry(ctx(v.meal), {
+        ...v,
+        isEstimate: !fromLabel,
+        source: fromLabel ? "label" : "estimate",
+      }),
+    );
     setSlot(v.meal);
+  }
+
+  function openManual(mode: QuickAddMode) {
+    setLastAddMode(mode);
+    setAddMode(mode);
+  }
+
+  async function addFromDatabase({ food, grams: portionGrams, meal }: FoodSearchAdd) {
+    await logEntry(buildEntry(ctx(meal), databaseEntryData(food, portionGrams).data));
+    setSlot(meal);
   }
 
   async function addSaved(meal: SavedMeal) {
@@ -361,10 +388,11 @@ function NutritionScreen({ profile }: { profile: Profile }) {
         onSave={saveOverrides}
       />
       <QuickAddDialog
-        open={quickAddOpen}
-        onOpenChange={setQuickAddOpen}
+        open={addMode !== null}
+        mode={addMode ?? lastAddMode}
+        onOpenChange={(open) => setAddMode(open ? lastAddMode : null)}
         defaultSlot={slot}
-        onSubmit={addQuick}
+        onSubmit={addManual}
       />
       <SavedMealsDialog
         open={savedOpen}
@@ -447,7 +475,8 @@ function NutritionScreen({ profile }: { profile: Profile }) {
             <CardHeader>
               <CardTitle>Log food</CardTitle>
               <CardDescription>
-                Tap a saved meal to add it to {MEAL_SLOT_LABEL[slot].toLowerCase()}, or use Quick add.
+                Search the food database, tap a saved meal to add it to {MEAL_SLOT_LABEL[slot].toLowerCase()},
+                or enter numbers from a label or a quick estimate.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -457,6 +486,14 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                 value={slot}
                 onValueChange={setSlot}
                 options={MEAL_SLOTS.map((s) => ({ value: s, label: MEAL_SLOT_LABEL[s] }))}
+              />
+              <FoodSearch
+                db={foodDbQ.data}
+                loading={foodDbQ.loading}
+                error={!!foodDbQ.error}
+                onRetry={foodDbQ.reload}
+                defaultSlot={slot}
+                onAdd={addFromDatabase}
               />
               <div className="flex flex-col gap-2">
                 <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted">
@@ -516,9 +553,13 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Button onClick={() => setQuickAddOpen(true)}>
+                <Button onClick={() => openManual("estimate")}>
                   <Plus aria-hidden="true" />
                   Quick add
+                </Button>
+                <Button variant="secondary" onClick={() => openManual("label")}>
+                  <FileText aria-hidden="true" />
+                  From a label
                 </Button>
                 {savedMeals.length > 0 ? (
                   <Button variant="ghost" size="md" onClick={() => setSavedOpen(true)}>
@@ -535,7 +576,10 @@ function NutritionScreen({ profile }: { profile: Profile }) {
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
                 <CardTitle>{dayLabel === "Today" ? "Today's food" : `Food · ${dayLabel}`}</CardTitle>
-                <CardDescription>Entries marked “Estimate” are rough values, not measured.</CardDescription>
+                <CardDescription>
+                  Each entry shows where its numbers came from: Database, Label, User, or Estimate (rough, not
+                  measured).
+                </CardDescription>
               </div>
               {dayEmpty && yesterdayEntries.length > 0 ? (
                 <Button
@@ -639,6 +683,31 @@ function NutritionScreen({ profile }: { profile: Profile }) {
           </p>
         </div>
       </div>
+      {foodSource && foodAttribution ? (
+        <footer className="mt-8 border-t border-border pt-4 text-xs text-muted">
+          <p>
+            {foodAttribution}.{" "}
+            <a
+              href={foodSource.url}
+              className="underline underline-offset-2"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Dataset
+            </a>{" "}
+            ·{" "}
+            <a
+              href={foodSource.licenceUrl}
+              className="underline underline-offset-2"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Licence
+            </a>
+          </p>
+          <p className="mt-1">{foodSource.attribution}</p>
+        </footer>
+      ) : null}
       {dialogs}
     </>
   );

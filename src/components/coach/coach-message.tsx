@@ -1,6 +1,8 @@
 import { Bot, Database, Sparkles, User } from "lucide-react";
 
+import { SourceList } from "@/components/research/source-list";
 import { Badge } from "@/components/ui/badge";
+import { splitCitationMarkers } from "@/lib/ai/citations";
 import type { StoredCoachMessage } from "@/lib/coach/conversation-storage";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +12,30 @@ const ORIGIN_LABEL = {
   rules: { text: "Built-in", variant: "neutral", icon: Bot },
 } as const;
 
+function MessageText({ message }: { message: StoredCoachMessage }) {
+  const citations = message.role === "assistant" ? (message.citations ?? []) : [];
+  if (message.role !== "assistant") return <>{message.content}</>;
+  // Markers become superscript numbers; markers without a verified citation are dropped.
+  return (
+    <>
+      {splitCitationMarkers(message.content, citations).map((seg, i) =>
+        seg.type === "text" ? (
+          <span key={i}>{seg.text}</span>
+        ) : (
+          <sup key={i} className="ml-0.5 text-[0.7em] font-semibold text-accent">
+            <a href={`#cite-${message.id}-${seg.id}`} aria-label={`Source ${seg.n}`}>
+              {seg.n}
+            </a>
+          </sup>
+        ),
+      )}
+    </>
+  );
+}
+
 export function CoachMessageBubble({ message }: { message: StoredCoachMessage }) {
   const mine = message.role === "user";
+  const citations = !mine ? (message.citations ?? []) : [];
   const origin = !mine ? ORIGIN_LABEL[message.origin ?? "rules"] : null;
   const OriginIcon = origin?.icon;
   return (
@@ -34,8 +58,16 @@ export function CoachMessageBubble({ message }: { message: StoredCoachMessage })
             mine ? "bg-surface-3 text-foreground" : "border border-border bg-surface-2 text-foreground",
           )}
         >
-          {message.content}
+          <MessageText message={message} />
         </div>
+        {citations.length > 0 ? (
+          <SourceList
+            items={citations}
+            as="p"
+            idPrefix={`cite-${message.id}`}
+            className="rounded-lg border border-border bg-surface px-3 py-2"
+          />
+        ) : null}
         {origin && OriginIcon ? (
           <Badge variant={origin.variant}>
             <OriginIcon aria-hidden="true" />

@@ -22,7 +22,7 @@ export function TrainingNav({ className }: { className?: string }) {
         {LINKS.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/app/training"
-              ? pathname === href || pathname === "/app/training/workout"
+              ? pathname === href || pathname === "/app/training/workout" || pathname === "/app/training/edit"
               : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>

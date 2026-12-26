@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, ChevronRight, History, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  ChevronRight,
+  History,
+  NotebookPen,
+  Pencil,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -16,7 +25,7 @@ import { useToast } from "@/components/ui/toast";
 import { useDataStore, useStore } from "@/lib/data/provider";
 import { getExercise } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
-import { dropSession } from "@/lib/training/pending-queue";
+import { dropSession, pendingFor } from "@/lib/training/pending-queue";
 import { clearPrimedSession } from "@/lib/training/session-cache";
 import { browserStorage } from "@/lib/training/use-workout-sync";
 import {
@@ -29,6 +38,7 @@ import {
 } from "@/lib/training/workout";
 import type { SessionWithSets, UnitSystem } from "@/lib/types";
 
+import { SessionEditor } from "./history-edit";
 import { ErrorBlock, LoadingBlock } from "./page-state";
 
 const PAGE = 20;
@@ -52,7 +62,12 @@ function formatTime(iso: string): string {
 export function HistoryView() {
   const params = useSearchParams();
   const sessionId = params.get("session");
-  return sessionId ? <SessionDetail key={sessionId} sessionId={sessionId} /> : <SessionList />;
+  const edit = params.get("edit") === "1";
+  return sessionId ? (
+    <SessionDetail key={sessionId} sessionId={sessionId} startEditing={edit} />
+  ) : (
+    <SessionList />
+  );
 }
 
 function SessionList() {
@@ -154,7 +169,7 @@ function SessionRow({ item, units }: { item: SessionWithSets; units: UnitSystem 
   );
 }
 
-function SessionDetail({ sessionId }: { sessionId: string }) {
+function SessionDetail({ sessionId, startEditing }: { sessionId: string; startEditing: boolean }) {
   const store = useStore();
   const { profile } = useDataStore();
   const units = profile?.units ?? "metric";
@@ -163,6 +178,17 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
   const data = useAsync(() => store.getSession(sessionId), [store, sessionId]);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [editing, setEditing] = React.useState(startEditing);
+  const [syncing, setSyncing] = React.useState(false);
+
+  // Unsynced logger writes for this workout would overwrite edits made here.
+  React.useEffect(() => {
+    const t = setTimeout(
+      () => setSyncing(pendingFor(browserStorage(), store.userId, sessionId).length > 0),
+      0,
+    );
+    return () => clearTimeout(t);
+  }, [store.userId, sessionId, data.data]);
 
   async function remove() {
     setDeleting(true);
@@ -211,7 +237,29 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
     );
 
   const { session, sets } = data.data;
+  if (editing && session.completedAt && !syncing) {
+    return (
+      <>
+        {back}
+        <PageHeader
+          eyebrow={`${formatDate(session.startedAt)} · ${formatTime(session.startedAt)}`}
+          title={session.title}
+          description="Correct anything that was logged wrong. Saving updates your volume and records."
+        />
+        <SessionEditor
+          original={data.data}
+          units={units}
+          onCancel={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            data.reload();
+          }}
+        />
+      </>
+    );
+  }
   const summary = summarizeSession(session, sets);
+  const exerciseNotes = session.exerciseNotes ?? {};
   const groups = groupByExercise(sets.filter((s) => s.completed));
   const skipped = sets.filter((s) => !s.completed).length;
 
@@ -233,6 +281,17 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
                 Resume
               </Link>
             ) : null}
+            {session.completedAt ? (
+              <Button
+                variant="secondary"
+                onClick={() => setEditing(true)}
+                disabled={syncing}
+                title={syncing ? "Some changes are still syncing" : undefined}
+              >
+                <Pencil aria-hidden="true" />
+                Edit
+              </Button>
+            ) : null}
             <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
               <Trash2 aria-hidden="true" />
               Delete
@@ -241,6 +300,15 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
         }
       />
 
+      {syncing && session.completedAt ? (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm"
+        >
+          Some changes to this workout are still syncing from this device. Editing opens once they&apos;re
+          saved.
+        </p>
+      ) : null}
       <Card className="mb-5">
         <CardContent className="pt-5">
           <StatGroup>
@@ -257,6 +325,18 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
           </StatGroup>
         </CardContent>
       </Card>
+
+      {session.notes ? (
+        <Card className="mb-5">
+          <CardContent className="pt-5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <NotebookPen className="size-4 text-muted" aria-hidden="true" />
+              Session note
+            </h2>
+            <p className="mt-1 whitespace-pre-line text-sm text-muted">{session.notes}</p>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {groups.length === 0 ? (
         <EmptyState
@@ -310,6 +390,15 @@ function SessionDetail({ sessionId }: { sessionId: string }) {
                         ))}
                       </tbody>
                     </table>
+                    {exerciseNotes[g.exerciseId] ? (
+                      <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">
+                        <NotebookPen className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="whitespace-pre-line">
+                          <span className="sr-only">Note: </span>
+                          {exerciseNotes[g.exerciseId]}
+                        </span>
+                      </p>
+                    ) : null}
                   </CardContent>
                 </Card>
               </li>

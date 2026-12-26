@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "status": "empty",
+    "source": null,
+    "note": "Not built yet. The official source files (Health Canada CNF, USDA FoodData Central) could not be downloaded from the environment this was set up in, and values are never typed in by hand. Build it with scripts/build-food-db.mjs; see docs/data/FOODS.md."
+  },
+  "foods": []
+}

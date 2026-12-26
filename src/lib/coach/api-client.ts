@@ -4,6 +4,8 @@
  * Every failure becomes a typed fallback reason so the UI can answer with the
  * rule-based coach and say why; server error details are never shown.
  */
+import { normalizeCitations, type Citation } from "@/lib/ai/citations";
+
 export type CoachFallbackReason =
   | "user_daily"
   | "user_monthly"
@@ -23,7 +25,7 @@ export interface CoachUsage {
 }
 
 export type AskResult =
-  | { kind: "ok"; reply: string; origin: "ai" | "cache" | "rules"; usage?: CoachUsage }
+  | { kind: "ok"; reply: string; origin: "ai" | "cache" | "rules"; usage?: CoachUsage; citations: Citation[] }
   | { kind: "fallback"; reason: CoachFallbackReason; usage?: CoachUsage };
 
 export interface CoachStatus {
@@ -80,7 +82,8 @@ export async function askCoach(
   const usage = isUsage(body.usage) ? body.usage : undefined;
   if (res.ok && typeof body.reply === "string") {
     const origin = body.origin === "cache" || body.origin === "rules" ? body.origin : "ai";
-    return { kind: "ok", reply: body.reply, origin, usage };
+    // Citations are re-checked against the registry; title and URL come from the registry, not the response.
+    return { kind: "ok", reply: body.reply, origin, usage, citations: normalizeCitations(body.citations) };
   }
   if (res.status === 401) return { kind: "fallback", reason: "unauthorized" };
   const reason = typeof body.reason === "string" && KNOWN_REASONS.has(body.reason as CoachFallbackReason)
