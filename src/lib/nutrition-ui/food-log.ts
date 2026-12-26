@@ -10,18 +10,43 @@ import {
 } from "@/lib/domain/nutrition/foods";
 import type { FoodEntry, FoodSource, Macros } from "@/lib/types";
 
+/**
+ * Provenance category shown on every value: verified external data (the
+ * food database or a food label), user-entered, or an estimate.
+ */
+export type ProvenanceCategory = "verified" | "user" | "estimate";
+
+export const PROVENANCE_CATEGORY: Record<FoodSource, ProvenanceCategory> = {
+  database: "verified",
+  label: "verified",
+  estimate: "estimate",
+  user: "user",
+};
+
+/**
+ * Badge text in two parts: the category first, then the source where the
+ * category alone doesn't say it (e.g. "Verified" + "database").
+ */
+export const PROVENANCE_PARTS: Record<FoodSource, { category: string; detail?: string }> = {
+  database: { category: "Verified", detail: "database" },
+  label: { category: "Verified", detail: "label" },
+  estimate: { category: "Estimate" },
+  user: { category: "User-entered" },
+};
+
+/** The full badge text, e.g. "Verified · database". */
 export const PROVENANCE_LABEL: Record<FoodSource, string> = {
-  database: "Database",
-  label: "Label",
+  database: "Verified · database",
+  label: "Verified · label",
   estimate: "Estimate",
-  user: "User",
+  user: "User-entered",
 };
 
 export const PROVENANCE_HINT: Record<FoodSource, string> = {
-  database: "Calculated from the food database and the portion you chose",
-  label: "Copied from a food label",
-  estimate: "A rough estimate",
-  user: "Entered by you",
+  database: "Verified: published food database values, scaled to the portion you chose",
+  label: "Verified: copied from a food label",
+  estimate: "Estimated: a rough guess, not measured",
+  user: "User-entered: typed in by you without a stated source",
 };
 
 /** Where an entry's numbers came from. Older entries without `source` fall back to isEstimate. */

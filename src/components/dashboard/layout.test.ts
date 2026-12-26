@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DASHBOARD_MODULES } from "@/lib/types";
+import { DASHBOARD_MODULES, DEFAULT_HIDDEN_MODULES } from "@/lib/types";
 
 import { desktopSpans, moduleSpans, packRows } from "./layout";
 
@@ -32,6 +32,12 @@ describe("dashboard layout", () => {
     expect(spans.slice(0, 3)).toEqual([8, 4, 12]);
     // The default order packs into full rows with no stretched orphans.
     expect(spans).toEqual([8, 4, 12, 8, 4, 6, 6, 8, 4]);
+  });
+
+  it("packs the default visible set into full rows", () => {
+    const shown = DASHBOARD_MODULES.filter((m) => !DEFAULT_HIDDEN_MODULES.includes(m));
+    // today + readiness | this week | muscle map + nutrition | insight (full width)
+    expect(desktopSpans(shown)).toEqual([8, 4, 12, 8, 4, 12]);
   });
 
   it("keeps today's training at least hero-sized wherever it is moved", () => {

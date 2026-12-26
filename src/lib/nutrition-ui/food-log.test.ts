@@ -9,7 +9,10 @@ import {
   GRAMS_PORTION,
   missingNutrientsText,
   provenanceOf,
+  PROVENANCE_CATEGORY,
+  PROVENANCE_HINT,
   PROVENANCE_LABEL,
+  PROVENANCE_PARTS,
 } from "./food-log";
 
 // Synthetic test food; the numbers are made up and are not nutrition data.
@@ -37,7 +40,27 @@ describe("provenance", () => {
     expect(provenanceOf({ source: "database", isEstimate: false })).toBe("database");
     expect(provenanceOf({ source: null, isEstimate: true })).toBe("estimate");
     expect(provenanceOf({ source: null, isEstimate: false })).toBe("user");
-    expect(Object.values(PROVENANCE_LABEL)).toEqual(["Database", "Label", "Estimate", "User"]);
+    expect(Object.values(PROVENANCE_LABEL)).toEqual([
+      "Verified · database",
+      "Verified · label",
+      "Estimate",
+      "User-entered",
+    ]);
+  });
+
+  it("names the provenance category first and keeps parts, label and hint in step", () => {
+    expect(PROVENANCE_CATEGORY).toEqual({
+      database: "verified",
+      label: "verified",
+      estimate: "estimate",
+      user: "user",
+    });
+    const hintStart = { verified: "Verified:", estimate: "Estimated:", user: "User-entered:" } as const;
+    for (const src of ["database", "label", "estimate", "user"] as const) {
+      const { category, detail } = PROVENANCE_PARTS[src];
+      expect(PROVENANCE_LABEL[src]).toBe(detail ? `${category} · ${detail}` : category);
+      expect(PROVENANCE_HINT[src].startsWith(hintStart[PROVENANCE_CATEGORY[src]])).toBe(true);
+    }
   });
 });
 

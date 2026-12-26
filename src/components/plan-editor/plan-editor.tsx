@@ -40,6 +40,7 @@ import type { Profile, Program, TrainingPlan, Weekday } from "@/lib/types";
 import { DayEditor, addButtonId } from "./day-editor";
 import { moveButtonId } from "./exercise-editor-row";
 import { ExercisePickerDialog, type PickerTarget } from "./exercise-picker-dialog";
+import { SessionLengthCard } from "./session-length";
 
 const LEAVE_MESSAGE = "You have unsaved changes to your plan. Leave without saving?";
 
@@ -104,7 +105,11 @@ export function PlanEditorForm({ program, profile }: { program: Program; profile
   const dirty = !samePlanDays(program.plan, plan);
   useUnsavedChangesGuard(dirty && !saving, LEAVE_MESSAGE);
 
-  const sessionMinutes = profile?.sessionMinutes ?? null;
+  const profileMinutes = profile?.sessionMinutes ?? null;
+  // Starts at the profile's length; follows the last length fitted here so the
+  // over-time checks match what the user just chose. The profile itself is
+  // only changed in Settings.
+  const [sessionMinutes, setSessionMinutes] = React.useState<number | null>(profileMinutes);
   const warnings = React.useMemo(() => planWarnings(plan, { sessionMinutes }), [plan, sessionMinutes]);
   const blocking = warnings.filter((w) => w.kind === "empty_day");
   const trainingDays = plan.days.filter((d) => d.kind === "training");
@@ -215,6 +220,26 @@ export function PlanEditorForm({ program, profile }: { program: Program; profile
     setPicker(null);
   };
 
+  const onFitSessionLength = (next: TrainingPlan, minutes: number) => {
+    const previous = plan;
+    const previousMinutes = sessionMinutes;
+    if (!apply(next, `Sessions fitted to about ${minutes} minutes. Review the changes, then save.`)) return;
+    setSessionMinutes(minutes);
+    toast.toast({
+      title: `Sessions fitted to about ${minutes} min`,
+      tone: "info",
+      duration: 6000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setPlan(previous);
+          setSessionMinutes(previousMinutes);
+          announce("Session length change undone.");
+        },
+      },
+    });
+  };
+
   async function save() {
     if (blocking.length > 0) {
       toast.error("Add an exercise to every training day", warningText(blocking[0], plan));
@@ -250,7 +275,7 @@ export function PlanEditorForm({ program, profile }: { program: Program; profile
       <PageHeader
         eyebrow="Edit plan"
         title={plan.name}
-        description="Reorder, swap or remove exercises, adjust sets, reps, effort and rest, or move a session to another day. Changes apply to your next workouts; logged workouts stay as they are."
+        description="Reorder, swap or remove exercises, adjust sets, reps, effort and rest, change session length, or move a session to another day. Changes apply to your next workouts; logged workouts stay as they are."
       />
 
       <div className="sticky top-[calc(3.5rem+var(--safe-top))] z-20 -mx-4 mb-5 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8">
@@ -305,6 +330,14 @@ export function PlanEditorForm({ program, profile }: { program: Program; profile
         {announcement}
       </p>
 
+      <SessionLengthCard
+        plan={plan}
+        experience={profile?.experience ?? "intermediate"}
+        targetMinutes={sessionMinutes}
+        profileMinutes={profileMinutes}
+        onApply={onFitSessionLength}
+      />
+
       <h2 className="mb-3 text-lg font-semibold tracking-tight">Your week</h2>
       <ul className="flex flex-col gap-3">
         {plan.days.map((day) => (
@@ -345,7 +378,7 @@ export function PlanEditorForm({ program, profile }: { program: Program; profile
       </Card>
 
       <p className="mt-4 text-xs text-subtle">
-        Want shorter or longer sessions across the board, or different equipment? Update your profile in{" "}
+        Want different training days or equipment? Update your profile in{" "}
         <Link href="/app/settings#profile" className="underline underline-offset-2 hover:text-foreground">
           Settings
         </Link>{" "}

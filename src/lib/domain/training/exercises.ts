@@ -462,8 +462,11 @@ export const EXERCISES: Exercise[] = [
   ex({
     id: "prone-y-t-raise",
     name: "Prone Y-T Raise",
-    primary: ["rear_delts"],
-    secondary: ["traps", "upper_back"],
+    // The Y and T positions load the middle and lower trapezius about as much
+    // as the rear delts, so it can stand in for shrugs when no dumbbells are
+    // available.
+    primary: ["rear_delts", "traps"],
+    secondary: ["upper_back"],
     equipment: [],
     pattern: "isolation",
     kind: "isolation",
@@ -495,7 +498,7 @@ export const EXERCISES: Exercise[] = [
       "Drive elbows down toward your back pockets",
       "Chin over the bar, then lower all the way under control",
     ],
-    subs: ["lat-pulldown", "band-lat-pulldown", "single-arm-dumbbell-row"],
+    subs: ["lat-pulldown", "band-lat-pulldown", "single-arm-dumbbell-row", "doorframe-row"],
     level: "intermediate",
     mistakes: [
       "Stopping short of a full hang at the bottom",
@@ -516,7 +519,7 @@ export const EXERCISES: Exercise[] = [
       "Pull the bar to the top of your chest, elbows down and in",
       "Let the arms fully straighten at the top for a lat stretch",
     ],
-    subs: ["pull-up", "band-lat-pulldown", "single-arm-dumbbell-row"],
+    subs: ["pull-up", "band-lat-pulldown", "single-arm-dumbbell-row", "doorframe-row"],
     level: "beginner",
     mistakes: [
       "Leaning far back so it turns into a row",

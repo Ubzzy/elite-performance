@@ -66,8 +66,81 @@ export const MAJOR_MUSCLES: readonly MuscleGroup[] = [
   "calves",
 ];
 
+/**
+ * Muscle groups whose weekly sets the generator keeps inside
+ * VOLUME_LANDMARKS for the user's experience.
+ *
+ * The published weekly-set ranges are measured per whole muscle (for example
+ * the pectorals or the quadriceps), while the library tracks a few muscles in
+ * finer regions: chest / upper chest are both the pectorals, and lats / upper
+ * back are both "the back". Requiring the full range for each region on its
+ * own would ask for roughly double the evidence-based dose, so those regions
+ * are pooled here. Side delts stay separate because pressing barely trains
+ * them, so they need their own direct work.
+ *
+ * Left out on purpose:
+ * - front delts, calves, traps, forearms and the other SMALL_MUSCLES, which
+ *   have their own, lower minimum and get most of their work indirectly;
+ * - rear delts, which every row and pull trains heavily, and abs, which
+ *   squats, hinges and carries train isometrically; neither has a separate,
+ *   well-established weekly-set range, so the generator only makes sure they
+ *   are trained (see MAJOR_MUSCLES) rather than holding them to the range.
+ */
+export const TARGET_GROUPS = {
+  chest: ["chest", "upper_chest"],
+  back: ["lats", "upper_back"],
+  side_delts: ["side_delts"],
+  biceps: ["biceps"],
+  triceps: ["triceps"],
+  quads: ["quads"],
+  hamstrings: ["hamstrings"],
+  glutes: ["glutes"],
+} as const satisfies Record<string, readonly MuscleGroup[]>;
+
+export type TargetGroup = keyof typeof TARGET_GROUPS;
+export const TARGET_GROUP_KEYS = Object.keys(TARGET_GROUPS) as TargetGroup[];
+export type GroupVolume = Record<TargetGroup, number>;
+
 export function countsAsVolume(exercise: Exercise): boolean {
   return exercise.kind !== "conditioning" && exercise.kind !== "mobility";
+}
+
+/**
+ * Credit one set of `exercise` gives a pooled group, with the same weighting
+ * as single muscles: 1 when any muscle of the group is a primary mover, 0.5
+ * when one is only a secondary mover, 0 otherwise. A set is counted once per
+ * group, so a bench press set is one chest set, not 1.5.
+ */
+export function groupCredit(exercise: Exercise, group: TargetGroup): number {
+  if (!countsAsVolume(exercise)) return 0;
+  const members: readonly MuscleGroup[] = TARGET_GROUPS[group];
+  if (exercise.primaryMuscles.some((m) => members.includes(m))) return 1;
+  if (exercise.secondaryMuscles.some((m) => members.includes(m))) return 0.5;
+  return 0;
+}
+
+/** Adds `sets` of an exercise into a pooled-group tally (mutates `into`). */
+export function addExerciseGroupVolume(into: GroupVolume, exercise: Exercise, sets: number): GroupVolume {
+  if (sets <= 0) return into;
+  for (const g of TARGET_GROUP_KEYS) into[g] += groupCredit(exercise, g) * sets;
+  return into;
+}
+
+export function emptyGroupVolume(): GroupVolume {
+  return Object.fromEntries(TARGET_GROUP_KEYS.map((g) => [g, 0])) as GroupVolume;
+}
+
+/** Weekly working sets per pooled group prescribed by a plan (training days only). */
+export function groupVolumeFromPlan(plan: Pick<TrainingPlan, "days">): GroupVolume {
+  const v = emptyGroupVolume();
+  for (const day of plan.days) {
+    if (day.kind !== "training") continue;
+    for (const pe of day.exercises) {
+      const exercise = EXERCISE_MAP[pe.exerciseId];
+      if (exercise) addExerciseGroupVolume(v, exercise, pe.sets);
+    }
+  }
+  return v;
 }
 
 /** Adds `sets` of an exercise into a volume tally (mutates `into`). */

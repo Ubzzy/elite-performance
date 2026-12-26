@@ -38,7 +38,7 @@ test.describe("food database search (demo mode)", () => {
     const entry = page
       .getByRole("listitem")
       .filter({ hasText: sample.name })
-      .filter({ hasText: /Source:\s*Database/ });
+      .filter({ hasText: /Source:\s*Verified · database/ });
     await expect(entry.first()).toBeVisible();
   });
 });

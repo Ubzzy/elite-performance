@@ -64,7 +64,7 @@ describe("food search render", () => {
       h(PortionPicker, { food, defaultSlot: "breakfast", onCancel: noop, onAdd: asyncNoop }),
     );
     expect(html).toContain("Test oats");
-    expect(html).toContain("Database");
+    expect(html).toContain("Verified · database");
     expect(html).toContain("1 cup (80 g)");
     expect(html).toContain("320 kcal");
     expect(html).toContain("Fibre –");
@@ -99,7 +99,9 @@ describe("food search render", () => {
         copyingSlot: null,
       }),
     );
-    for (const label of ["Database", "Label", "User"]) expect(html).toContain(`Source: </span>${label}`);
+    for (const label of ["Verified · database", "Verified · label", "User-entered"]) {
+      expect(html).toContain(`Source: </span>${label}`);
+    }
     expect(html.match(/Source: <\/span>Estimate/g)).toHaveLength(2);
     expect(html).toContain("80 g · 100 kcal");
   });

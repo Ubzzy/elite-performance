@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProfileInput } from "@/lib/types";
+import { DEFAULT_HIDDEN_MODULES, type ProfileInput } from "@/lib/types";
 
 import {
   defaultProfileInput,
@@ -97,8 +97,9 @@ describe("profileInputSchema", () => {
   it("accepts up to four unique priority muscles", () => {
     expect(profileInputSchema.safeParse(valid({ priorityMuscles: [] })).success).toBe(true);
     expect(
-      profileInputSchema.safeParse(valid({ priorityMuscles: ["side_delts", "upper_chest", "lats", "glutes"] }))
-        .success,
+      profileInputSchema.safeParse(
+        valid({ priorityMuscles: ["side_delts", "upper_chest", "lats", "glutes"] }),
+      ).success,
     ).toBe(true);
   });
 
@@ -133,6 +134,14 @@ describe("defaultProfileInput", () => {
     const a = defaultProfileInput();
     a.trainingDays.push(2);
     expect(defaultProfileInput().trainingDays).toEqual([1, 3, 5]);
+  });
+
+  it("starts new profiles on the focused default dashboard", () => {
+    const d = defaultProfileInput();
+    expect(d.hiddenModules).toEqual([...DEFAULT_HIDDEN_MODULES]);
+    expect(d.dashboardOrder).toEqual([]);
+    d.hiddenModules.push("insight");
+    expect(defaultProfileInput().hiddenModules).not.toContain("insight");
   });
 });
 
@@ -220,7 +229,12 @@ describe("profileChangesAffectNutrition", () => {
 
 describe("mergeFormFields", () => {
   it("copies form fields and keeps settings fields from the base", () => {
-    const base = valid({ aiConsent: true, hiddenModules: ["trend"], nutritionEnabled: false, units: "imperial" });
+    const base = valid({
+      aiConsent: true,
+      hiddenModules: ["trend"],
+      nutritionEnabled: false,
+      units: "imperial",
+    });
     const edited = valid({ goal: "fat_loss", weightKg: 70, aiConsent: false, hiddenModules: [] });
     const merged = mergeFormFields(base, edited);
     expect(merged.goal).toBe("fat_loss");

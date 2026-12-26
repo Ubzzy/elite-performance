@@ -20,9 +20,11 @@ import {
   hasEquipmentFor,
   volumeFromPlan,
 } from "@/lib/domain/training";
+import { fitPlanToSessionLength } from "@/lib/domain/training/program";
 import type {
   Equipment,
   Exercise,
+  Experience,
   Limitation,
   MuscleGroup,
   PlanDay,
@@ -289,6 +291,73 @@ export function moveDay(plan: TrainingPlan, dayKey: string, toWeekday: Weekday):
     return d;
   });
   return recomputePlan({ ...plan, days });
+}
+
+// ---------------------------------------------------------------------------
+// Session length
+// ---------------------------------------------------------------------------
+
+/** Session lengths the editor offers (the same presets as onboarding). */
+export const SESSION_LENGTH_PRESETS = [45, 60, 75, 90] as const;
+
+/**
+ * Re-fits every training session to about `minutes`, using the generator's
+ * own time-budget rules (see fitPlanToSessionLength) rather than a second set
+ * of rules here.
+ *
+ * Re-fitting is preferred to regenerating because the plan may be hand-edited:
+ * regenerating would silently throw away swaps, moved days and custom sets,
+ * while a re-fit keeps every exercise choice and only trims or adds sets (and,
+ * when a session must get much shorter, drops accessories the same way a new
+ * plan would). The editor shows the result before it is applied, and nothing
+ * is stored until the user saves.
+ *
+ * Returns the original plan object when nothing changes, so callers can
+ * detect a no-op with `===`.
+ */
+export function fitSessionLength(
+  plan: TrainingPlan,
+  minutes: number,
+  opts: { experience: Experience },
+): TrainingPlan {
+  if (!Number.isFinite(minutes) || minutes <= 0) return plan;
+  const next = recomputePlan(fitPlanToSessionLength(plan, minutes, opts));
+  return samePlanDays(plan, next) ? plan : next;
+}
+
+export interface SessionLengthChange {
+  dayKey: string;
+  title: string;
+  weekday: Weekday;
+  beforeMinutes: number;
+  afterMinutes: number;
+  setsBefore: number;
+  setsAfter: number;
+  /** Exercise ids dropped from the day. */
+  removed: string[];
+}
+
+/** Per-training-day summary of what a session-length change does, for the preview. */
+export function sessionLengthChanges(before: TrainingPlan, after: TrainingPlan): SessionLengthChange[] {
+  const sets = (d: PlanDay) => d.exercises.reduce((sum, pe) => sum + pe.sets, 0);
+  const out: SessionLengthChange[] = [];
+  for (const day of before.days) {
+    if (day.kind !== "training") continue;
+    const next = after.days.find((d) => d.key === day.key);
+    if (!next) continue;
+    const kept = new Set(next.exercises.map((pe) => pe.exerciseId));
+    out.push({
+      dayKey: day.key,
+      title: day.title,
+      weekday: day.weekday,
+      beforeMinutes: estimateDayMinutes(day),
+      afterMinutes: estimateDayMinutes(next),
+      setsBefore: sets(day),
+      setsAfter: sets(next),
+      removed: day.exercises.map((pe) => pe.exerciseId).filter((id) => !kept.has(id)),
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

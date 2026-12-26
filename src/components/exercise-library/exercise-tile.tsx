@@ -72,7 +72,7 @@ export function ExerciseTile({
           </h3>
           {inPlan ? (
             <Badge variant="accent" className="shrink-0">
-              In plan
+              In your plan
             </Badge>
           ) : null}
         </div>

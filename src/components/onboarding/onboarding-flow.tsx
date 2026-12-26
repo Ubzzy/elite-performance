@@ -21,7 +21,7 @@ import {
 } from "@/lib/profile/draft";
 import { defaultProfileInput, profileToInput } from "@/lib/profile/schema";
 import { onboardingStorageKey, parseStoredOnboarding, serializeOnboarding } from "@/lib/profile/storage";
-import type { ProfileInput, TrainingPlan } from "@/lib/types";
+import { type ProfileInput, type TrainingPlan, withDefaultDashboard } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { PlanReady } from "./plan-ready";
@@ -65,7 +65,7 @@ const STEPS: readonly StepDef[] = [
     key: "body",
     label: "Body",
     title: "A bit about you",
-    description: "All optional. These only improve calorie and protein estimates.",
+    description: "All optional. Mostly used to personalise calorie and protein estimates.",
     optional: true,
     fields: ["age", "sex", "height", "weight", "bodyFat"],
   },
@@ -176,7 +176,12 @@ export function OnboardingFlow() {
     }
     setSaving(true);
     try {
-      const input: ProfileInput = { ...resolved.input, onboardingComplete: true };
+      // First-time setup starts with the focused default dashboard unless a choice was already saved.
+      const firstSetup = !profile?.onboardingComplete;
+      const input: ProfileInput = {
+        ...(firstSetup ? withDefaultDashboard(resolved.input) : resolved.input),
+        onboardingComplete: true,
+      };
       const plan = generatePlan(input);
       // Program first: if it fails, the profile isn't marked complete and the user can retry.
       await store.activateProgram(plan);

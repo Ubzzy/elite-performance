@@ -82,6 +82,7 @@ export function RadioCards<T extends string>({
   onValueChange,
   columns = 2,
   error,
+  hint,
   hideLegend = false,
 }: {
   name: string;
@@ -91,14 +92,23 @@ export function RadioCards<T extends string>({
   onValueChange: (value: T) => void;
   columns?: 1 | 2;
   error?: string;
+  /** Short helper text under the legend, linked with aria-describedby. */
+  hint?: React.ReactNode;
   hideLegend?: boolean;
 }) {
   const errorId = React.useId();
+  const hintId = React.useId();
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   return (
-    <fieldset className="flex flex-col gap-2" aria-describedby={error ? errorId : undefined}>
+    <fieldset className="flex flex-col gap-2" aria-describedby={describedBy}>
       <legend className={cn("mb-2 text-sm font-medium text-foreground", hideLegend && "sr-only")}>
         {legend}
       </legend>
+      {hint ? (
+        <p id={hintId} className="-mt-2 text-xs text-muted">
+          {hint}
+        </p>
+      ) : null}
       <div className={cn("grid gap-2", columns === 2 && "sm:grid-cols-2")}>
         {options.map((o) => {
           const checked = o.value === value;
@@ -157,6 +167,7 @@ export function NumberField({
   placeholder,
   className,
   hideLabel,
+  describedBy: extraDescribedBy,
 }: {
   id: string;
   label: string;
@@ -170,10 +181,14 @@ export function NumberField({
   placeholder?: string;
   className?: string;
   hideLabel?: boolean;
+  /** Ids of other elements that explain this field (shared notes, for example). */
+  describedBy?: string;
 }) {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
-  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [hint ? hintId : null, extraDescribedBy ?? null, error ? errorId : null].filter(Boolean).join(" ") ||
+    undefined;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Label htmlFor={id} optional={optional} className={hideLabel ? "sr-only" : undefined}>

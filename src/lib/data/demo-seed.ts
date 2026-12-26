@@ -1,14 +1,15 @@
 import { getExercise } from "@/lib/domain/training/exercises";
 import { generatePlan } from "@/lib/domain/training/program";
 import { roundToIncrement } from "@/lib/domain/training/progression";
-import type {
-  BodyMetric,
-  FoodEntry,
-  ProfileInput,
-  RecoveryCheckin,
-  SavedMeal,
-  UserSupplement,
-  WorkoutSet,
+import {
+  type BodyMetric,
+  DEFAULT_HIDDEN_MODULES,
+  type FoodEntry,
+  type ProfileInput,
+  type RecoveryCheckin,
+  type SavedMeal,
+  type UserSupplement,
+  type WorkoutSet,
 } from "@/lib/types";
 
 import type { LocalDataStore } from "./local-store";
@@ -47,7 +48,7 @@ export const DEMO_PROFILE: ProfileInput = {
   nutritionEnabled: true,
   nutritionOverrides: {},
   priorityMuscles: ["side_delts", "upper_chest"],
-  hiddenModules: [],
+  hiddenModules: [...DEFAULT_HIDDEN_MODULES],
   dashboardOrder: [],
   aiConsent: false,
   onboardingComplete: true,
@@ -245,10 +246,46 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
   // --- Saved meals and a week of food entries. Mostly estimates; the packaged yogurt
   // on the two most recent days was copied from its label. ---
   const saved: SavedMeal[] = [
-    { id: newId(), userId, name: "Oats, whey and banana", calories: 560, proteinG: 38, carbsG: 82, fatG: 9, fiberG: 9 },
-    { id: newId(), userId, name: "Chicken rice bowl", calories: 690, proteinG: 52, carbsG: 85, fatG: 14, fiberG: 6 },
-    { id: newId(), userId, name: "Greek yogurt and berries", calories: 260, proteinG: 24, carbsG: 30, fatG: 4, fiberG: 4 },
-    { id: newId(), userId, name: "Lentil and beef chili", calories: 640, proteinG: 46, carbsG: 62, fatG: 20, fiberG: 15 },
+    {
+      id: newId(),
+      userId,
+      name: "Oats, whey and banana",
+      calories: 560,
+      proteinG: 38,
+      carbsG: 82,
+      fatG: 9,
+      fiberG: 9,
+    },
+    {
+      id: newId(),
+      userId,
+      name: "Chicken rice bowl",
+      calories: 690,
+      proteinG: 52,
+      carbsG: 85,
+      fatG: 14,
+      fiberG: 6,
+    },
+    {
+      id: newId(),
+      userId,
+      name: "Greek yogurt and berries",
+      calories: 260,
+      proteinG: 24,
+      carbsG: 30,
+      fatG: 4,
+      fiberG: 4,
+    },
+    {
+      id: newId(),
+      userId,
+      name: "Lentil and beef chili",
+      calories: 640,
+      proteinG: 46,
+      carbsG: 62,
+      fatG: 20,
+      fiberG: 15,
+    },
   ];
   for (const m of saved) await store.saveSavedMeal(m);
 
@@ -286,7 +323,14 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
   // --- Supplements and daily logs. ---
   const supplements: UserSupplement[] = [
     { id: newId(), userId, kind: "creatine", name: "Creatine monohydrate", dose: "5 g", reminder: true },
-    { id: newId(), userId, kind: "protein", name: "Whey protein", dose: "1 scoop (~25 g protein)", reminder: false },
+    {
+      id: newId(),
+      userId,
+      kind: "protein",
+      name: "Whey protein",
+      dose: "1 scoop (~25 g protein)",
+      reminder: false,
+    },
   ];
   for (const s of supplements) await store.saveSupplement(s);
 

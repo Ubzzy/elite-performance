@@ -67,7 +67,7 @@ export function TargetsSummary({ targets, consumed, overrides, units, actions }:
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="neutral">
               <Info aria-hidden="true" />
-              Estimates, not medical advice
+              Calculated estimate · not medical advice
             </Badge>
             {custom.length > 0 ? <Badge variant="secondary">Custom targets</Badge> : null}
           </div>

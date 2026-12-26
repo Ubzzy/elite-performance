@@ -69,12 +69,7 @@ export type Limitation = (typeof LIMITATIONS)[number];
 export type Sex = "male" | "female" | "unspecified";
 export type Experience = "beginner" | "intermediate" | "advanced";
 export type Goal =
-  | "fat_loss"
-  | "muscle_gain"
-  | "recomposition"
-  | "strength"
-  | "performance"
-  | "general_fitness";
+  "fat_loss" | "muscle_gain" | "recomposition" | "strength" | "performance" | "general_fitness";
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "very_active";
 export type UnitSystem = "metric" | "imperial";
 /** 0 = Sunday ... 6 = Saturday (matches Date.getDay()). */
@@ -106,6 +101,37 @@ export const DASHBOARD_MODULES = [
   "insight",
 ] as const;
 export type DashboardModule = (typeof DASHBOARD_MODULES)[number];
+
+/**
+ * Modules a fresh dashboard starts with hidden, so a new user sees a focused
+ * set rather than everything at once. They stay available in Customize.
+ * Applied only to new profiles (and the demo); stored choices are never
+ * rewritten.
+ */
+export const DEFAULT_HIDDEN_MODULES: readonly DashboardModule[] = [
+  "hydration_supplements",
+  "strength",
+  "trend",
+];
+
+/** True when the user has never saved a dashboard choice (nothing hidden, no saved order). */
+export function hasDefaultDashboard(profile: {
+  hiddenModules?: readonly string[] | null;
+  dashboardOrder?: readonly string[] | null;
+}): boolean {
+  return (profile.hiddenModules ?? []).length === 0 && (profile.dashboardOrder ?? []).length === 0;
+}
+
+/**
+ * Give a profile that is being set up for the first time the default hidden
+ * modules, unless it already carries a dashboard choice. Returns a copy.
+ */
+export function withDefaultDashboard<
+  T extends { hiddenModules: DashboardModule[]; dashboardOrder: DashboardModule[] },
+>(input: T): T {
+  if (!hasDefaultDashboard(input)) return input;
+  return { ...input, hiddenModules: [...DEFAULT_HIDDEN_MODULES] };
+}
 
 /**
  * Resolve the dashboard's module order: the user's saved order first (unknown
@@ -413,7 +439,8 @@ export interface NutritionTargets extends Macros {
 // Daily log, supplements, recovery
 // ---------------------------------------------------------------------------
 
-export type SupplementKind = "protein" | "creatine" | "electrolytes" | "caffeine" | "vitamin_mineral" | "other";
+export type SupplementKind =
+  "protein" | "creatine" | "electrolytes" | "caffeine" | "vitamin_mineral" | "other";
 
 export interface UserSupplement {
   id: string;

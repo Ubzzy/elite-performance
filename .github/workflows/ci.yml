@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   checks:
-    name: Lint, typecheck, unit tests, build
+    name: Audit, lint, typecheck, unit tests, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +19,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Fails on known high or critical vulnerabilities in production dependencies.
+      - name: Dependency vulnerability check
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

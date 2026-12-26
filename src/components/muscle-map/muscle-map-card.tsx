@@ -73,9 +73,9 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
     <Card role="region" className={cn("flex flex-col gap-4 p-5", className)} aria-labelledby={headingId}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h3 id={headingId} className="text-base font-semibold leading-tight tracking-tight">
+          <h2 id={headingId} className="text-base font-semibold leading-tight tracking-tight">
             Muscle map
-          </h3>
+          </h2>
           <p className="text-sm text-muted">
             {model.count === 0
               ? "No workouts in the last 7 days"

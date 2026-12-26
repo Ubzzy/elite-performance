@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { useStore } from "@/lib/data/provider";
 import {
   DASHBOARD_MODULES,
+  DEFAULT_HIDDEN_MODULES,
   orderDashboardModules,
   type DashboardModule,
   type Profile,
@@ -112,7 +113,7 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
 
   function reset() {
     setOrder([...DASHBOARD_MODULES]);
-    setHidden([]);
+    setHidden([...DEFAULT_HIDDEN_MODULES]);
     setAnnouncement("Default layout restored. Save to keep it.");
   }
 
@@ -134,7 +135,10 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
   }
 
   const nutritionOff = !profile.nutritionEnabled;
-  const isDefault = hidden.length === 0 && order.every((m, i) => m === DASHBOARD_MODULES[i]);
+  const isDefault =
+    hidden.length === DEFAULT_HIDDEN_MODULES.length &&
+    DEFAULT_HIDDEN_MODULES.every((m) => hidden.includes(m)) &&
+    order.every((m, i) => m === DASHBOARD_MODULES[i]);
 
   return (
     <Dialog

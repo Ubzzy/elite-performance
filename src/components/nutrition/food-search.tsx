@@ -51,7 +51,7 @@ const RESULT_LIMIT = 8;
 /** Shows a nutrient value, or a dash when the source does not report it. */
 const show = (v: number | null, fmt: (n: number) => string) => (v == null ? "–" : fmt(v));
 
-/** Small badge marking values that come from the food database. */
+/** Small badge marking values as verified data from the food database. */
 export function DatabaseBadge() {
   return (
     <Badge variant="secondary" title={PROVENANCE_HINT.database}>
@@ -112,7 +112,9 @@ export function FoodSearch({ db, loading, error, onRetry, defaultSlot, onAdd }: 
           disabled={unavailable || error}
           onChange={(e) => setQuery(e.target.value)}
           aria-describedby={`${id}-status`}
-          aria-controls={results.length > 0 && !(loading && !db && query.trim()) ? `${id}-results` : undefined}
+          aria-controls={
+            results.length > 0 && !(loading && !db && query.trim()) ? `${id}-results` : undefined
+          }
         />
       </div>
 

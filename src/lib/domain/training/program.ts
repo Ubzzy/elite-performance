@@ -9,10 +9,14 @@
  *      (equipment + limitations), falling back through curated substitutes;
  *   3. prescribe sets / reps / RIR / rest from experience, goal and role;
  *   4. trim each session to fit the user's session length;
- *   5. cap weekly volume per muscle, add a conditioning finisher for general
- *      fitness, top up obviously low muscles when there is spare time, give
- *      the user's priority muscles a little extra volume on top, then write a
- *      short plain-language rationale.
+ *   5. cap weekly volume per muscle and per pooled muscle group, add a
+ *      conditioning finisher for general fitness, bring groups below the
+ *      weekly range up into it (extra sets where there is time, or sets moved
+ *      from muscles with surplus), give the user's priority muscles a little
+ *      extra volume on top, then write a short plain-language rationale.
+ *
+ * fitPlanToSessionLength reuses steps 4 and 5 to re-fit a saved plan to a new
+ * session length without regenerating it.
  *
  * All numbers here are coaching heuristics, not medical prescriptions.
  */
@@ -34,12 +38,20 @@ import { isExerciseAllowed, substitutesFor } from "./substitutions";
 import {
   MAJOR_MUSCLES,
   MAX_WEEKLY_SETS,
+  TARGET_GROUPS,
+  TARGET_GROUP_KEYS,
   VOLUME_LANDMARKS,
-  SMALL_MUSCLES,
+  addExerciseGroupVolume,
   addExerciseVolume,
   countsAsVolume,
+  emptyGroupVolume,
+  groupCredit,
+  groupVolumeFromPlan,
   volumeFromPlan,
+  volumeTargetFor,
+  type GroupVolume,
   type MuscleVolume,
+  type TargetGroup,
 } from "./volume";
 
 export type PlanInput = Pick<
@@ -822,8 +834,13 @@ function weeklyCap(experience: Experience): number {
   return Math.min(MAX_WEEKLY_SETS, VOLUME_LANDMARKS[experience].max);
 }
 
+/**
+ * Lower sets until no single muscle passes the weekly cap and no pooled
+ * target group passes the experience maximum.
+ */
 function capVolume(days: Entry[][], experience: Experience): void {
   const cap = weeklyCap(experience);
+  const groupMax = VOLUME_LANDMARKS[experience].max;
   const roleRank: Record<Role, number> = {
     isolation: 0,
     core: 1,
@@ -834,16 +851,38 @@ function capVolume(days: Entry[][], experience: Experience): void {
   };
   for (let guard = 0; guard < 300; guard++) {
     const v = weeklyVolume(days);
-    const over = (Object.keys(v) as MuscleGroup[])
+    const gv = weeklyGroupVolume(days);
+    const overMuscle = (Object.keys(v) as MuscleGroup[])
       .filter((m) => (v[m] ?? 0) > cap)
       .sort((a, b) => (v[b] ?? 0) - (v[a] ?? 0))[0];
-    if (!over) return;
-    const contributors: { e: Entry; day: number; idx: number; primary: boolean }[] = [];
+    const overGroup = TARGET_GROUP_KEYS.filter((g) => gv[g] > groupMax).sort((a, b) => gv[b] - gv[a])[0];
+    // 1 = primary contribution, 0.5 = secondary, 0 = none.
+    let credit: ((e: Exercise) => number) | null = null;
+    if (overMuscle) {
+      credit = (e) =>
+        !countsAsVolume(e)
+          ? 0
+          : e.primaryMuscles.includes(overMuscle)
+            ? 1
+            : e.secondaryMuscles.includes(overMuscle)
+              ? 0.5
+              : 0;
+    } else if (overGroup) {
+      credit = (e) => groupCredit(e, overGroup);
+    }
+    if (!credit) return;
+    const { min } = VOLUME_LANDMARKS[experience];
+    // A trim "harms" when it pushes another target group below its minimum
+    // (for example cutting a squat set to fix glute volume costs quad volume).
+    const harms = (e: Exercise) =>
+      TARGET_GROUP_KEYS.some(
+        (g) => g !== overGroup && groupCredit(e, g) > 0 && gv[g] - groupCredit(e, g) < min,
+      );
+    const contributors: { e: Entry; day: number; idx: number; primary: boolean; harmless: boolean }[] = [];
     days.forEach((day, d) =>
       day.forEach((e, idx) => {
-        const primary = e.exercise.primaryMuscles.includes(over);
-        if (primary || e.exercise.secondaryMuscles.includes(over))
-          contributors.push({ e, day: d, idx, primary });
+        const c = credit(e.exercise);
+        if (c > 0) contributors.push({ e, day: d, idx, primary: c === 1, harmless: !harms(e.exercise) });
       }),
     );
     const pick = (floor: number) =>
@@ -852,6 +891,7 @@ function capVolume(days: Entry[][], experience: Experience): void {
         .sort(
           (a, b) =>
             Number(b.primary) - Number(a.primary) ||
+            Number(b.harmless) - Number(a.harmless) ||
             roleRank[a.e.role] - roleRank[b.e.role] ||
             b.day - a.day ||
             b.idx - a.idx,
@@ -862,40 +902,249 @@ function capVolume(days: Entry[][], experience: Experience): void {
   }
 }
 
-/** Add a set to an isolation for clearly under-trained major muscles when the session has room. */
-function topUpVolume(days: Entry[][], experience: Experience, sessionMinutes: number): void {
-  const { min } = VOLUME_LANDMARKS[experience];
+function weeklyGroupVolume(days: Entry[][]): GroupVolume {
+  const v = emptyGroupVolume();
+  for (const day of days) for (const e of day) addExerciseGroupVolume(v, e.exercise, e.planned.sets);
+  return v;
+}
+
+/**
+ * True when adding `sets` of `exercise` keeps every muscle it trains within
+ * the weekly cap and every pooled group within the experience maximum.
+ */
+function fitsCap(days: Entry[][], exercise: Exercise, sets: number, experience: Experience): boolean {
   const cap = weeklyCap(experience);
-  for (let guard = 0; guard < 40; guard++) {
-    const v = weeklyVolume(days);
-    const low = MAJOR_MUSCLES.filter(
-      (m) => !SMALL_MUSCLES.includes(m) && (v[m] ?? 0) > 0 && (v[m] ?? 0) < min,
-    );
-    let changed = false;
-    for (const m of low) {
-      for (let d = 0; d < days.length && !changed; d++) {
-        const entry = days[d].find(
-          (e) =>
-            (e.role === "isolation" || e.role === "core") &&
-            e.exercise.primaryMuscles[0] === m &&
-            e.planned.sets < 4,
-        );
-        if (!entry) continue;
-        const before = estimateTrainingMinutes(days[d].map((e) => e.planned));
-        const added = (WORK_SECONDS_PER_SET + entry.planned.restSeconds) / 60;
-        if (before + added > sessionMinutes) continue;
-        const after = weeklyVolume(days);
-        addExerciseVolume(after, entry.exercise, 1);
-        const breaksCap = [...entry.exercise.primaryMuscles, ...entry.exercise.secondaryMuscles].some(
-          (mm) => (after[mm] ?? 0) > cap,
-        );
-        if (breaksCap) continue;
-        entry.planned.sets += 1;
-        changed = true;
-      }
-      if (changed) break;
+  const after = weeklyVolume(days);
+  addExerciseVolume(after, exercise, sets);
+  if (![...exercise.primaryMuscles, ...exercise.secondaryMuscles].every((m) => (after[m] ?? 0) <= cap))
+    return false;
+  const groups = addExerciseGroupVolume(weeklyGroupVolume(days), exercise, sets);
+  const groupMax = VOLUME_LANDMARKS[experience].max;
+  return TARGET_GROUP_KEYS.every((g) => groupCredit(exercise, g) === 0 || groups[g] <= groupMax);
+}
+
+/** Minutes one more working set of this exercise adds to a session. */
+const setMinutes = (pe: PlannedExercise): number =>
+  TIMED_CONDITIONING_IDS.has(pe.exerciseId) ? pe.repMax : (WORK_SECONDS_PER_SET + pe.restSeconds) / 60;
+
+/** Most sets the balancing pass gives one exercise in one session (isolations recover faster). */
+const maxBalancedSets = (e: Entry): number => (e.role === "isolation" ? 5 : 4);
+/** The balancing pass never grows a session past this many exercises. */
+const MAX_EXERCISES_PER_SESSION = 10;
+
+/** Exercises the balancing pass may add for a group, best first (the user's gear decides). */
+const GROUP_CANDIDATES: Record<TargetGroup, readonly string[]> = {
+  chest: [...C.chestAccessory, ...C.upperChestFly],
+  back: [...C.cableRow, ...C.verticalPull],
+  side_delts: C.lateral,
+  biceps: C.curl,
+  triceps: C.pushdown,
+  quads: [...C.legExtension, "goblet-squat", "bodyweight-box-squat"],
+  hamstrings: [...C.legCurl, "dumbbell-romanian-deadlift"],
+  glutes: [...C.hipThrust, "glute-bridge"],
+};
+
+const LOWER_GROUPS: readonly TargetGroup[] = ["quads", "hamstrings", "glutes"];
+
+/**
+ * Can this entry give up one working set?
+ * - "keep_minimums": only when every pooled group and every other muscle it
+ *   trains stays at or above its minimum afterwards (pure surplus).
+ * - "keep_in_range": anything at or above its minimum must stay there, but a
+ *   muscle that is already short may lose a little more. Used only to make
+ *   room for the user's own priority muscles.
+ * Conditioning work, main lifts at 3 sets and other exercises at 2 never give.
+ */
+function canDonate(
+  days: Entry[][],
+  e: Entry,
+  experience: Experience,
+  rule: "keep_minimums" | "keep_in_range",
+): boolean {
+  if (!countsAsVolume(e.exercise) || e.role === "conditioning") return false;
+  if (e.planned.sets <= (e.role === "main" ? 3 : 2)) return false;
+  const { min } = VOLUME_LANDMARKS[experience];
+  const stays = (now: number, c: number, floor: number) =>
+    now - c >= floor - 1e-9 || (rule === "keep_in_range" && now < floor - 1e-9);
+  const gv = weeklyGroupVolume(days);
+  for (const g of TARGET_GROUP_KEYS) {
+    const c = groupCredit(e.exercise, g);
+    if (c > 0 && !stays(gv[g], c, min)) return false;
+  }
+  const v = weeklyVolume(days);
+  const own = (m: MuscleGroup, c: number) =>
+    POOLED_MUSCLES.has(m) || stays(v[m] ?? 0, c, volumeTargetFor(m, experience).min);
+  return (
+    e.exercise.primaryMuscles.every((m) => own(m, 1)) && e.exercise.secondaryMuscles.every((m) => own(m, 0.5))
+  );
+}
+
+/** Muscles that belong to a pooled target group (checked at group level). */
+const POOLED_MUSCLES = new Set<MuscleGroup>(TARGET_GROUP_KEYS.flatMap((g) => [...TARGET_GROUPS[g]]));
+
+/**
+ * Make `needed` minutes of room on day `d` by trimming single sets from
+ * entries that `donorOk` accepts (never `keep`): isolation sets before
+ * compound sets, then the exercise with the most sets. Rolls back and returns
+ * false when it can't.
+ */
+function makeRoomOnDay(
+  days: Entry[][],
+  d: number,
+  needed: number,
+  sessionMinutes: number,
+  donorOk: (e: Entry) => boolean,
+  keep?: Entry,
+): boolean {
+  const day = days[d];
+  const before = day.map((e) => e.planned.sets);
+  const heavy = (e: Entry) => Number(e.role === "main" || e.role === "compound");
+  while (sessionMinutes - dayMinutes(day) < needed - 1e-9) {
+    const donor = day
+      .filter((e) => e !== keep && donorOk(e))
+      .sort((a, b) => heavy(a) - heavy(b) || b.planned.sets - a.planned.sets)[0];
+    if (!donor) {
+      day.forEach((e, i) => (e.planned.sets = before[i]));
+      return false;
     }
-    if (!changed) return;
+    donor.planned.sets -= 1;
+  }
+  return true;
+}
+
+/**
+ * Bring pooled groups that sit below the experience minimum up into range.
+ *
+ * Each step adds one set for the group furthest below its minimum: first on
+ * an exercise that already trains it as a primary mover (isolations before
+ * compounds), otherwise as a new exercise on a day whose region fits (upper
+ * groups on upper or full-body days, legs on lower or full-body days). When
+ * the session has no spare time, the set is paid for by trimming sets from
+ * exercises on the same day whose every muscle stays at or above its own
+ * minimum afterwards, so volume moves from surplus to deficit without
+ * lengthening the session. Nothing ever passes the weekly caps, and
+ * conditioning work is never trimmed. Stops when every group is in range or
+ * no further step is possible (for example 2 short sessions a week simply
+ * don't hold an intermediate's minimum for every group).
+ */
+function balanceGroups(
+  days: Entry[][],
+  regions: Region[],
+  ctx: Ctx,
+  sessionMinutes: number,
+  { addExercises = true }: { addExercises?: boolean } = {},
+): void {
+  const { experience } = ctx;
+  const { min } = VOLUME_LANDMARKS[experience];
+  const opts = { equipment: ctx.equipment, limitations: ctx.limitations };
+
+  const donorOk = (e: Entry) => canDonate(days, e, experience, "keep_minimums");
+  const makeRoom = (d: number, needed: number, keep?: Entry) =>
+    makeRoomOnDay(days, d, needed, sessionMinutes, donorOk, keep);
+
+  const snapshot = () => days.map((day) => day.map((e) => e.planned.sets));
+  const restore = (saved: number[][]) =>
+    days.forEach((day, d) => day.forEach((e, i) => (e.planned.sets = saved[d][i])));
+
+  /**
+   * Make cap room for `sets` of `exercise` (which raises `g`): when another
+   * group it also trains is at its maximum, trim sets from exercises that
+   * train that group but not `g` and can spare them. Rolls back on failure.
+   */
+  const makeCapRoom = (exercise: Exercise, sets: number, g: TargetGroup): boolean => {
+    const saved = snapshot();
+    const groupMax = VOLUME_LANDMARKS[experience].max;
+    for (let guard = 0; guard < 20 && !fitsCap(days, exercise, sets, experience); guard++) {
+      const gv = addExerciseGroupVolume(weeklyGroupVolume(days), exercise, sets);
+      const blockers = TARGET_GROUP_KEYS.filter(
+        (b) => b !== g && groupCredit(exercise, b) > 0 && gv[b] > groupMax,
+      );
+      const donor = blockers.length
+        ? days
+            .flat()
+            .filter(
+              (e) =>
+                e.exercise.id !== exercise.id &&
+                groupCredit(e.exercise, g) === 0 &&
+                blockers.some((b) => groupCredit(e.exercise, b) > 0) &&
+                donorOk(e),
+            )
+            .sort((a, b) => b.planned.sets - a.planned.sets)[0]
+        : undefined;
+      if (!donor) break;
+      donor.planned.sets -= 1;
+    }
+    if (fitsCap(days, exercise, sets, experience)) return true;
+    restore(saved);
+    return false;
+  };
+
+  const roleRank: Partial<Record<Role, number>> = { isolation: 0, core: 1, compound: 2, carry: 3, main: 4 };
+
+  const raise = (g: TargetGroup): boolean => {
+    // 1) One more set on an exercise that already trains the group.
+    const existing: { e: Entry; d: number }[] = [];
+    days.forEach((day, d) =>
+      day.forEach((e) => {
+        if (groupCredit(e.exercise, g) === 1 && e.role !== "conditioning") existing.push({ e, d });
+      }),
+    );
+    existing.sort(
+      (a, b) =>
+        (roleRank[a.e.role] ?? 9) - (roleRank[b.e.role] ?? 9) ||
+        a.e.planned.sets - b.e.planned.sets ||
+        dayMinutes(days[a.d]) - dayMinutes(days[b.d]) ||
+        a.d - b.d,
+    );
+    for (const { e, d } of existing) {
+      if (e.planned.sets >= maxBalancedSets(e)) continue;
+      const saved = snapshot();
+      if (!makeCapRoom(e.exercise, 1, g)) continue;
+      if (!makeRoom(d, setMinutes(e.planned), e)) {
+        restore(saved);
+        continue;
+      }
+      e.planned.sets += 1;
+      return true;
+    }
+
+    // 2) A new exercise for the group on a day that suits it.
+    if (!addExercises) return false;
+    const lower = LOWER_GROUPS.includes(g);
+    const order = days
+      .map((day, i) => ({ i, trains: day.some((e) => groupCredit(e.exercise, g) === 1) }))
+      .filter(({ i }) => regions[i] === "full" || regions[i] === (lower ? "lower" : "upper"))
+      .filter(({ i }) => days[i].length < MAX_EXERCISES_PER_SESSION)
+      .sort((a, b) => Number(b.trains) - Number(a.trains) || dayMinutes(days[a.i]) - dayMinutes(days[b.i]));
+    for (const id of GROUP_CANDIDATES[g]) {
+      const exercise = EXERCISE_MAP[id];
+      if (!exercise || !isExerciseAllowed(exercise, opts) || groupCredit(exercise, g) !== 1) continue;
+      for (const { i } of order) {
+        if (days[i].some((e) => e.exercise.id === id)) continue;
+        const role: Role = exercise.kind === "isolation" ? "isolation" : "compound";
+        const entry = makeEntry(s([id], role, 3), exercise, ctx);
+        entry.planned.sets = 2;
+        const saved = snapshot();
+        if (!makeCapRoom(exercise, entry.planned.sets, g)) continue;
+        if (!makeRoom(i, estimateExerciseMinutes(entry.planned))) {
+          restore(saved);
+          continue;
+        }
+        days[i] = orderEntries([...days[i], entry]);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const stuck = new Set<TargetGroup>();
+  for (let guard = 0; guard < 120; guard++) {
+    const gv = weeklyGroupVolume(days);
+    const low = TARGET_GROUP_KEYS.filter((g) => !stuck.has(g) && gv[g] < min - 1e-9).sort(
+      (a, b) => gv[a] - gv[b],
+    );
+    if (low.length === 0) return;
+    if (!raise(low[0])) stuck.add(low[0]);
   }
 }
 
@@ -1023,13 +1272,6 @@ function normalizePriorities(list: readonly MuscleGroup[] | undefined): MuscleGr
   return out.slice(0, MAX_PRIORITY_MUSCLES);
 }
 
-/** True when adding `sets` of `exercise` keeps every muscle it trains within the cap. */
-function fitsCap(days: Entry[][], exercise: Exercise, sets: number, cap: number): boolean {
-  const after = weeklyVolume(days);
-  addExerciseVolume(after, exercise, sets);
-  return [...exercise.primaryMuscles, ...exercise.secondaryMuscles].every((m) => (after[m] ?? 0) <= cap);
-}
-
 /**
  * Give each priority muscle up to PRIORITY_EXTRA_SETS extra weekly sets: first
  * as an extra set on an exercise that already trains it (isolations first),
@@ -1060,7 +1302,7 @@ function boostPriorities(
           if (e.planned.sets >= 5) return;
           const added = (WORK_SECONDS_PER_SET + e.planned.restSeconds) / 60;
           if (dayMinutes(day) + added > sessionMinutes + PRIORITY_EXTRA_SET_TOLERANCE_MINUTES) return;
-          if (!fitsCap(days, e.exercise, 1, cap)) return;
+          if (!fitsCap(days, e.exercise, 1, ctx.experience)) return;
           options.push({ e, d, idx });
         }),
       );
@@ -1090,8 +1332,14 @@ function boostPriorities(
           if (days[i].some((e) => e.exercise.id === exercise.id)) continue;
           const entry = makeEntry(s([exercise.id], "isolation", 3), exercise, ctx);
           entry.planned.sets = sets;
-          if (dayMinutes([...days[i], entry]) > sessionMinutes) continue;
-          if (!fitsCap(days, exercise, sets, cap)) continue;
+          if (!fitsCap(days, exercise, sets, ctx.experience)) continue;
+          // A full session may trade a few sets of work that isn't the user's
+          // priority, as long as nothing already in range drops out of it.
+          const donorOk = (e: Entry) =>
+            !e.exercise.primaryMuscles.some((m) => ctx.priorityMuscles.includes(m)) &&
+            canDonate(days, e, ctx.experience, "keep_in_range");
+          if (!makeRoomOnDay(days, i, estimateExerciseMinutes(entry.planned), sessionMinutes, donorOk))
+            continue;
           days[i] = orderEntries([...days[i], entry]);
           break outer;
         }
@@ -1252,6 +1500,17 @@ const MUSCLE_LABEL: Record<MuscleGroup, string> = {
   adductors: "hip adductors",
 };
 
+const GROUP_LABEL: Record<TargetGroup, string> = {
+  chest: "chest",
+  back: "back",
+  side_delts: "side delts",
+  biceps: "biceps",
+  triceps: "triceps",
+  quads: "quads",
+  hamstrings: "hamstrings",
+  glutes: "glutes",
+};
+
 function goalSentence(goal: Goal): string {
   switch (goal) {
     case "performance":
@@ -1303,6 +1562,7 @@ function buildRationale(
   input: { experience: Experience; goal: Goal; limitations: Limitation[] },
   sessionMinutes: number,
   volume: MuscleVolume,
+  groups: GroupVolume,
   anySwaps: boolean,
   boosts: { muscle: MuscleGroup; added: number }[] = [],
 ): string[] {
@@ -1324,12 +1584,12 @@ function buildRationale(
   }
   const priority = prioritySentence(boosts);
   if (priority) extras.push(priority);
-  const belowRange = MAJOR_MUSCLES.filter(
-    (m) => !SMALL_MUSCLES.includes(m) && (volume[m] ?? 0) > 0 && (volume[m] ?? 0) < min,
-  );
-  if (belowRange.length >= 3) {
+  const belowRange = TARGET_GROUP_KEYS.filter((g) => groups[g] > 0 && groups[g] < min);
+  if (belowRange.length > 0) {
+    const names = belowRange.map((g) => GROUP_LABEL[g]);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
     extras.push(
-      `with this schedule several muscles land a little below that range, so longer sessions or an extra training day would be the easiest way to add volume`,
+      `with this schedule and equipment ${list} ${names.length === 1 ? "lands" : "land"} below that range, because more sets would run the sessions over time or push other muscles past their limit, so longer sessions, an extra training day or more equipment would be the easiest way to add volume`,
     );
   }
   if (gaps.length > 0) {
@@ -1374,7 +1634,12 @@ export function generatePlan(input: PlanInput, now: Date = new Date()): Training
   dayEntries.forEach((_, i) => fitDay(dayEntries, i, sessionMinutes));
   capVolume(dayEntries, ctx.experience);
   if (ctx.goal === "general_fitness") ensureConditioning(dayEntries, ctx, sessionMinutes);
-  topUpVolume(dayEntries, ctx.experience, sessionMinutes);
+  balanceGroups(
+    dayEntries,
+    split.templates.map((t) => t.region),
+    ctx,
+    sessionMinutes,
+  );
   // Priorities go last so their extra sets come on top of the balanced plan.
   const boosts = boostPriorities(dayEntries, ctx, sessionMinutes);
 
@@ -1420,9 +1685,104 @@ export function generatePlan(input: PlanInput, now: Date = new Date()): Training
     version: 1,
     name: `${liftingDays.length}-Day ${split.splitName} — ${goalLabel[ctx.goal]}`,
     splitName: split.splitName,
-    rationale: buildRationale(split, ctx, sessionMinutes, weeklyVolumeResult, anySwaps, boosts),
+    rationale: buildRationale(
+      split,
+      ctx,
+      sessionMinutes,
+      weeklyVolumeResult,
+      groupVolumeFromPlan({ days }),
+      anySwaps,
+      boosts,
+    ),
     days,
     weeklyVolume: weeklyVolumeResult,
     generatedAt: now.toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Re-fitting an existing plan to a new session length
+// ---------------------------------------------------------------------------
+
+export interface RefitOptions {
+  experience: Experience;
+}
+
+/** Rebuilds generator entries for a saved day; unknown exercise ids are left out (and kept by the caller). */
+function entriesFromDay(exercises: readonly PlannedExercise[]): Entry[] {
+  let mainTaken = false;
+  const out: Entry[] = [];
+  for (const pe of exercises) {
+    const exercise = EXERCISE_MAP[pe.exerciseId];
+    if (!exercise) continue;
+    // The generator puts the main lift first among the compounds; a saved plan
+    // keeps that order, so the first compound is treated as the main lift.
+    const isMain = !mainTaken && exercise.kind === "compound" && exercise.pattern !== "carry";
+    if (isMain) mainTaken = true;
+    const slotRole: Role = isMain ? "main" : exercise.kind === "compound" ? "compound" : "isolation";
+    // Compounds are essential; accessories are "important" and may go when time is short.
+    const priority = slotRole === "isolation" || exercise.kind === "conditioning" ? 2 : 1;
+    const slot = s([exercise.id], slotRole, priority);
+    out.push({ slot, role: roleFor(slot, exercise), exercise, planned: { ...pe } });
+  }
+  return out;
+}
+
+/**
+ * Re-fits a saved (possibly hand-edited) plan to a new session length with
+ * the same time-budget rules generatePlan uses, instead of regenerating it:
+ * the user's exercise choices, order, reps, effort and rest stay as they are.
+ *
+ * - Shorter: each training day is trimmed exactly like a freshly generated
+ *   one (accessory sets first, then accessories, never the main lift, at
+ *   least three exercises).
+ * - Longer: the extra time goes to muscles below the weekly range for the
+ *   user's experience, as extra sets on exercises already in the plan; no new
+ *   exercises are added, so nothing the user removed comes back.
+ * Weekly caps are respected; sets the user set above them are left alone.
+ * Rest and recovery days are unchanged. The result is a new plan with fresh
+ * estimates and weekly volume; the input is not mutated.
+ */
+export function fitPlanToSessionLength(
+  plan: TrainingPlan,
+  sessionMinutes: number,
+  opts: RefitOptions,
+): TrainingPlan {
+  const minutes = Math.min(MAX_SESSION_MINUTES, Math.max(MIN_SESSION_MINUTES, Math.round(sessionMinutes)));
+  const trainingIdx = plan.days.flatMap((d, i) => (d.kind === "training" ? [i] : []));
+  const unknown = trainingIdx.map((i) => plan.days[i].exercises.filter((pe) => !EXERCISE_MAP[pe.exerciseId]));
+  const unknownMinutes = unknown.map((list) =>
+    list.reduce((sum, pe) => sum + estimateExerciseMinutes(pe), 0),
+  );
+  const days = trainingIdx.map((i) => entriesFromDay(plan.days[i].exercises));
+  // Exercises the library no longer knows are kept as they are and count against the budget.
+  const budget = (d: number) => minutes - unknownMinutes[d];
+
+  days.forEach((_, d) => fitDay(days, d, budget(d)));
+  // Only experience matters here: goal and gear are used when choosing new
+  // exercises, and the re-fit never adds one.
+  const ctx: Ctx = {
+    experience: opts.experience,
+    goal: "general_fitness",
+    equipment: [],
+    limitations: [],
+    priorityMuscles: [],
+  };
+  const tightest = Math.min(...days.map((_, d) => budget(d)));
+  balanceGroups(days, [], ctx, Number.isFinite(tightest) ? tightest : minutes, { addExercises: false });
+
+  const nextDays = plan.days.map((day, i) => {
+    const d = trainingIdx.indexOf(i);
+    if (d === -1) return day;
+    const exercises = [...days[d].map((e) => e.planned), ...unknown[d]];
+    return { ...day, exercises, estimatedMinutes: Math.round(estimateTrainingMinutes(exercises)) };
+  });
+  return {
+    ...plan,
+    days: nextDays,
+    weeklyVolume: volumeFromPlan({ days: nextDays }),
+    rationale: plan.rationale.map((line) =>
+      line.replace(/fit about \d+ minutes/, `fit about ${minutes} minutes`),
+    ),
   };
 }

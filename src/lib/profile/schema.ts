@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   ALLERGENS,
   DASHBOARD_MODULES,
+  DEFAULT_HIDDEN_MODULES,
   DIET_PREFERENCES,
   EQUIPMENT,
   LIMITATIONS,
@@ -165,7 +166,7 @@ export function defaultProfileInput(): ProfileInput {
     nutritionEnabled: true,
     nutritionOverrides: {},
     priorityMuscles: [],
-    hiddenModules: [],
+    hiddenModules: [...DEFAULT_HIDDEN_MODULES],
     dashboardOrder: [],
     aiConsent: false,
     onboardingComplete: false,

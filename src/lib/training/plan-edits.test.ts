@@ -21,7 +21,10 @@ import {
   recomputePlan,
   removeExercise,
   samePlanDays,
+  SESSION_LENGTH_PRESETS,
+  fitSessionLength,
   searchExercises,
+  sessionLengthChanges,
   swapExercise,
   updatePrescription,
   validatePrescription,
@@ -461,5 +464,195 @@ describe("searchExercises", () => {
     });
     expect(res.length).toBeLessThanOrEqual(3);
     expect(res.some((m) => m.exercise.id === "romanian-deadlift")).toBe(false);
+  });
+});
+
+describe("fitSessionLength", () => {
+  const FULL_GYM = [
+    "barbell",
+    "dumbbell",
+    "cable",
+    "machine",
+    "bench",
+    "pullup_bar",
+    "kettlebell",
+    "bands",
+  ] as const;
+  const generate = (
+    sessionMinutes: number,
+    experience: "beginner" | "intermediate" | "advanced" = "intermediate",
+  ) =>
+    generatePlan(
+      {
+        experience,
+        goal: "muscle_gain",
+        trainingDays: [1, 2, 4, 5],
+        sessionMinutes,
+        equipment: [...FULL_GYM],
+        limitations: [],
+      },
+      new Date("2026-12-01T00:00:00.000Z"),
+    );
+  const training = (p: TrainingPlan) => p.days.filter((d) => d.kind === "training");
+  const totalSets = (p: TrainingPlan) =>
+    training(p).reduce((sum, d) => sum + d.exercises.reduce((n, pe) => n + pe.sets, 0), 0);
+  /** Exercise ids of `after` appear in `before` in the same relative order. */
+  const keepsOrder = (before: PlanDay, after: PlanDay) => {
+    const ids = before.exercises.map((pe) => pe.exerciseId);
+    let at = -1;
+    for (const pe of after.exercises) {
+      const next = ids.indexOf(pe.exerciseId, at + 1);
+      if (next === -1) return false;
+      at = next;
+    }
+    return true;
+  };
+
+  it("offers the same presets as onboarding", () => {
+    expect([...SESSION_LENGTH_PRESETS]).toEqual([45, 60, 75, 90]);
+  });
+
+  it("shortens every session to the new length and keeps the user's exercises, order and prescriptions", () => {
+    for (const experience of ["beginner", "intermediate", "advanced"] as const) {
+      const plan = generate(90, experience);
+      const next = fitSessionLength(plan, 45, { experience });
+      expect(next).not.toBe(plan);
+      expect(totalSets(next)).toBeLessThan(totalSets(plan));
+      for (const d of training(next)) {
+        expect(d.estimatedMinutes, `${experience} ${d.key}`).toBeLessThanOrEqual(45);
+        expect(d.exercises.length).toBeGreaterThanOrEqual(3);
+        const before = plan.days.find((x) => x.key === d.key)!;
+        expect(keepsOrder(before, d), d.key).toBe(true);
+        // The main lift always stays.
+        expect(d.exercises[0].exerciseId).toBe(before.exercises[0].exerciseId);
+        for (const pe of d.exercises) {
+          const old = before.exercises.find((x) => x.exerciseId === pe.exerciseId)!;
+          expect([pe.repMin, pe.repMax, pe.targetRir, pe.restSeconds]).toEqual([
+            old.repMin,
+            old.repMax,
+            old.targetRir,
+            old.restSeconds,
+          ]);
+        }
+      }
+    }
+  });
+
+  it("uses extra time for muscles below the weekly range without adding exercises", () => {
+    const plan = generate(45);
+    const next = fitSessionLength(plan, 75, { experience: "intermediate" });
+    expect(totalSets(next)).toBeGreaterThan(totalSets(plan));
+    for (const d of training(next)) {
+      expect(d.estimatedMinutes).toBeLessThanOrEqual(75);
+      const before = plan.days.find((x) => x.key === d.key)!;
+      expect(d.exercises.map((pe) => pe.exerciseId)).toEqual(before.exercises.map((pe) => pe.exerciseId));
+    }
+    for (const sets of Object.values(next.weeklyVolume)) expect(sets).toBeLessThanOrEqual(MAX_WEEKLY_SETS);
+  });
+
+  it("keeps hand edits: swapped exercises and moved days survive a re-fit", () => {
+    let plan = generate(75);
+    const upper = training(plan)[0];
+    const swappedIndex = 1;
+    plan = swapExercise(plan, upper.key, swappedIndex, "chest-supported-row");
+    plan = moveDay(plan, upper.key, 3);
+    const next = fitSessionLength(plan, 60, { experience: "intermediate" });
+    const day = next.days.find((d) => d.key === upper.key)!;
+    expect(day.weekday).toBe(3);
+    expect(day.exercises.map((pe) => pe.exerciseId)).toContain("chest-supported-row");
+    for (const d of training(next)) expect(d.estimatedMinutes).toBeLessThanOrEqual(60);
+  });
+
+  it("follows the generator's rules: a fresh plan already fits the length it was built for", () => {
+    for (const experience of ["beginner", "intermediate", "advanced"] as const)
+      for (const minutes of SESSION_LENGTH_PRESETS) {
+        const plan = generate(minutes, experience);
+        expect(fitSessionLength(plan, minutes, { experience }), `${experience} ${minutes}`).toBe(plan);
+      }
+  });
+
+  it("leaves rest and recovery days alone and recomputes estimates and volume", () => {
+    const plan = generate(75);
+    const next = fitSessionLength(plan, 45, { experience: "intermediate" });
+    plan.days.forEach((d, i) => {
+      if (d.kind !== "training") expect(next.days[i]).toBe(d);
+    });
+    for (const d of next.days) expect(d.estimatedMinutes).toBe(estimateDayMinutes(d));
+    expect(next.weeklyVolume).toEqual(volumeFromPlan(next));
+  });
+
+  it("updates the session length the rationale mentions", () => {
+    const plan = generate(75);
+    expect(plan.rationale.join(" ")).toMatch(/fit about 75 minutes/);
+    const next = fitSessionLength(plan, 45, { experience: "intermediate" });
+    expect(next.rationale.join(" ")).toMatch(/fit about 45 minutes/);
+  });
+
+  it("does not mutate its input and returns the same plan when nothing changes", () => {
+    const plan = generate(60);
+    const copy = structuredClone(plan);
+    fitSessionLength(plan, 45, { experience: "intermediate" });
+    expect(plan).toEqual(copy);
+    expect(fitSessionLength(plan, Number.NaN, { experience: "intermediate" })).toBe(plan);
+    expect(fitSessionLength(plan, 0, { experience: "intermediate" })).toBe(plan);
+    // Fitting to the length a plan was just fitted to changes nothing.
+    for (const minutes of SESSION_LENGTH_PRESETS) {
+      const fitted = fitSessionLength(plan, minutes, { experience: "intermediate" });
+      expect(fitSessionLength(fitted, minutes, { experience: "intermediate" }), `${minutes}`).toBe(fitted);
+    }
+  });
+
+  it("keeps exercises it doesn't recognise and counts their time", () => {
+    const plan = generate(75);
+    const key = training(plan)[0].key;
+    const legacy = {
+      exerciseId: "retired-move",
+      sets: 3,
+      repMin: 8,
+      repMax: 12,
+      targetRir: 2,
+      restSeconds: 90,
+    };
+    const withLegacy: TrainingPlan = {
+      ...plan,
+      days: plan.days.map((d) => (d.key === key ? { ...d, exercises: [...d.exercises, legacy] } : d)),
+    };
+    const next = fitSessionLength(withLegacy, 45, { experience: "intermediate" });
+    const day = next.days.find((d) => d.key === key)!;
+    expect(day.exercises.map((pe) => pe.exerciseId)).toContain("retired-move");
+    expect(day.estimatedMinutes).toBeLessThanOrEqual(45);
+  });
+});
+
+describe("sessionLengthChanges", () => {
+  it("summarises minutes, sets and dropped exercises per training day", () => {
+    const plan = generatePlan(
+      {
+        experience: "intermediate",
+        goal: "muscle_gain",
+        trainingDays: [1, 3, 5],
+        sessionMinutes: 90,
+        equipment: ["barbell", "dumbbell", "cable", "machine", "bench", "pullup_bar"],
+        limitations: [],
+      },
+      new Date("2026-12-01T00:00:00.000Z"),
+    );
+    const next = fitSessionLength(plan, 45, { experience: "intermediate" });
+    const changes = sessionLengthChanges(plan, next);
+    expect(changes).toHaveLength(3);
+    for (const c of changes) {
+      const before = plan.days.find((d) => d.key === c.dayKey)!;
+      const after = next.days.find((d) => d.key === c.dayKey)!;
+      expect(c.title).toBe(before.title);
+      expect(c.beforeMinutes).toBe(before.estimatedMinutes);
+      expect(c.afterMinutes).toBe(after.estimatedMinutes);
+      expect(c.afterMinutes).toBeLessThan(c.beforeMinutes);
+      expect(c.setsAfter).toBeLessThanOrEqual(c.setsBefore);
+      for (const id of c.removed) {
+        expect(before.exercises.some((pe) => pe.exerciseId === id)).toBe(true);
+        expect(after.exercises.some((pe) => pe.exerciseId === id)).toBe(false);
+      }
+    }
+    expect(changes.some((c) => c.removed.length > 0)).toBe(true);
   });
 });

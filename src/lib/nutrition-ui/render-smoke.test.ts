@@ -113,7 +113,7 @@ describe("render smoke", () => {
       ),
       renderToStaticMarkup(h(WorkoutGuidanceCard, { trainingTitle: "Upper A" })),
     ].join("");
-    expect(html).toContain("Estimates, not medical advice");
+    expect(html).toContain("Calculated estimate · not medical advice");
     expect(html).toContain("Custom targets");
     expect(html).toContain("Copy yesterday");
     expect(html).toContain("Training day: Upper A");

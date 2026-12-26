@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Equipment, Experience, Goal, Limitation, Weekday } from "@/lib/types";
 import { EXERCISE_MAP } from "./exercises";
 import { generatePlan, type PlanInput } from "./program";
-import { MAJOR_MUSCLES, VOLUME_LANDMARKS, volumeFromPlan } from "./volume";
+import {
+  MAJOR_MUSCLES,
+  TARGET_GROUP_KEYS,
+  VOLUME_LANDMARKS,
+  groupVolumeFromPlan,
+  volumeFromPlan,
+  type TargetGroup,
+} from "./volume";
 
 const FULL_GYM: Equipment[] = [
   "barbell",
@@ -233,6 +240,93 @@ describe("generatePlan — session length", () => {
     const sets = (p: typeof short) =>
       trainingDays(p).reduce((sum, d) => sum + d.exercises.reduce((s, e) => s + e.sets, 0), 0);
     expect(sets(long)).toBeGreaterThan(sets(short));
+  });
+});
+
+/**
+ * Weekly sets per major muscle must sit inside VOLUME_LANDMARKS for the
+ * user's experience.
+ *
+ * "Major muscle" here means the pooled TARGET_GROUPS from volume.ts: chest
+ * (chest + upper chest), back (lats + upper back), side delts, biceps,
+ * triceps, quads, hamstrings and glutes. The published ranges are per whole
+ * muscle, so regions of the same muscle are pooled; front delts, calves and
+ * the other small muscles have their own lower minimum, and rear delts and
+ * abs are trained by every row, squat and hinge without a separate
+ * established range (volume.ts explains each choice). Counting matches the
+ * app: a set is 1 for a primary mover and 0.5 for a secondary one, once per
+ * group.
+ *
+ * Two documented exceptions, both checked rather than skipped:
+ * 1. Not enough weekly time. Below the session lengths in
+ *    RANGE_FROM_MINUTES (none at all for intermediate and advanced lifters
+ *    on 2 days) the sessions physically can't hold the minimum for every
+ *    group: e.g. an intermediate needs about 80 hard sets a week, and 3 x 45
+ *    minutes holds about 45. The generator then fills the time it has, keeps
+ *    every group trained and under its maximum, and the rationale names the
+ *    groups that land short.
+ * 2. Dumbbell-only home gyms. Every quad and hamstring option in the library
+ *    also trains glutes, so the glute maximum binds first, and there is only
+ *    one lateral-raise variation. Groups may land up to 2.5 sets short there;
+ *    the rationale again names them.
+ * The maximum is never relaxed.
+ */
+const HOME_DUMBBELLS: Equipment[] = ["dumbbell", "bench"];
+const RANGE_FROM_MINUTES: Record<Experience, Record<number, number | null>> = {
+  beginner: { 2: 75, 3: 60, 4: 60, 5: 45, 6: 45 },
+  intermediate: { 2: null, 3: 75, 4: 75, 5: 60, 6: 60 },
+  advanced: { 2: null, 3: 90, 4: 90, 5: 75, 6: 60 },
+};
+const GROUP_WORDS: Record<TargetGroup, string> = {
+  chest: "chest",
+  back: "back",
+  side_delts: "side delts",
+  biceps: "biceps",
+  triceps: "triceps",
+  quads: "quads",
+  hamstrings: "hamstrings",
+  glutes: "glutes",
+};
+
+describe.each(
+  EXPERIENCES.flatMap((experience) =>
+    (
+      [
+        ["full gym", FULL_GYM],
+        ["dumbbells at home", HOME_DUMBBELLS],
+      ] as const
+    ).map(([label, equipment]) => ({ experience, label, equipment })),
+  ),
+)("generatePlan — weekly sets per major muscle ($experience, $label)", ({ experience, label, equipment }) => {
+  const { min, max } = VOLUME_LANDMARKS[experience];
+
+  it("keeps every major muscle inside the documented range (or explains why not)", () => {
+    for (const n of [2, 3, 4, 5, 6])
+      for (const minutes of [45, 60, 75, 90])
+        for (const goal of GOALS) {
+          const plan = generatePlan(
+            input({
+              experience,
+              goal,
+              trainingDays: DAYS[n],
+              sessionMinutes: minutes,
+              equipment: [...equipment],
+            }),
+            NOW,
+          );
+          const groups = groupVolumeFromPlan(plan);
+          const from = RANGE_FROM_MINUTES[experience][n];
+          const enoughTime = from !== null && minutes >= from;
+          const floor = !enoughTime ? 0 : equipment === HOME_DUMBBELLS ? min - 2.5 : min;
+          const rationale = plan.rationale.join(" ");
+          for (const g of TARGET_GROUP_KEYS) {
+            const at = `${n}d ${minutes}m ${goal} ${g}=${groups[g]}`;
+            expect(groups[g], at).toBeLessThanOrEqual(max);
+            if (enoughTime) expect(groups[g], at).toBeGreaterThanOrEqual(floor);
+            else expect(groups[g], at).toBeGreaterThan(0);
+            if (groups[g] < min) expect(rationale, at).toContain(GROUP_WORDS[g]);
+          }
+        }
   });
 });
 

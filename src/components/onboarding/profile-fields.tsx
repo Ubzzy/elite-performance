@@ -3,7 +3,7 @@
 import { Info } from "lucide-react";
 import * as React from "react";
 
-import { Input } from "@/components/ui/input";
+import { FieldHint, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
@@ -80,9 +80,7 @@ export function GoalFields({ draft, onDraftChange, errors, idPrefix }: ProfileFi
         error={errors.goal}
       />
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-foreground">
-          Training experience
-        </span>
+        <span className="text-sm font-medium text-foreground">Training experience</span>
         <Segmented
           label="Training experience"
           options={EXPERIENCE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
@@ -96,7 +94,7 @@ export function GoalFields({ draft, onDraftChange, errors, idPrefix }: ProfileFi
       <FieldGroup
         legend="Muscles to prioritise"
         optional
-        hint={`Up to ${LIMITS.priorityMuscles.max}. They get a little extra weekly volume; the plan stays balanced.`}
+        hint={`Optional, up to ${LIMITS.priorityMuscles.max}. They get a little extra weekly volume; the plan stays balanced.`}
         error={errors.priorityMuscles}
       >
         <div className="flex flex-wrap gap-2">
@@ -126,7 +124,9 @@ export function GoalFields({ draft, onDraftChange, errors, idPrefix }: ProfileFi
           value={draft.text.displayName}
           onChange={(e) => setText({ displayName: e.target.value })}
           aria-invalid={errors.displayName ? true : undefined}
+          aria-describedby={`${idPrefix}-name-why`}
         />
+        <FieldHint id={`${idPrefix}-name-why`}>Optional. Only used to greet you on the dashboard.</FieldHint>
         {errors.displayName ? <p className="text-sm text-danger">{errors.displayName}</p> : null}
       </div>
     </div>
@@ -242,7 +242,9 @@ export function EquipmentFields({ draft, onDraftChange, errors, idPrefix }: Prof
                 className={cn(
                   "flex flex-col items-start gap-0.5 rounded-xl border p-4 text-left transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  active ? "border-accent bg-accent-soft" : "border-border bg-surface-2 hover:border-border-strong",
+                  active
+                    ? "border-accent bg-accent-soft"
+                    : "border-border bg-surface-2 hover:border-border-strong",
                 )}
               >
                 <span className="text-sm font-semibold text-foreground">{p.label}</span>
@@ -270,7 +272,7 @@ export function EquipmentFields({ draft, onDraftChange, errors, idPrefix }: Prof
       <FieldGroup
         legend="Movements to avoid"
         optional
-        hint="We'll leave these out and pick alternatives."
+        hint="Optional. Exercises that load these areas are left out of your plan and swapped for alternatives."
         error={errors.limitations}
       >
         <div className="grid gap-2 sm:grid-cols-2">
@@ -300,7 +302,12 @@ export function EquipmentFields({ draft, onDraftChange, errors, idPrefix }: Prof
           value={draft.text.limitationNotes}
           onChange={(e) => setText({ limitationNotes: e.target.value })}
           aria-invalid={errors.limitationNotes ? true : undefined}
+          aria-describedby={`${idPrefix}-limitation-notes-why`}
         />
+        <FieldHint id={`${idPrefix}-limitation-notes-why`}>
+          Optional. A note for your own reference; the plan doesn&apos;t read it, so also tick any matching
+          movement above.
+        </FieldHint>
         {errors.limitationNotes ? <p className="text-sm text-danger">{errors.limitationNotes}</p> : null}
       </div>
 
@@ -328,6 +335,8 @@ export function BodyFields({
 }: ProfileFieldsProps & { showUnits?: boolean }) {
   const { setInput, setText } = useSetters(onDraftChange);
   const units = draft.input.units;
+  const bodyWhyId = `${idPrefix}-body-why`;
+  const sexWhyId = `${idPrefix}-sex-why`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -355,6 +364,7 @@ export function BodyFields({
           unit="yrs"
           value={draft.text.age}
           onChange={(age) => setText({ age })}
+          describedBy={bodyWhyId}
           error={errors.age}
         />
 
@@ -366,6 +376,7 @@ export function BodyFields({
             unit="cm"
             value={draft.text.heightCm}
             onChange={(heightCm) => setText({ heightCm })}
+            describedBy={bodyWhyId}
             error={errors.height}
           />
         ) : (
@@ -379,6 +390,7 @@ export function BodyFields({
                 unit="ft"
                 value={draft.text.heightFt}
                 onChange={(heightFt) => setText({ heightFt })}
+                describedBy={bodyWhyId}
               />
               <NumberField
                 id={`${idPrefix}-height-in`}
@@ -387,6 +399,7 @@ export function BodyFields({
                 unit="in"
                 value={draft.text.heightIn}
                 onChange={(heightIn) => setText({ heightIn })}
+                describedBy={bodyWhyId}
               />
             </div>
           </FieldGroup>
@@ -399,6 +412,7 @@ export function BodyFields({
           unit={units === "imperial" ? "lb" : "kg"}
           value={draft.text.weight}
           onChange={(weight) => setText({ weight })}
+          describedBy={bodyWhyId}
           error={errors.weight}
         />
 
@@ -409,15 +423,19 @@ export function BodyFields({
           unit="%"
           value={draft.text.bodyFat}
           onChange={(bodyFat) => setText({ bodyFat })}
-          hint="A rough guess is fine. Leave it blank if you're not sure."
+          hint="A rough guess is fine. Not used in any calculation yet; the coach sees it only if you allow that in Settings."
           error={errors.bodyFat}
         />
       </div>
+      <p id={bodyWhyId} className="-mt-3 text-xs text-muted">
+        Optional. Age, height and weight estimate your calorie, protein and water targets. Leave any blank for
+        generic starting values.
+      </p>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-foreground">
+      <fieldset className="flex flex-col gap-2" aria-describedby={sexWhyId}>
+        <legend className="mb-1 text-sm font-medium text-foreground">
           Sex <span className="font-normal text-subtle">(optional)</span>
-        </span>
+        </legend>
         <Segmented<Sex>
           label="Sex"
           options={SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
@@ -425,8 +443,10 @@ export function BodyFields({
           onValueChange={(sex) => setInput({ sex })}
           className="flex w-full flex-wrap sm:inline-flex sm:w-auto"
         />
-        <p className="text-xs text-muted">Only used to estimate calorie needs.</p>
-      </div>
+        <p id={sexWhyId} className="text-xs text-muted">
+          Only used in the calorie estimate. &ldquo;Prefer not to say&rdquo; uses a neutral value.
+        </p>
+      </fieldset>
     </div>
   );
 }
@@ -455,6 +475,7 @@ export function LifestyleFields({
         options={ACTIVITY_OPTIONS}
         value={draft.input.activityLevel}
         onValueChange={(activityLevel) => setInput({ activityLevel })}
+        hint="Used with your age, height and weight to estimate daily calories."
         error={errors.activityLevel}
       />
 
@@ -465,11 +486,17 @@ export function LifestyleFields({
         unit="hrs"
         value={draft.text.sleep}
         onChange={(sleep) => setText({ sleep })}
+        hint="Optional. Pre-fills your daily recovery check-in and appears in recovery tips."
         error={errors.sleep}
         className="max-w-48"
       />
 
-      <FieldGroup legend="Dietary preferences" optional error={errors.dietPreferences}>
+      <FieldGroup
+        legend="Dietary preferences"
+        optional
+        hint="Meal ideas on the Nutrition page only show options that fit these."
+        error={errors.dietPreferences}
+      >
         <div className="flex flex-wrap gap-2">
           {DIET_PREFERENCES.map((p) => (
             <ToggleChip
@@ -483,7 +510,12 @@ export function LifestyleFields({
         </div>
       </FieldGroup>
 
-      <FieldGroup legend="Allergies" optional error={errors.allergies}>
+      <FieldGroup
+        legend="Allergies"
+        optional
+        hint="Meal ideas containing these are left out. Food search isn't filtered, so always check labels."
+        error={errors.allergies}
+      >
         <div className="flex flex-wrap gap-2">
           {ALLERGENS.map((a) => (
             <ToggleChip
