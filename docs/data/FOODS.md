@@ -96,15 +96,15 @@ not "fixed": source values are kept as published.
 
 Every food entry stores `source` and shows a badge in the day list:
 
-| Badge    | `source`   | Meaning                                                                                                           |
-| -------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| Database | `database` | Calculated from a food database entry (`foodRef`) and the portion in grams (`portionGrams`). `isEstimate: false`. |
-| Label    | `label`    | Copied by the user from a Nutrition Facts table ("From a label"). `isEstimate: false`.                            |
-| Estimate | `estimate` | A rough guess (Quick add, meal ideas). `isEstimate: true`.                                                        |
-| User     | `user`     | Entered by the user without a stated source (for example re-adding a saved meal).                                 |
+| Badge               | `source`   | Meaning                                                                                                           |
+| ------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| Verified · database | `database` | Calculated from a food database entry (`foodRef`) and the portion in grams (`portionGrams`). `isEstimate: false`. |
+| Verified · label    | `label`    | Copied by the user from a Nutrition Facts table ("From a label"). `isEstimate: false`.                            |
+| Estimate            | `estimate` | A rough guess (Quick add, meal ideas). `isEstimate: true`.                                                        |
+| User-entered        | `user`     | Entered by the user without a stated source (for example re-adding a saved meal).                                 |
 
-Older entries without `source` fall back to Estimate/User from `isEstimate`.
-Search results and the portion picker show a Database badge too. When the
+Older entries without `source` fall back to Estimate/User-entered from `isEstimate`.
+Search results and the portion picker show a "Verified · database" badge too. When the
 source lacks a nutrient for a food, the preview shows "–" and says that it
 counts as 0 in the day's totals.
 

@@ -8,8 +8,29 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 - Architecture decision records 0001–0012, project status, design system (with measured contrast), accessibility review, UX review and quality gate; README, architecture, database, security, deployment, features and case study updated to match the code.
 - Status, features, accessibility, UX review, quality gate and portfolio docs updated for `50b8f8a`, `d173144` and `b4b4b55`.
+- README, status, features, architecture, security, deployment, quality gate, UX review, accessibility, ADR 0010 and case study updated for `d59d10d` and `abd1021`.
 
 ## 0.1.0 (in progress, 2026-12-26)
+
+### Volume ranges, equipment swaps, session length, setup notes and dashboard defaults (`abd1021`)
+
+- Plan generator balances weekly sets for eight muscle groups (chest, back, side delts, biceps, triceps, quads, hamstrings, glutes) into the range for the user's level where weekly time allows, and keeps every group under its maximum; the rationale names any group left short. Tests cover every level × 2–6 days × 45–90 min × goal with a full gym and with home dumbbells and a bench. Two documented exceptions to the minimum: not enough weekly time (for example intermediate or advanced on 2 days) and dumbbells and a bench at home (up to 2.5 sets short). Maximums always hold.
+- Every exercise that needs equipment has a substitute that works without at least one item of its equipment (tested). Data fixes: doorframe row added as a substitute for the pull-up and lat pulldown; Prone Y-T raise lists traps as a primary muscle.
+- Plan editor: "Session length" control (45/60/75/90 min) with a per-day preview and a "Fit sessions to N min" button with Undo. It re-fits the current plan, keeping swaps, moved days and custom sets, instead of regenerating, and does not change the profile's session length; a note says so. Known limitation: after saving, the editor's over-time warnings use the profile's session length because the plan doesn't store its own.
+- Onboarding and profile fields say what each optional answer is used for (for example, body fat isn't used in calculations yet; the free-text limitation note isn't read by the plan; allergies filter meal ideas but not food search).
+- Dashboard: new profiles and the demo show six modules by default (today's workout, readiness, weekly summary, nutrition, muscle map, insight); strength, the 6-week trend and hydration/supplements are hidden by default but available in Customize, and "Reset to default" restores that set. Existing stored profiles are not changed. The muscle map card heading is an `h2` like the others.
+- Food entries label provenance explicitly: "Verified · database", "Verified · label", "User-entered", "Estimate"; nutrition targets read "Calculated estimate · not medical advice".
+- Exercise library badge reads "In your plan".
+- CI's first job is now "Audit, lint, typecheck, unit tests, build" and runs `npm audit --omit=dev --audit-level=high` (0 vulnerabilities found).
+- New end-to-end test `tests/e2e/key-journey.spec.ts` (desktop): setup again skipping optional steps → new plan → log a set and finish → muscle map total sets and progress session count go up → quick-add food → dashboard calories ring shows +450.
+- All three CI jobs passed; Playwright 22 passed, 0 failed, 4 skipped. Unit tests: 59 files, 830 tests.
+
+### Food database from the Canadian Nutrient File 2026 (`d59d10d`)
+
+- `foods.json` built from Health Canada's Canadian Nutrient File 2026 (Open Government Licence – Canada), downloaded from open.canada.ca on 2026-12-26: 252 common foods with calories, protein, carbs, fat and fibre per 100 g and the source's household measures; about 91 KB, loaded only when food search opens.
+- The build script reads the 2026 column layout, uses gram measure weights as published and skips refuse and yield rows; a unit test covers the 2026 layout.
+- Some popular items, such as Greek yogurt, aren't in CNF 2026 under a plain name; Quick add and From a label cover those.
+- The food-search end-to-end test now runs and passes (it was skipped while the dataset was empty).
 
 ### Research and evidence grades (`b4b4b55`)
 

@@ -4,7 +4,7 @@
 
 ELITE PERFORMANCE is a web app for people who train on their own and want one place for their plan, workout log, nutrition and recovery. It generates and lets users edit a weekly training plan, logs workouts with progression suggestions, maps the week's training onto an interactive body diagram, estimates nutrition targets, scores daily readiness, and offers a coach that works without AI, cites only hand-checked research, and can optionally use an AI model. It is a solo portfolio project built with Next.js 16, TypeScript and Supabase.
 
-**Honest status (2026-12-26):** live as a demo-mode deployment at <https://elite-performance-ashy.vercel.app>, with synthetic data in the visitor's browser. No Supabase project or AI provider is connected yet and the food dataset is empty. All CI jobs passed on `50b8f8a` and `d173144`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
+**Honest status (2026-12-26):** live as a demo-mode deployment at <https://elite-performance-ashy.vercel.app>, with synthetic data in the visitor's browser. No Supabase project or AI provider is connected yet. Food search uses 252 foods from Health Canada's Canadian Nutrient File 2026. All CI jobs passed on `abd1021`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
 
 ## 2. Problem
 
@@ -22,14 +22,14 @@ Self-coached lifters typically split their training across a program from somewh
 
 ## 4. Key features (implemented)
 
-- Onboarding and plan generation (1–7 training days, six goals, 78-exercise library written for the project, substitutions, time budget, weekly volume balancing, priority muscles, rationale).
-- Plan editor: reorder, swap, add and remove exercises, edit prescriptions, move days, with live duration and volume warnings; pause and resume.
+- Onboarding and plan generation (1–7 training days, six goals, 78-exercise library written for the project, substitutions, time budget, weekly sets per major muscle group balanced into the range for the user's level where time allows, priority muscles, rationale).
+- Plan editor: reorder, swap, add and remove exercises, edit prescriptions, move days, change session length by re-fitting the current plan, with live duration and volume warnings; pause and resume.
 - Workout logger with rest timer, swaps, warm-ups, per-exercise notes, live personal bests and offline-safe autosave; editing past workouts.
 - Interactive muscle map and exercise detail with a body diagram and technique guide.
 - Progress analytics: overview, strength, records, weekly volume per muscle, body measurements, nutrition; progress photos for accounts.
-- Nutrition targets, quick add, from-a-label entry, one-tap saved meals, water, meal ideas, provenance badges, and a food search UI (dataset pending).
+- Nutrition targets, quick add, from-a-label entry, one-tap saved meals, water, meal ideas, provenance badges, and food search over 252 foods from the Canadian Nutrient File 2026.
 - Recovery check-in → readiness estimate; mobility routines; supplements with sourced information.
-- Dashboard with nine modules that can be hidden and reordered.
+- Dashboard with nine modules that can be hidden and reordered; new profiles and the demo start with six of them, and the rest are available in Customize.
 - Coach with rule-based insights, weekly summary and Q&A with citations; optional AI answers.
 
 Not implemented: offline page loads, notifications, barcode scanning, wearables. See [FEATURES.md](FEATURES.md).
@@ -83,22 +83,22 @@ From the expert review in [UX_REVIEW.md](UX_REVIEW.md) (no user testing has been
 - **Two taps to log a set** from the dashboard when the prefilled suggestion is right (Start workout, Complete set); the rest timer starts automatically.
 - **One-tap saved meals** with Undo instead of a confirmation dialog, and the meal slot preselected by time of day.
 - **A one-screen check-in** with typical sleep prefilled and four 1–5 scales.
-- **Provenance in plain sight:** every food entry carries a Database, Label, Estimate or User badge.
+- **Provenance in plain sight:** every food entry carries a "Verified · database", "Verified · label", "User-entered" or "Estimate" badge.
 - **No third-party exercise media:** a body diagram and a written technique guide instead ([ADR 0009](decisions/0009-no-third-party-exercise-media.md)).
 - **Reorderable dashboard without holes:** modules pack a 12-column grid in the user's order, and visual order always equals focus order.
 - Known friction is listed honestly in the review (meal slot chosen before the tap, neutral check-in defaults, Recovery missing from the mobile tab bar).
 
 ## 9. Testing, accessibility and security
 
-- **Observed on 2026-12-26:** 797 unit tests in 58 files passed (`npx vitest run`); 141 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
-- **CI (read 2026-12-26):** all jobs passed on `50b8f8a`, `d173144` and `b4b4b55`; Playwright on `b4b4b55`: 21 passed, 0 failed, 4 skipped (food search with an empty dataset, the mobile-only test on the desktop project, and screenshot capture on both projects), with axe passing on all 10 checked pages. The first axe run failed all 10 pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container); `db56640` fixed those, and `50b8f8a` fixed the last two failures (label-in-name on the saved-meal buttons, and the mobile navigation test).
+- **Observed on 2026-12-26:** 830 unit tests in 59 files passed (`npx vitest run`); 141 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
+- **CI (read 2026-12-26):** all jobs passed on `50b8f8a`, `d173144`, `b4b4b55` and `abd1021`; the first job now also runs `npm audit --omit=dev --audit-level=high` (0 vulnerabilities). Playwright on `abd1021`: 22 passed, 0 failed, 4 skipped (the food-search empty-state test now that the dataset is built, the mobile-only test on the desktop project, and screenshot capture on both projects), with axe passing on all 10 checked pages. A key-journey test covers setup, a new plan, a logged workout, the muscle map, progress, food and the dashboard. The first axe run failed all 10 pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container); `db56640` fixed those, and `50b8f8a` fixed the last two failures (label-in-name on the saved-meal buttons, and the mobile navigation test).
 - **Accessibility:** measured contrast for every text token on every surface is ≥ 5.09:1; keyboard-operable composite widgets; reduced-motion handling. Gaps and an expert WCAG 2.2 AA review: [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **Security:** RLS on all 13 tables, `anon` locked out, same-owner composite foreign keys, private photo bucket, server-only secrets, consent checked on the server, AI caps, emergency screen, citation stripping, export and deletion. Gaps: [SECURITY.md](SECURITY.md#known-gaps).
 - **Coverage percentage:** not measured.
 
 ## 10. Performance and cost
 
-Measured on 2026-12-26 from a local production build (`npx next build`, Next.js 16.5.3 with Turbopack):
+Measured on 2026-12-26 from a local production build (`npx next build`, Next.js 16.5.3 with Turbopack), before the food dataset was built (`d59d10d`); not re-measured since:
 
 | Measurement                      | Value                                                                                                                      |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -150,7 +150,7 @@ Cost: demo mode needs no backend and is hosted on Vercel. The planned Supabase F
 ## 12. Future work
 
 1. Connect Supabase, apply the migrations and run the post-deploy checklist, including a two-account RLS check.
-2. Build the Canadian Nutrient File dataset.
+2. Test the AI coach with a real provider key, and choose a licence.
 3. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
 4. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.
 5. Manual accessibility testing with screen readers and on real phones; usability testing with real users.

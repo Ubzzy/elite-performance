@@ -1,42 +1,44 @@
 # Project status
 
-As of 2026-12-26, commit `b4b4b55` on `main`. Package version `0.1.0`; no tagged releases.
+As of 2026-12-26, commit `abd1021` on `main`. Package version `0.1.0`; no tagged releases.
 
 ## Current milestone
 
-**0.1.0, portfolio release candidate.** The product is feature-complete for a first release in demo mode and is live as a demo. It is not release-ready: the database and AI coach are not connected in production, and the food dataset is not built. CI is green again (all jobs passed on `50b8f8a` and `d173144`).
+**0.1.0, portfolio release candidate.** The product is feature-complete for a first release in demo mode and is live as a demo. It is not release-ready: the database and AI coach are not connected in production. CI is green (all jobs passed on `abd1021`).
 
 ## Completed
 
-- Onboarding (5 steps) and a deterministic plan generator: splits for 1–7 days, equipment and movement-limitation filtering with substitutes, session time budget, weekly volume balancing, priority muscles, six goals, plain-language rationale.
-- Plan editor: reorder, swap, add and remove exercises; edit sets, reps, RIR and rest; move days; live duration and volume warnings; pause, resume and regenerate the program.
+- Onboarding (5 steps) and a deterministic plan generator: splits for 1–7 days, equipment and movement-limitation filtering with substitutes, session time budget, weekly sets per major muscle group (chest, back, side delts, biceps, triceps, quads, hamstrings, glutes) balanced into the range for the user's level where weekly time allows and kept under each group's maximum, priority muscles, six goals, plain-language rationale that names any group left short. Every exercise that needs equipment has a substitute that works without at least one item of it.
+- Plan editor: reorder, swap, add and remove exercises; edit sets, reps, RIR and rest; move days; change session length (45/60/75/90 min) with a per-day preview and Undo, re-fitting the current plan instead of regenerating it; live duration and volume warnings; pause, resume and regenerate the program.
 - Workout logger with prefilled progression suggestions, new sets starting at the plan's target RIR, a rest timer that can be paused and resumed, each exercise's best from earlier sessions, swaps, warm-ups, per-exercise notes, live personal-best feedback and offline-safe autosave; editing past workouts.
 - Exercise library of 78 original entries with body diagrams, technique guides and common mistakes.
 - Interactive muscle map (original SVG, 20 muscle groups, keyboard and screen-reader support) on its own page and as a dashboard module.
-- Dashboard with nine modules that can be hidden and reordered.
+- Dashboard with nine modules that can be hidden and reordered; new profiles and the demo show six by default (today's workout, readiness, weekly summary, nutrition, muscle map, insight), and the rest are available in Customize.
 - Progress: overview, body, strength, records, volume, nutrition and photos (photos need an account). Weekly session averages and "planned, not logged" days start at the user's first session or program start.
-- Nutrition targets, quick add, from-a-label entry, saved meals, water, meal ideas, provenance badges and a food search UI.
+- Nutrition targets, quick add, from-a-label entry, saved meals, water, meal ideas, provenance badges (Verified · database, Verified · label, User-entered, Estimate) and food search over 252 foods from Health Canada's Canadian Nutrient File 2026 ([data/FOODS.md](data/FOODS.md)).
 - Recovery check-in with readiness estimate, mobility routines, supplements with sourced information and an evidence grade per supplement.
 - Coach: rule-based insights, weekly summary and answers, with citations from a hand-checked registry of 28 sources, and an evidence grade for each graded research topic; optional AI answers behind consent, caps, caching and citation validation.
 - Supabase schema in 4 migrations, each with a rollback script, with RLS on every table; JSON export and account deletion.
-- CI: lint, typecheck, unit tests, build, database RLS tests, Playwright journeys and axe accessibility checks.
+- CI: production dependency vulnerability check, lint, typecheck, unit tests, build, database RLS tests, Playwright journeys (including a key journey from setup to dashboard) and axe accessibility checks.
 - Deployed to Vercel in demo mode.
 
 ## In progress
 
-- Building the Canadian Nutrient File dataset: the build script and tests exist; the official download has not been run through it ([data/FOODS.md](data/FOODS.md)).
+- Nothing in progress. Open work is listed under [Next priorities](#next-priorities).
 
 ## Outstanding issues
 
 1. **Resolved in `50b8f8a`: accessibility test failure.** axe reported `label-content-name-mismatch` (serious) on 4 saved-meal buttons on `/app/nutrition` because their `aria-label` didn't contain the visible text. The `aria-label` was removed; the accessible name now starts with the visible text and ends with visually hidden text ", add to {slot}".
 2. **Resolved in `50b8f8a`: mobile navigation test failure.** On the Pixel 7 profile, a list in the Nutrition page's main content intercepted taps on the tab bar's **Progress** link. Cause: single-column grids used an implicit track whose minimum width is `auto`, so wide content (the saved-meal row, macro bars) widened the page past the viewport and over the tab bar. Single-column grids now use a shrinkable track (`grid-cols-1`, i.e. `minmax(0, 1fr)`) and `<main>` has `min-w-0`, so that content scrolls inside its card. The same change fixed horizontal overflow on Nutrition at narrow widths.
 3. **Not connected:** no Supabase project is linked to the deployment, so sign-up, accounts, photos and the AI coach are not live. The migrations have only run on vanilla PostgreSQL with a stub ([ADR 0004](decisions/0004-rls-tests-on-vanilla-postgres.md)).
-4. **Food dataset empty:** `src/lib/domain/nutrition/foods/foods.json` has `"status": "empty"` and no foods; search shows an empty state and its e2e test is skipped.
+4. **Resolved in `d59d10d`: food dataset empty.** `src/lib/domain/nutrition/foods/foods.json` now holds 252 foods built from the Canadian Nutrient File 2026, and the food search e2e test runs and passes. Some popular items, such as Greek yogurt, aren't in CNF 2026 under a plain name; Quick add and From a label cover those.
 5. **AI cost controls:** the budget check is not atomic across concurrent requests; the burst limiter is per server instance; expired `ai_cache` rows are never purged.
 6. **Non-text contrast:** text-field boundaries are 1.08–1.31:1 against cards ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#measured-contrast)).
 7. **Copy and labels:** the readiness card says "Four quick sliders" but the form uses segmented buttons (`src/components/dashboard/readiness-card.tsx:90`). The dashboard's "This week" card covers the last 7 days (`src/components/dashboard/weekly-stats.ts:37`), while the muscle map's "This week" runs Monday to today (`src/lib/domain/training/muscle-activity.ts`, `rangeFor`).
-8. **No Content-Security-Policy** (baseline security headers only), no service worker, no dependency or secret scanning in CI.
+8. **No Content-Security-Policy** (baseline security headers only), no service worker, no secret scanning in CI. Production dependencies are checked with `npm audit` in CI since `abd1021`.
 9. **Resolved in `d173144`: stale docs outside `docs/`.** `supabase/README.md` now lists all four migrations and their rollback scripts.
+10. **Plan editor session length:** the plan doesn't store its own session length, so after saving a re-fitted plan the editor's over-time warnings use the profile's session length. Changing the length in the editor does not change the profile; the editor says so.
+11. **Not done:** individual vitamin and mineral cards (one combined card); Lighthouse and performance measurement are not in CI.
 
 ## Decisions
 
@@ -45,8 +47,8 @@ Recorded as ADRs in [decisions/](decisions/README.md): client-side DataStore ([0
 ## Next priorities
 
 1. Create the Supabase project, apply the four migrations, set the environment variables in Vercel and run the post-deploy checklist in [DEPLOYMENT.md](DEPLOYMENT.md), including the two-account RLS check.
-2. Download the Canadian Nutrient File and build the food dataset.
-3. Optionally enable the AI coach with a provider-side spending limit.
+2. Optionally enable the AI coach with a provider-side spending limit, and test it with a real key.
+3. Choose a licence.
 4. Run Lighthouse and manual accessibility checks (screen readers, 200 % zoom, real phones); extend axe to the mobile profile and dialogs.
 5. Atomic budget reservation in SQL, scheduled `ai_cache` cleanup, a nonce-based CSP.
 
@@ -56,25 +58,25 @@ Run on 2026-12-26 on the machine used to write these docs:
 
 | Check                | Command               | Result                                                                                                                                                              |
 | -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit tests           | `npx vitest run`      | 58 files, 797 tests passed                                                                                                                                          |
+| Unit tests           | `npx vitest run`      | 59 files, 830 tests passed                                                                                                                                          |
 | Database / RLS tests | `npm run test:db`     | 1 file, 141 tests passed, then the rollback round trip (every rollback newest first, then every migration again) succeeded (PostgreSQL 16, throwaway local cluster) |
 | Typecheck            | `npx tsc --noEmit`    | No errors                                                                                                                                                           |
 | Lint                 | `npx eslint .`        | No problems reported                                                                                                                                                |
 | Production build     | `npx next build`      | Succeeded: 23 route entries, 21 static and 2 dynamic                                                                                                                |
 | End-to-end and axe   | `npx playwright test` | Not run locally (no browser installed); see CI                                                                                                                      |
 
-Latest CI results (GitHub Actions, read on 2026-12-26). All three jobs passed on `50b8f8a` and on `d173144`:
+Latest CI results (GitHub Actions, read on 2026-12-26). All three jobs passed on `abd1021` (and earlier on `50b8f8a`, `d173144` and `b4b4b55`):
 
-| Job                                      | Result                                                |
-| ---------------------------------------- | ----------------------------------------------------- |
-| Lint, typecheck, unit tests, build       | Passed                                                |
-| Database RLS tests (PostgreSQL 16)       | Passed                                                |
-| End-to-end tests (Playwright, demo mode) | Passed on `b4b4b55`: 21 passed, 0 failed, 4 skipped (food search with an empty dataset, the mobile-only test on the desktop project, and screenshot capture on both projects). Axe checks passed on all 10 pages |
+| Job                                       | Result                                                                                                                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit, lint, typecheck, unit tests, build | Passed; `npm audit --omit=dev --audit-level=high` found 0 vulnerabilities                                                                                                                                                                     |
+| Database RLS tests (PostgreSQL 16)        | Passed                                                                                                                                                                                                                                        |
+| End-to-end tests (Playwright, demo mode)  | Passed on `abd1021`: 22 passed, 0 failed, 4 skipped (the food-search empty-state test now that the dataset is built, the mobile-only test on the desktop project, and screenshot capture on both projects). Axe checks passed on all 10 pages |
 
-The end-to-end job failed on every run from the muscle-map and dashboard redesign commit (`f45a2aa`) until `50b8f8a` fixed the two failing tests. The separate `Screenshots` workflow passed on `db56640`. Code coverage is not measured.
+The end-to-end job failed on every run from the muscle-map and dashboard redesign commit (`f45a2aa`) until `50b8f8a` fixed the two failing tests. The separate `Screenshots` workflow passed on `db56640`; the screenshots in `docs/screenshots/` were refreshed from CI on `b4b4b55`, before the last two commits. Code coverage is not measured.
 
 ## Deployment status
 
-- **Live demo:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel in **demo mode only** (synthetic data in the visitor's browser). The URL could not be reached from the machine these docs were written on, so availability was not re-checked today.
+- **Live demo:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel in **demo mode only** (synthetic data in the visitor's browser). The URL could not be reached from the machine these docs were written on, so availability was not re-checked today. Vercel reports the `abd1021` deployment as completed.
 - **Not configured:** Supabase (accounts, sync, photos) and the AI coach. Until then, sign-in is disabled on the deployment and the coach uses its built-in rules.
 - Steps to finish: [DEPLOYMENT.md](DEPLOYMENT.md).

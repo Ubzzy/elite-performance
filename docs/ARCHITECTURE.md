@@ -14,7 +14,7 @@ flowchart TB
     Supa["SupabaseDataStore<br/>supabase-js, user's JWT"]
     Domain["Domain rules<br/>src/lib/domain/**"]
     Research["Research registry + evidence notes<br/>src/lib/research"]
-    Foods["Food dataset (lazy import)<br/>foods/foods.json — currently empty"]
+    Foods["Food dataset (lazy import)<br/>foods/foods.json — 252 foods (CNF 2026)"]
     Queue["Pending-writes queue<br/>localStorage 'ep-pending-sets'"]
   end
   subgraph Next["Next.js server (Node.js runtime)"]
@@ -134,10 +134,12 @@ sequenceDiagram
 2. **Resolve slots** to the first exercise allowed by equipment and flagged limitations, falling back through curated substitutes; a forced swap gets a note.
 3. **Prescribe** sets, rep range, target RIR and rest from role, goal and experience.
 4. **Fit the time budget:** session time is an 8-minute warm-up plus, per set, 45 s of work and the prescribed rest. `fitDay` trims low-priority slots and accessory sets first; when it must remove an exercise, it removes the one whose muscles get the most work elsewhere in the week.
-5. **Balance weekly volume** (1 set per primary muscle, 0.5 per secondary): cap muscles above min(22, experience maximum); add a conditioning finisher for general fitness; top up major muscles below the experience minimum when time allows; give up to four priority muscles up to 2 extra weekly sets within the caps.
-6. **Rationale:** up to five plain-language sentences.
+5. **Balance weekly volume** (1 set per primary muscle, 0.5 per secondary): cap muscles above min(22, experience maximum); add a conditioning finisher for general fitness; `balanceGroups` brings the weekly sets of eight pooled groups (chest, back, side delts, biceps, triceps, quads, hamstrings, glutes; `TARGET_GROUPS` in `volume.ts`) into the experience range where the weekly time allows, one set at a time for the group furthest below its minimum (on an exercise that already trains it, otherwise as a new exercise on a suitable day), paying for it when a session is full by trimming sets from exercises whose muscles stay at or above their minimum, and never past a group's maximum; give up to four priority muscles up to 2 extra weekly sets within the caps.
+6. **Rationale:** up to five plain-language sentences, naming any group left below its minimum.
 
-The plan is stored as JSON in `programs.plan`; `activate_program()` swaps the active plan in one transaction. The **plan editor** (`src/components/plan-editor`) works on a copy using pure, immutable operations in `src/lib/training/plan-edits.ts` (`moveExercise`, `swapExercise`, `addExercise`, `removeExercise`, `updatePrescription`, `moveDay`), each returning a new plan with recomputed minutes and weekly volume. `planWarnings` flags sessions more than 10 minutes over the chosen length, muscles above 22 weekly sets and empty training days. Saving calls `updateProgram` with `customized: true`.
+Tests in `program.test.ts` run every level × 2–6 days × 45–90 minutes × goal with a full gym and with home dumbbells and a bench. Maximums always hold. Two cases are documented exceptions to the minimum: not enough weekly time (for example intermediate or advanced on 2 days), and dumbbells and a bench at home (up to 2.5 sets short). `substitutions.test.ts` checks that every exercise needing equipment has a substitute that works without at least one item of that equipment.
+
+The plan is stored as JSON in `programs.plan`; `activate_program()` swaps the active plan in one transaction. The **plan editor** (`src/components/plan-editor`) works on a copy using pure, immutable operations in `src/lib/training/plan-edits.ts` (`moveExercise`, `swapExercise`, `addExercise`, `removeExercise`, `updatePrescription`, `moveDay`), each returning a new plan with recomputed minutes and weekly volume. `planWarnings` flags sessions more than 10 minutes over the chosen length, muscles above 22 weekly sets and empty training days. `fitSessionLength` re-fits every training day to 45, 60, 75 or 90 minutes with the generator's own `fitPlanToSessionLength`, keeping swaps, moved days and custom sets instead of regenerating; the editor shows a per-day preview first and offers Undo. It doesn't change the profile's session length, and because the plan doesn't store its own length, the editor's over-time warnings use the profile's value after saving. Saving calls `updateProgram` with `customized: true`.
 
 ### Muscle map
 
@@ -147,7 +149,7 @@ The plan is stored as JSON in `programs.plan`; `activate_program()` swaps the ac
 
 `calculateTargets()` (`src/lib/domain/nutrition/targets.ts`): Mifflin–St Jeor BMR × activity factor (1.2 / 1.375 / 1.55 / 1.725) = TDEE, then a goal adjustment (fat loss −20 %, muscle gain +10 %, recomposition −5 %, strength +5 %, performance and general fitness 0 %), with any deficit floored at max(BMR, 1200 kcal). Protein: 2.0 g/kg (fat loss, recomposition), 1.8 g/kg (muscle gain, strength, performance), 1.6 g/kg (general fitness). Fat is max(0.7 g/kg, 20 % of kcal), carbs take the remainder, fibre is 14 g/1000 kcal and water about 35 ml/kg. Per-kg values use a reference weight capped at BMI 30. `applyOverrides()` layers user-set numbers on top. Everything is labelled as an estimate.
 
-Food entries record their provenance (`source`: `database`, `label`, `estimate`, `user`; plus `foodRef` and `portionGrams` for database foods). Food search loads `foods.json` with a dynamic import, normalizes case and accents, and ranks exact > prefix > word prefix > contains. The dataset is empty until built from the Canadian Nutrient File ([ADR 0010](decisions/0010-canadian-nutrient-file.md), [data/FOODS.md](data/FOODS.md)).
+Food entries record their provenance (`source`: `database`, `label`, `estimate`, `user`; plus `foodRef` and `portionGrams` for database foods). Food search loads `foods.json` with a dynamic import, normalizes case and accents, and ranks exact > prefix > word prefix > contains. The dataset holds 252 common foods built from Health Canada's Canadian Nutrient File 2026 (about 91 KB, loaded only when food search opens; [ADR 0010](decisions/0010-canadian-nutrient-file.md), [data/FOODS.md](data/FOODS.md)). The UI shows provenance as "Verified · database", "Verified · label", "User-entered" or "Estimate" (`PROVENANCE_LABEL` in `src/lib/nutrition-ui/food-log.ts`).
 
 ### Readiness
 
@@ -219,9 +221,10 @@ If the ledger can't be read or written before the provider call, the handler ret
 
 ## Testing strategy
 
-- **Unit (Vitest, 797 tests in 58 files on 2026-12-26):** pure domain modules, plan and history edit operations, muscle activity, both storage adapters, the pending queue, the coach handler with injected dependencies, providers with mocked `fetch`, evidence retrieval and citation validation, the research registry, food search and the food build script.
+- **Unit (Vitest, 830 tests in 59 files on 2026-12-26):** pure domain modules, plan and history edit operations, muscle activity, both storage adapters, the pending queue, the coach handler with injected dependencies, providers with mocked `fetch`, evidence retrieval and citation validation, the research registry, food search and the food build script.
 - **Database (Vitest + pg, 141 tests):** the real migrations on PostgreSQL 16 with a minimal Supabase stub ([ADR 0004](decisions/0004-rls-tests-on-vanilla-postgres.md), [DATABASE.md](DATABASE.md#how-the-rls-tests-work)).
-- **End-to-end (Playwright, CI):** demo-mode journeys on desktop Chromium and a Pixel 7 profile against a production build, plus axe-core accessibility checks on 10 pages ([ACCESSIBILITY.md](ACCESSIBILITY.md)). The latest run had 2 failures ([STATUS.md](STATUS.md#testing-status)).
+- **End-to-end (Playwright, CI):** demo-mode journeys on desktop Chromium and a Pixel 7 profile against a production build, plus axe-core accessibility checks on 10 pages ([ACCESSIBILITY.md](ACCESSIBILITY.md)). `key-journey.spec.ts` (desktop) goes through setup again skipping optional steps, generates a new plan, logs a set and finishes, checks that the muscle map's total sets and the progress session count go up, quick-adds food and checks the dashboard calories ring. The latest run (`abd1021`) had 22 passed, 0 failed, 4 skipped ([STATUS.md](STATUS.md#testing-status)).
+- **CI dependency check:** the first CI job runs `npm audit --omit=dev --audit-level=high` before typecheck, lint, unit tests and build.
 
 ## Deployment architecture
 

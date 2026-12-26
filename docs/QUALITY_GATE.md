@@ -1,6 +1,6 @@
 # Quality gate
 
-A strict, final check of ELITE PERFORMANCE against professional standards, as of 2026-12-26 (commit `b4b4b55`). Status values: **Met**, **Partly met**, **Not met**. Evidence names files and the commands that were run; numbers are the ones observed that day ([STATUS.md](STATUS.md#testing-status)). Reviews named below are expert reviews by the author, not user testing.
+A strict, final check of ELITE PERFORMANCE against professional standards, as of 2026-12-26 (commit `abd1021`). Status values: **Met**, **Partly met**, **Not met**. Evidence names files and the commands that were run; numbers are the ones observed that day ([STATUS.md](STATUS.md#testing-status)). Reviews named below are expert reviews by the author, not user testing.
 
 ## Summary
 
@@ -47,6 +47,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 - No usability testing with users.
 - Friction listed in the review: meal slot chosen before the tap, neutral check-in defaults, Recovery missing from mobile navigation, the weekly review spread over four screens.
+- Since `abd1021`, new profiles and the demo show six dashboard modules by default instead of all nine, and optional onboarding fields say what each answer is used for.
 
 ## 3. Visual consistency: Met
 
@@ -57,18 +58,18 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Remaining work**
 
 - 17 compact labels at 10–11 px sit outside the type scale.
-- The screenshots in `docs/screenshots/` were captured at `f4abcb0`, before the dashboard redesign and muscle map, so they no longer show the current UI.
+- The screenshots in `docs/screenshots/` were refreshed from CI on `b4b4b55`, so they don't show the session-length control or the six-module default dashboard added in `abd1021`.
 
 ## 4. Functional completeness: Partly met
 
 **Evidence**
 
-- Every feature listed in [FEATURES.md](FEATURES.md) as implemented works in demo mode; journeys covered by Playwright (`tests/e2e/journeys.spec.ts`, `plan-edit.spec.ts`, `history-edit.spec.ts`).
+- Every feature listed in [FEATURES.md](FEATURES.md) as implemented works in demo mode; journeys covered by Playwright (`tests/e2e/journeys.spec.ts`, `plan-edit.spec.ts`, `history-edit.spec.ts`, `food-search.spec.ts`, and `key-journey.spec.ts` from setup through workout, muscle map, progress and food to the dashboard).
 
 **Remaining work**
 
 - Accounts, sync, progress photos and AI answers are not live (no Supabase project or provider connected).
-- The food database dataset is empty.
+- Individual vitamin and mineral supplement cards are not done (one combined card).
 - No offline page loads, notifications, wearable integrations or barcode scanning.
 
 ## 5. Engineering quality: Partly met
@@ -76,27 +77,28 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Evidence**
 
 - TypeScript `strict`; `npx tsc --noEmit` and `npx eslint .` clean.
-- `npx vitest run`: 58 files, 797 tests passed. `npm run test:db`: 141 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
-- CI: all three jobs passed on `50b8f8a` and `d173144`.
+- `npx vitest run`: 59 files, 830 tests passed. `npm run test:db`: 141 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
+- CI: all three jobs passed on `abd1021`; the first job runs `npm audit --omit=dev --audit-level=high` on production dependencies (0 vulnerabilities found).
 - Pure domain logic with tests beside it; dependency-injected coach handler; 12 ADRs in [decisions/](decisions/README.md).
 - `npx next build` succeeds.
 
 **Remaining work**
 
-- Code coverage is not measured; no dependency or secret scanning in CI.
+- Code coverage is not measured; no secret scanning in CI.
 
 ## 6. Data accuracy and provenance: Partly met
 
 **Evidence**
 
-- Food entries carry `source` (`database`, `label`, `estimate`, `user`), `food_ref` and `portion_grams` (migration 4), shown as badges.
+- Food entries carry `source` (`database`, `label`, `estimate`, `user`), `food_ref` and `portion_grams` (migration 4), shown as badges: "Verified · database", "Verified · label", "User-entered" and "Estimate". Nutrition targets read "Calculated estimate · not medical advice".
 - `scripts/build-food-db.mjs` copies source values unchanged, keeps missing nutrients `null`, stops on unknown file layouts and records input checksums; dataset tests check bounds and the 4/4/9 kcal cross-check ([data/FOODS.md](data/FOODS.md)).
+- The bundled dataset holds 252 common foods built from Health Canada's Canadian Nutrient File 2026 (Open Government Licence – Canada), downloaded from open.canada.ca on 2026-12-26, with values as published.
 - Muscle activity counts only completed, non-warm-up sets in finished sessions; nothing is estimated ([ADR 0008](decisions/0008-svg-muscle-map-weighted-activity.md)).
 - Metric storage with display conversion (`src/lib/domain/units.ts`); database check constraints on every user-entered value.
 
 **Remaining work**
 
-- The food dataset has not been built, so no database values exist yet.
+- The food dataset is a curated subset of 252 generic foods; some popular items (for example Greek yogurt) aren't in CNF 2026 under a plain name and need Quick add or From a label. No per-food vitamins or minerals.
 - Exercise technique text has not been reviewed by a certified coach.
 
 ## 7. AI reliability and citation integrity: Partly met
@@ -122,7 +124,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Remaining work**
 
 - Not verified on a hosted Supabase project.
-- No Content-Security-Policy, no automated secret or dependency scanning, non-atomic AI budget check.
+- No Content-Security-Policy, no automated secret scanning, non-atomic AI budget check.
 
 ## 9. Accessibility: Partly met
 
@@ -139,7 +141,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 ## 10. Performance and reliability: Partly met
 
-**Evidence** (local production build, 2026-12-26)
+**Evidence** (local production build, 2026-12-26, measured before the food dataset was built in `d59d10d`; not re-measured since)
 
 - 21 of 23 route entries are prerendered static; only the two coach routes are dynamic.
 - `.next/static`: 55 JS files, 2,665,567 bytes uncompressed (817 KiB when each file is gzipped at level 9 and summed); 1 CSS file, 71,439 bytes (12.7 KiB gzipped).
@@ -148,7 +150,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Remaining work**
 
-- Lighthouse and Core Web Vitals not measured (no browser available here; no field data).
+- Lighthouse and Core Web Vitals not measured (no browser available here; no field data); no performance measurement in CI.
 - supabase-js is loaded in demo mode, where it isn't used; Recharts dominates chart pages.
 - No service worker; only workout logging survives a dropped connection.
 
@@ -171,4 +173,4 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Remaining work**
 
-- Screenshots predate the redesign and must be refreshed.
+- Screenshots were refreshed on `b4b4b55` and predate the last two commits.

@@ -2,8 +2,8 @@
 
 ## Current state (2026-12-26)
 
-- **Live demo:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel **in demo mode only**. With no Supabase variables set, sign-in is disabled and every visitor uses demo mode (data stays in their browser).
-- **Still to do:** create and connect the Supabase project (section a, then the Supabase variables in b), optionally enable the AI coach (c), run the checklist (d), and build the food dataset ([data/FOODS.md](data/FOODS.md)).
+- **Live demo:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel **in demo mode only**. With no Supabase variables set, sign-in is disabled and every visitor uses demo mode (data stays in their browser). Vercel reports the deployment of `abd1021` as completed.
+- **Still to do:** create and connect the Supabase project (section a, then the Supabase variables in b), optionally enable the AI coach (c), and run the checklist (d). The food dataset is already built and ships with the app (252 foods from the Canadian Nutrient File 2026; [data/FOODS.md](data/FOODS.md)), so it needs no deployment step.
 
 This guide is for the repository owner. It uses **Supabase** (database, auth, photo storage) and **Vercel** (the Next.js app). Nothing here needs a paid plan.
 

@@ -68,7 +68,7 @@ Measured with the WCAG formula on 2026-12-26 (details in [DESIGN_SYSTEM.md](DESI
 - Button text: primary 15.38, danger 7.15. Badge text on its tint: 5.86–11.41.
 - Focus outline: ≥ 13.77 on every surface.
 - **Non-text contrast gaps:** text-field fill and outline are 1.08:1 and 1.31:1 against cards; muscle-map adjacent levels differ by 1.58–2.08:1. Colour is not the only cue on the map (text legend, level in each muscle's name, numbers in the panel), but the field boundaries are a 1.4.11 gap.
-- Status is never colour-only: readiness shows a word (Train / Reduce / Recover) and reasons; food entries show a text badge (Database / Label / Estimate / User).
+- Status is never colour-only: readiness shows a word (Train / Reduce / Recover) and reasons; food entries show a text badge (Verified · database / Verified · label / User-entered / Estimate).
 
 ### Motion (2.3.3, 2.2.2)
 

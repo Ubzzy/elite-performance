@@ -1,6 +1,6 @@
 # 0010. Food data from the Canadian Nutrient File (Open Government Licence – Canada), with provenance labels
 
-- Status: Accepted (dataset build pending)
+- Status: Accepted (dataset built in `d59d10d`)
 - Date: 2026-12-26
 
 ## Context
@@ -22,6 +22,6 @@ Logging food by typing calories is slow and unreliable; a food database makes it
 
 ## Consequences
 
-- **The bundled dataset is currently empty** (`src/lib/domain/nutrition/foods/foods.json` has `"status": "empty"`, no foods): the official files have not been downloaded and built yet. Search shows an empty state; Quick add and From a label work. The food-search e2e test skips itself until the dataset exists.
-- Once built, attribution must be shown and values must not be altered, as the licence and Health Canada's guidelines require.
-- Coverage will be a curated subset of generic foods, not branded products.
+- **The bundled dataset was built in `d59d10d`** from CNF 2026, downloaded from open.canada.ca on 2026-12-26: 252 common foods, about 91 KB. The 2026 edition renamed every column and publishes measure weights in grams, so the build script reads both layouts and skips refuse and yield rows. The food-search e2e test now runs and passes.
+- Attribution must be shown and values must not be altered, as the licence and Health Canada's guidelines require.
+- Coverage is a curated subset of generic foods, not branded products. Some popular items, such as Greek yogurt, aren't in CNF 2026 under a plain name; Quick add and From a label cover those.

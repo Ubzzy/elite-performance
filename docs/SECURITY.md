@@ -99,8 +99,8 @@ The coach must not show references or links that weren't checked by hand ([ADR 0
 
 ## Food data
 
-- The food dataset is a static JSON file in the repository (`src/lib/domain/nutrition/foods/foods.json`), loaded with a dynamic import. It is **currently empty**. No food database API is called at runtime, so searches don't leave the browser.
-- It will be built from the Canadian Nutrient File (Open Government Licence – Canada) by `scripts/build-food-db.mjs`, which records the SHA-256 of each input file and stops on unknown file layouts. Raw downloads are never committed ([data/FOODS.md](data/FOODS.md)).
+- The food dataset is a static JSON file in the repository (`src/lib/domain/nutrition/foods/foods.json`), loaded with a dynamic import only when food search opens. It holds 252 foods. No food database API is called at runtime, so searches don't leave the browser.
+- It was built from Health Canada's Canadian Nutrient File 2026 (Open Government Licence – Canada), downloaded from open.canada.ca on 2026-12-26, by `scripts/build-food-db.mjs`, which records the SHA-256 of each input file and stops on unknown file layouts. Raw downloads are never committed ([data/FOODS.md](data/FOODS.md)).
 - Each food entry records where its numbers came from (`source`, `food_ref`, `portion_grams`); the dataset reference is a public id, not personal data.
 
 ## Threat model notes
@@ -129,4 +129,4 @@ The coach must not show references or links that weren't checked by hand ([ADR 0
 - **AI cache retention:** expired `ai_cache` rows are not deleted automatically (there is an index on `expires_at` for a future cleanup job).
 - **Export scope:** AI usage rows and cached AI replies are not part of the export.
 - **Status endpoint** (`/api/coach/status`) is authenticated but not burst-limited.
-- **No automated dependency or secret scanning** in CI.
+- **No automated secret scanning** in CI. Production dependencies are checked for known high or critical vulnerabilities by `npm audit --omit=dev --audit-level=high` in CI's first job (0 found on `abd1021`); development dependencies are not checked.
