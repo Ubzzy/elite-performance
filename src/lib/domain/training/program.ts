@@ -9,11 +9,14 @@
  *      (equipment + limitations), falling back through curated substitutes;
  *   3. prescribe sets / reps / RIR / rest from experience, goal and role;
  *   4. trim each session to fit the user's session length;
- *   5. cap weekly volume per muscle (and top up obviously low muscles when
- *      there is spare time), then write a short plain-language rationale.
+ *   5. cap weekly volume per muscle, add a conditioning finisher for general
+ *      fitness, top up obviously low muscles when there is spare time, give
+ *      the user's priority muscles a little extra volume on top, then write a
+ *      short plain-language rationale.
  *
  * All numbers here are coaching heuristics, not medical prescriptions.
  */
+import { MUSCLE_GROUPS } from "@/lib/types";
 import type {
   Exercise,
   Experience,
@@ -26,7 +29,7 @@ import type {
   TrainingPlan,
   Weekday,
 } from "@/lib/types";
-import { EXERCISE_MAP } from "./exercises";
+import { EXERCISES, EXERCISE_MAP } from "./exercises";
 import { isExerciseAllowed, substitutesFor } from "./substitutions";
 import {
   MAJOR_MUSCLES,
@@ -42,7 +45,10 @@ import {
 export type PlanInput = Pick<
   Profile,
   "experience" | "goal" | "trainingDays" | "sessionMinutes" | "equipment" | "limitations"
->;
+> & {
+  /** Muscles to emphasise (max 4). Optional for older callers; undefined means none. */
+  priorityMuscles?: MuscleGroup[];
+};
 
 // ---------------------------------------------------------------------------
 // Constants (heuristics)
@@ -56,6 +62,16 @@ export const DEFAULT_SESSION_MINUTES = 60;
 const MIN_SESSION_MINUTES = 20;
 const MAX_SESSION_MINUTES = 180;
 const MIN_EXERCISES_PER_SESSION = 3;
+/** Extra weekly sets a priority muscle can receive. */
+export const PRIORITY_EXTRA_SETS = 2;
+/** At most this many priority muscles are honoured (matches the profile limit). */
+export const MAX_PRIORITY_MUSCLES = 4;
+/**
+ * An extra set on an existing exercise for a priority muscle may run a session
+ * this many minutes past the requested length (sessions are "about" N minutes).
+ * Adding a whole new exercise must fit the requested length exactly.
+ */
+const PRIORITY_EXTRA_SET_TOLERANCE_MINUTES = 3;
 
 type Role = "main" | "compound" | "isolation" | "core" | "carry" | "conditioning";
 
@@ -149,13 +165,16 @@ const s = (
   extra: Omit<Slot, "candidates" | "role" | "priority"> = {},
 ): Slot => ({ candidates: [...candidates], role, priority, ...extra });
 
+const DEADLIFT_FIRST = [
+  "conventional-deadlift",
+  "romanian-deadlift",
+  "dumbbell-romanian-deadlift",
+  "barbell-hip-thrust",
+];
+
 const DEADLIFT_FOR_PERFORMANCE: Partial<Record<Goal, string[]>> = {
-  performance: [
-    "conventional-deadlift",
-    "romanian-deadlift",
-    "dumbbell-romanian-deadlift",
-    "barbell-hip-thrust",
-  ],
+  performance: DEADLIFT_FIRST,
+  strength: DEADLIFT_FIRST,
 };
 
 // ---------------------------------------------------------------------------
@@ -283,7 +302,9 @@ const LOWER_B: DayTemplate = {
     s(C.calves, "isolation", 2),
     s(C.abductors, "isolation", 2),
     s(C.obliques, "core", 2),
-    s(C.finisher, "conditioning", 3, { goals: ["fat_loss", "recomposition", "performance"] }),
+    s(C.finisher, "conditioning", 3, {
+      goals: ["fat_loss", "recomposition", "performance", "general_fitness"],
+    }),
   ],
 };
 
@@ -524,7 +545,7 @@ function setsFor(role: Role, experience: Experience, goal: Goal, exercise: Exerc
   switch (role) {
     case "main":
       if (experience === "advanced") return 4;
-      if (experience === "intermediate" && goal === "performance") return 4;
+      if (experience === "intermediate" && (goal === "performance" || goal === "strength")) return 4;
       return 3;
     case "compound":
       return 3;
@@ -543,11 +564,15 @@ function repsFor(role: Role, goal: Goal, exercise: Exercise): [number, number] {
   if (HOLD_IDS.has(exercise.id)) return [20, 45];
   switch (role) {
     case "main":
+      if (goal === "strength") return [3, 6];
+      if (goal === "general_fitness") return [8, 12];
       return goal === "performance" ? [4, 6] : goal === "fat_loss" ? [5, 8] : [6, 10];
     case "compound":
+      if (goal === "strength") return [5, 8];
+      if (goal === "general_fitness") return [8, 12];
       return goal === "performance" ? [6, 8] : goal === "fat_loss" ? [6, 10] : [8, 12];
     case "isolation":
-      return goal === "performance" ? [8, 12] : [10, 15];
+      return goal === "performance" || goal === "strength" ? [8, 12] : [10, 15];
     case "core":
       return [8, 15];
     case "carry":
@@ -559,9 +584,11 @@ function repsFor(role: Role, goal: Goal, exercise: Exercise): [number, number] {
   }
 }
 
-function rirFor(role: Role, experience: Experience): number {
+function rirFor(role: Role, experience: Experience, goal: Goal): number {
   if (role === "core" || role === "carry") return 2;
   if (role === "conditioning") return 3;
+  // General fitness keeps every lifting set comfortably short of failure (RIR 2–3).
+  if (goal === "general_fitness") return role === "isolation" ? 2 : 3;
   if (experience === "beginner") return role === "isolation" ? 2 : 3;
   if (experience === "intermediate") return role === "isolation" ? 1 : 2;
   return role === "main" ? 2 : 1;
@@ -570,8 +597,12 @@ function rirFor(role: Role, experience: Experience): number {
 function restFor(role: Role, goal: Goal, exercise: Exercise): number {
   switch (role) {
     case "main":
+      if (goal === "strength") return 210;
+      if (goal === "general_fitness") return 120;
       return goal === "performance" ? 180 : 150;
     case "compound":
+      if (goal === "strength") return 150;
+      if (goal === "general_fitness") return 90;
       return 120;
     case "isolation":
       return exercise.primaryMuscles.some((m) => SMALL_ISOLATION_MUSCLES.includes(m)) ? 60 : 75;
@@ -622,6 +653,7 @@ interface Ctx {
   goal: Goal;
   equipment: PlanInput["equipment"];
   limitations: Limitation[];
+  priorityMuscles: MuscleGroup[];
 }
 
 interface Resolved {
@@ -669,21 +701,25 @@ function buildEntries(template: DayTemplate, ctx: Ctx): Entry[] {
     if (!resolved) continue;
     const { exercise, swappedFrom } = resolved;
     used.add(exercise.id);
-    const role = roleFor(slot, exercise);
-    const [repMin, repMax] = repsFor(role, ctx.goal, exercise);
-    const planned: PlannedExercise = {
-      exerciseId: exercise.id,
-      sets: setsFor(role, ctx.experience, ctx.goal, exercise),
-      repMin,
-      repMax,
-      targetRir: rirFor(role, ctx.experience),
-      restSeconds: restFor(role, ctx.goal, exercise),
-    };
-    const note = noteFor(role, exercise, ctx.experience, swappedFrom);
-    if (note) planned.note = note;
-    entries.push({ slot, role, exercise, planned });
+    entries.push(makeEntry(slot, exercise, ctx, swappedFrom));
   }
   return orderEntries(entries);
+}
+
+function makeEntry(slot: Slot, exercise: Exercise, ctx: Ctx, swappedFrom?: Exercise): Entry {
+  const role = roleFor(slot, exercise);
+  const [repMin, repMax] = repsFor(role, ctx.goal, exercise);
+  const planned: PlannedExercise = {
+    exerciseId: exercise.id,
+    sets: setsFor(role, ctx.experience, ctx.goal, exercise),
+    repMin,
+    repMax,
+    targetRir: rirFor(role, ctx.experience, ctx.goal),
+    restSeconds: restFor(role, ctx.goal, exercise),
+  };
+  const note = noteFor(role, exercise, ctx.experience, swappedFrom);
+  if (note) planned.note = note;
+  return { slot, role, exercise, planned };
 }
 
 /** Power first, then main lift, compounds, isolations, core/carries, conditioning finishers. */
@@ -864,6 +900,209 @@ function topUpVolume(days: Entry[][], experience: Experience, sessionMinutes: nu
 }
 
 // ---------------------------------------------------------------------------
+// General fitness: one conditioning element per week
+// ---------------------------------------------------------------------------
+
+const dayMinutes = (day: Entry[]) => estimateTrainingMinutes(day.map((e) => e.planned));
+
+/** Minimum minutes for a timed conditioning finisher to be worth adding. */
+const MIN_TIMED_FINISHER_MINUTES = 8;
+
+/**
+ * For general fitness, make sure the week has one conditioning finisher. If
+ * the templates didn't keep one, add the first allowed finisher to the day with
+ * the most spare time. When no day has room, up to five accessory sets on that
+ * day are trimmed (never below 2 per exercise, muscles with the most weekly
+ * volume first) to make room; if that still isn't enough, the week goes
+ * without. Returns true when the week ends up with a conditioning element.
+ */
+function ensureConditioning(days: Entry[][], ctx: Ctx, sessionMinutes: number): boolean {
+  if (days.some((d) => d.some((e) => e.role === "conditioning"))) return true;
+  const opts = { equipment: ctx.equipment, limitations: ctx.limitations };
+  const finishers = C.finisher
+    .map((id) => EXERCISE_MAP[id])
+    .filter((e): e is Exercise => Boolean(e) && isExerciseAllowed(e, opts));
+  if (finishers.length === 0) return false;
+
+  // Most spare time first; ties go to the later day (finishers suit the end of the week).
+  const order = days
+    .map((d, i) => ({ i, slack: sessionMinutes - dayMinutes(d) }))
+    .sort((a, b) => b.slack - a.slack || b.i - a.i);
+
+  /** Size the finisher to the time available, or null when it can't fit in `slack` minutes. */
+  const sized = (exercise: Exercise, slack: number): Entry | null => {
+    const entry = makeEntry(s([exercise.id], "conditioning", 3), exercise, ctx);
+    if (TIMED_CONDITIONING_IDS.has(exercise.id)) {
+      const maxMinutes = Math.min(entry.planned.repMax, Math.floor(slack + 1e-9));
+      if (maxMinutes < MIN_TIMED_FINISHER_MINUTES) return null;
+      entry.planned.repMax = maxMinutes;
+      entry.planned.repMin = Math.min(entry.planned.repMin, maxMinutes);
+      return entry;
+    }
+    while (estimateExerciseMinutes(entry.planned) > slack + 1e-9 && entry.planned.sets > 2)
+      entry.planned.sets -= 1;
+    return estimateExerciseMinutes(entry.planned) <= slack + 1e-9 ? entry : null;
+  };
+
+  // 1) A day that already has room.
+  for (const exercise of finishers) {
+    for (const { i, slack } of order) {
+      const entry = sized(exercise, slack);
+      if (!entry) continue;
+      days[i] = orderEntries([...days[i], entry]);
+      return true;
+    }
+  }
+
+  // 2) Trim at most MAX_TRIMMED_SETS accessory sets on the roomiest day.
+  const MAX_TRIMMED_SETS = 5;
+  const { i } = order[0];
+  const trial = days[i].map((e) => ({ ...e, planned: { ...e.planned } }));
+  for (let trimmed = 0; trimmed <= MAX_TRIMMED_SETS; trimmed++) {
+    const slack = sessionMinutes - dayMinutes(trial);
+    for (const exercise of finishers) {
+      const entry = sized(exercise, slack);
+      if (!entry) continue;
+      days[i] = orderEntries([...trial, entry]);
+      return true;
+    }
+    const week = weeklyVolume(days.map((d, j) => (j === i ? trial : d)));
+    const victim = trial
+      .filter((e) => (e.role === "isolation" || e.role === "core") && e.planned.sets > 2)
+      .sort(
+        (a, b) =>
+          Math.max(...b.exercise.primaryMuscles.map((m) => week[m] ?? 0)) -
+          Math.max(...a.exercise.primaryMuscles.map((m) => week[m] ?? 0)),
+      )[0];
+    if (!victim) break;
+    victim.planned.sets -= 1;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Priority muscles
+// ---------------------------------------------------------------------------
+
+/** Curated extra-exercise choices per muscle, best first; the library fills any gaps. */
+const PRIORITY_CANDIDATES: Partial<Record<MuscleGroup, readonly string[]>> = {
+  upper_chest: C.upperChestFly,
+  side_delts: C.lateral,
+  rear_delts: C.rearDeltFly,
+  biceps: C.curl,
+  triceps: C.pushdown,
+  forearms: C.forearms,
+  calves: C.calves,
+  abductors: C.abductors,
+  adductors: C.adductors,
+  traps: C.traps,
+  abs: C.absFlexion,
+  obliques: C.obliques,
+  hamstrings: C.legCurl,
+  quads: C.legExtension,
+  glutes: C.hipThrust,
+};
+
+function priorityCandidates(muscle: MuscleGroup): Exercise[] {
+  const curated = (PRIORITY_CANDIDATES[muscle] ?? []).map((id) => EXERCISE_MAP[id]).filter(Boolean);
+  const library = EXERCISES.filter(
+    (e) => (e.kind === "isolation" || e.kind === "core") && e.primaryMuscles[0] === muscle,
+  );
+  const seen = new Set<string>();
+  return [...curated, ...library].filter((e) => {
+    if (seen.has(e.id) || !countsAsVolume(e)) return false;
+    seen.add(e.id);
+    return true;
+  });
+}
+
+function normalizePriorities(list: readonly MuscleGroup[] | undefined): MuscleGroup[] {
+  const known = new Set<string>(MUSCLE_GROUPS);
+  const out: MuscleGroup[] = [];
+  for (const m of list ?? []) if (known.has(m) && !out.includes(m)) out.push(m);
+  return out.slice(0, MAX_PRIORITY_MUSCLES);
+}
+
+/** True when adding `sets` of `exercise` keeps every muscle it trains within the cap. */
+function fitsCap(days: Entry[][], exercise: Exercise, sets: number, cap: number): boolean {
+  const after = weeklyVolume(days);
+  addExerciseVolume(after, exercise, sets);
+  return [...exercise.primaryMuscles, ...exercise.secondaryMuscles].every((m) => (after[m] ?? 0) <= cap);
+}
+
+/**
+ * Give each priority muscle up to PRIORITY_EXTRA_SETS extra weekly sets: first
+ * as an extra set on an exercise that already trains it (isolations first),
+ * otherwise as a new isolation on the day with the most spare time. Never
+ * pushes any muscle past the weekly cap. Returns the boost each muscle got.
+ */
+function boostPriorities(
+  days: Entry[][],
+  ctx: Ctx,
+  sessionMinutes: number,
+): { muscle: MuscleGroup; added: number }[] {
+  const cap = weeklyCap(ctx.experience);
+  const opts = { equipment: ctx.equipment, limitations: ctx.limitations };
+  const result: { muscle: MuscleGroup; added: number }[] = [];
+  const roleRank: Partial<Record<Role, number>> = { isolation: 0, core: 1, compound: 2, carry: 3, main: 4 };
+
+  for (const muscle of ctx.priorityMuscles) {
+    const start = weeklyVolume(days)[muscle] ?? 0;
+    const target = Math.min(start + PRIORITY_EXTRA_SETS, cap);
+    const current = () => weeklyVolume(days)[muscle] ?? 0;
+
+    // 1) Extra sets on exercises that already train the muscle as a primary.
+    for (let guard = 0; guard < PRIORITY_EXTRA_SETS * 4 && current() + 1 <= target + 1e-9; guard++) {
+      const options: { e: Entry; d: number; idx: number }[] = [];
+      days.forEach((day, d) =>
+        day.forEach((e, idx) => {
+          if (!countsAsVolume(e.exercise) || !e.exercise.primaryMuscles.includes(muscle)) return;
+          if (e.planned.sets >= 5) return;
+          const added = (WORK_SECONDS_PER_SET + e.planned.restSeconds) / 60;
+          if (dayMinutes(day) + added > sessionMinutes + PRIORITY_EXTRA_SET_TOLERANCE_MINUTES) return;
+          if (!fitsCap(days, e.exercise, 1, cap)) return;
+          options.push({ e, d, idx });
+        }),
+      );
+      const pick = options.sort(
+        (a, b) =>
+          Number(b.e.exercise.primaryMuscles[0] === muscle) -
+            Number(a.e.exercise.primaryMuscles[0] === muscle) ||
+          (roleRank[a.e.role] ?? 9) - (roleRank[b.e.role] ?? 9) ||
+          a.e.planned.sets - b.e.planned.sets ||
+          a.d - b.d ||
+          a.idx - b.idx,
+      )[0];
+      if (!pick) break;
+      pick.e.planned.sets += 1;
+    }
+
+    // 2) Otherwise a new exercise for the muscle where a session has room.
+    const remaining = Math.floor(target - current() + 1e-9);
+    if (remaining >= 1) {
+      const sets = Math.min(remaining, PRIORITY_EXTRA_SETS);
+      const order = days
+        .map((d, i) => ({ i, slack: sessionMinutes - dayMinutes(d) }))
+        .sort((a, b) => b.slack - a.slack || a.i - b.i);
+      outer: for (const exercise of priorityCandidates(muscle)) {
+        if (!isExerciseAllowed(exercise, opts)) continue;
+        for (const { i } of order) {
+          if (days[i].some((e) => e.exercise.id === exercise.id)) continue;
+          const entry = makeEntry(s([exercise.id], "isolation", 3), exercise, ctx);
+          entry.planned.sets = sets;
+          if (dayMinutes([...days[i], entry]) > sessionMinutes) continue;
+          if (!fitsCap(days, exercise, sets, cap)) continue;
+          days[i] = orderEntries([...days[i], entry]);
+          break outer;
+        }
+      }
+    }
+    result.push({ muscle, added: Math.round((current() - start) * 10) / 10 });
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------------------
 // Week layout
 // ---------------------------------------------------------------------------
 
@@ -1023,6 +1262,10 @@ function goalSentence(goal: Goal): string {
       return "Strength work stays heavy (5–8 reps on main lifts) so you keep muscle while in a calorie deficit — fat loss comes mainly from nutrition, not from high-rep 'toning'.";
     case "recomposition":
       return "Moderate rep ranges with steady progression let you build muscle while nutrition handles fat loss, so the training looks a lot like a muscle-building plan.";
+    case "strength":
+      return "Main lifts use 3–6 reps with longer rests (about 3–4 minutes) so every heavy set is good quality, other compounds use 5–8 reps, and isolation work stays at 8–12 reps to build the muscle that supports those lifts.";
+    case "general_fitness":
+      return "Moderate ranges (8–12 reps on compounds, 10–15 on isolations) with 2–3 reps in reserve keep training sustainable, and one short conditioning piece per week, where the session has room, builds your aerobic fitness too.";
   }
 }
 
@@ -1036,12 +1279,32 @@ function effortSentence(experience: Experience): string {
   return `End working sets with ${rir} and use double progression: add reps across the range, then add load once every set reaches the top with clean technique.`;
 }
 
+function prioritySentence(boosts: { muscle: MuscleGroup; added: number }[]): string | null {
+  if (boosts.length === 0) return null;
+  const names = (list: typeof boosts) => list.map((b) => MUSCLE_LABEL[b.muscle]).join(", ");
+  const boosted = boosts.filter((b) => b.added > 0);
+  const held = boosts.filter((b) => b.added <= 0);
+  const parts: string[] = [];
+  if (boosted.length) {
+    parts.push(
+      `your priority muscles (${names(boosted)}) get up to ${PRIORITY_EXTRA_SETS} extra weekly sets while the rest of the plan stays balanced`,
+    );
+  }
+  if (held.length) {
+    parts.push(
+      `${names(held)} ${held.length === 1 ? "is" : "are"} already at the weekly volume limit or the sessions have no room, so no sets were added there`,
+    );
+  }
+  return parts.join(", and ");
+}
+
 function buildRationale(
   split: Split,
   input: { experience: Experience; goal: Goal; limitations: Limitation[] },
   sessionMinutes: number,
   volume: MuscleVolume,
   anySwaps: boolean,
+  boosts: { muscle: MuscleGroup; added: number }[] = [],
 ): string[] {
   const { min, max } = VOLUME_LANDMARKS[input.experience];
   const out = [
@@ -1059,6 +1322,8 @@ function buildRationale(
         : "Every exercise was checked against the movements you asked to avoid",
     );
   }
+  const priority = prioritySentence(boosts);
+  if (priority) extras.push(priority);
   const belowRange = MAJOR_MUSCLES.filter(
     (m) => !SMALL_MUSCLES.includes(m) && (volume[m] ?? 0) > 0 && (volume[m] ?? 0) < min,
   );
@@ -1098,6 +1363,7 @@ export function generatePlan(input: PlanInput, now: Date = new Date()): Training
     goal: input.goal,
     equipment: [...(input.equipment ?? [])],
     limitations: [...(input.limitations ?? [])],
+    priorityMuscles: normalizePriorities(input.priorityMuscles),
   };
 
   const split = chooseSplit(Math.min(trainingDays.length, 6));
@@ -1107,7 +1373,10 @@ export function generatePlan(input: PlanInput, now: Date = new Date()): Training
   const dayEntries = split.templates.map((t) => buildEntries(t, ctx));
   dayEntries.forEach((_, i) => fitDay(dayEntries, i, sessionMinutes));
   capVolume(dayEntries, ctx.experience);
+  if (ctx.goal === "general_fitness") ensureConditioning(dayEntries, ctx, sessionMinutes);
   topUpVolume(dayEntries, ctx.experience, sessionMinutes);
+  // Priorities go last so their extra sets come on top of the balanced plan.
+  const boosts = boostPriorities(dayEntries, ctx, sessionMinutes);
 
   const anySwaps = dayEntries.some((d) => d.some((e) => e.planned.note?.includes("Chosen instead of")));
 
@@ -1142,14 +1411,16 @@ export function generatePlan(input: PlanInput, now: Date = new Date()): Training
     fat_loss: "Fat Loss",
     muscle_gain: "Muscle Gain",
     recomposition: "Recomposition",
+    strength: "Strength",
     performance: "Performance",
+    general_fitness: "General Fitness",
   };
 
   return {
     version: 1,
     name: `${liftingDays.length}-Day ${split.splitName} — ${goalLabel[ctx.goal]}`,
     splitName: split.splitName,
-    rationale: buildRationale(split, ctx, sessionMinutes, weeklyVolumeResult, anySwaps),
+    rationale: buildRationale(split, ctx, sessionMinutes, weeklyVolumeResult, anySwaps, boosts),
     days,
     weeklyVolume: weeklyVolumeResult,
     generatedAt: now.toISOString(),

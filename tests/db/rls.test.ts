@@ -788,6 +788,213 @@ describe("check constraints", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Migration 4 (master spec): goals, priority muscles, program flags,
+// per-exercise notes, hips, food provenance, supplement kinds
+// ---------------------------------------------------------------------------
+
+describe("master spec columns and constraints", () => {
+  it("gives existing and new rows safe defaults", async () => {
+    await asUser(A, async (q) => {
+      const p = await q("select priority_muscles from public.profiles where id = $1", [A]);
+      expect(p.rows[0].priority_muscles).toEqual([]);
+      const prog = await q("select paused_at, customized from public.programs where id = $1", [
+        seed[A].programId,
+      ]);
+      expect(prog.rows[0]).toEqual({ paused_at: null, customized: false });
+      const sess = await q("select exercise_notes from public.workout_sessions where id = $1", [
+        seed[A].sessionId,
+      ]);
+      expect(sess.rows[0].exercise_notes).toEqual({});
+      const metric = await q("select hips_cm from public.body_metrics where id = $1", [seed[A].metricId]);
+      expect(metric.rows[0].hips_cm).toBeNull();
+      const food = await q("select source, food_ref, portion_grams from public.food_entries where id = $1", [
+        seed[A].foodId,
+      ]);
+      expect(food.rows[0]).toEqual({ source: null, food_ref: null, portion_grams: null });
+    });
+  });
+
+  it("accepts the strength and general fitness goals and rejects junk", async () => {
+    for (const goal of [
+      "fat_loss",
+      "muscle_gain",
+      "recomposition",
+      "strength",
+      "performance",
+      "general_fitness",
+    ]) {
+      const { rows } = await asUser(A, (q) =>
+        q("update public.profiles set goal = $1 where id = $2 returning goal", [goal, A]),
+      );
+      expect(rows[0].goal).toBe(goal);
+    }
+    for (const junk of ["bulk", "Strength", "general fitness", ""]) {
+      await expect(
+        asUser(A, (q) => q("update public.profiles set goal = $1 where id = $2", [junk, A])),
+      ).rejects.toThrow(CHECK);
+    }
+  });
+
+  it("accepts up to four known priority muscles", async () => {
+    for (const list of [[], ["side_delts"], ["side_delts", "upper_chest", "lats", "glutes"]]) {
+      const { rows } = await asUser(A, (q) =>
+        q("update public.profiles set priority_muscles = $1 where id = $2 returning priority_muscles", [
+          list,
+          A,
+        ]),
+      );
+      expect(rows[0].priority_muscles).toEqual(list);
+    }
+  });
+
+  it("rejects unknown priority muscles and more than four", async () => {
+    for (const list of [
+      ["neck"],
+      ["side_delts", "Side_Delts"],
+      ["chest", "lats", "quads", "glutes", "calves"],
+    ]) {
+      await expect(
+        asUser(A, (q) => q("update public.profiles set priority_muscles = $1 where id = $2", [list, A])),
+      ).rejects.toThrow(CHECK);
+    }
+    await expect(
+      asUser(A, (q) => q("update public.profiles set priority_muscles = null where id = $1", [A])),
+    ).rejects.toThrow(/null value|not-null/);
+  });
+
+  it("accepts the caffeine and vitamin/mineral supplement kinds", async () => {
+    await asUser(A, async (q) => {
+      for (const kind of ["protein", "creatine", "electrolytes", "caffeine", "vitamin_mineral", "other"]) {
+        const { rows } = await q(
+          "insert into public.user_supplements (user_id, kind, name) values ($1, $2, 'x') returning kind",
+          [A, kind],
+        );
+        expect(rows[0].kind).toBe(kind);
+      }
+    });
+    await expect(
+      asUser(A, (q) =>
+        q("insert into public.user_supplements (user_id, kind, name) values ($1, 'stimulant', 'x')", [A]),
+      ),
+    ).rejects.toThrow(CHECK);
+  });
+
+  it("checks food provenance values", async () => {
+    await asUser(A, async (q) => {
+      for (const source of ["database", "label", "estimate", "user", null]) {
+        const { rows } = await q(
+          `insert into public.food_entries (user_id, eaten_on, meal, name, source, food_ref, portion_grams)
+           values ($1, '2021-01-01', 'lunch', 'x', $2, $3, $4) returning source, food_ref, portion_grams`,
+          [A, source, source === "database" ? "cnf-123" : null, source === "database" ? 150.5 : null],
+        );
+        expect(rows[0].source).toBe(source);
+        if (source === "database") expect(Number(rows[0].portion_grams)).toBe(150.5);
+      }
+    });
+    const bad: [string, unknown[]][] = [
+      ["source = 'guess'", ["guess", null, null]],
+      ["food_ref longer than 64", ["database", "x".repeat(65), 100]],
+      ["negative portion", ["database", "cnf-1", -1]],
+      ["portion > 5000 g", ["database", "cnf-1", 5000.5]],
+    ];
+    for (const [, params] of bad) {
+      await expect(
+        asUser(A, (q) =>
+          q(
+            `insert into public.food_entries (user_id, eaten_on, meal, name, source, food_ref, portion_grams)
+             values ($1, '2021-01-01', 'lunch', 'x', $2, $3, $4)`,
+            [A, ...params],
+          ),
+        ),
+      ).rejects.toThrow(CHECK);
+    }
+  });
+
+  it("checks the hips measurement range", async () => {
+    await asUser(A, async (q) => {
+      for (const [i, hips] of [40, 98.5, 250, null].entries()) {
+        const { rows } = await q(
+          "insert into public.body_metrics (user_id, measured_on, hips_cm) values ($1, $2, $3) returning hips_cm",
+          [A, `2021-01-0${i + 1}`, hips],
+        );
+        expect(rows[0].hips_cm === null ? null : Number(rows[0].hips_cm)).toBe(hips);
+      }
+    });
+    for (const hips of [39.9, 250.1, 0, -10]) {
+      await expect(
+        asUser(A, (q) =>
+          q("insert into public.body_metrics (user_id, measured_on, hips_cm) values ($1, '2021-02-01', $2)", [
+            A,
+            hips,
+          ]),
+        ),
+      ).rejects.toThrow(CHECK);
+    }
+  });
+
+  it("stores per-exercise notes as a JSON object only", async () => {
+    const { rows } = await asUser(A, (q) =>
+      q("update public.workout_sessions set exercise_notes = $1 where id = $2 returning exercise_notes", [
+        { "barbell-bench-press": "Pause on chest" },
+        seed[A].sessionId,
+      ]),
+    );
+    expect(rows[0].exercise_notes).toEqual({ "barbell-bench-press": "Pause on chest" });
+    for (const value of ['["x"]', '"text"', "42"]) {
+      await expect(
+        asUser(A, (q) =>
+          q("update public.workout_sessions set exercise_notes = $1::jsonb where id = $2", [
+            value,
+            seed[A].sessionId,
+          ]),
+        ),
+      ).rejects.toThrow(CHECK);
+    }
+  });
+
+  it("lets a user update their own program in place without touching the active flag", async () => {
+    await asUser(A, async (q) => {
+      const { rows } = await q(
+        `update public.programs set plan = $1, paused_at = now(), customized = true
+         where id = $2 and user_id = $3 returning *`,
+        [{ version: 1, name: "Edited" }, seed[A].programId, A],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ is_active: true, customized: true, plan: { name: "Edited" } });
+      expect(rows[0].paused_at).not.toBeNull();
+    });
+  });
+
+  it("blocks an updateProgram-style UPDATE of another user's program (RLS)", async () => {
+    const before = await asAdmin((q) =>
+      q("select * from public.programs where id = $1", [seed[B].programId]),
+    );
+    await asUser(A, async (q) => {
+      // Exactly the statement shape SupabaseDataStore.updateProgram sends, aimed at B's row.
+      const byOwner = await q(
+        `update public.programs set plan = $1, paused_at = now(), customized = true
+         where id = $2 and user_id = $3 returning *`,
+        [{ version: 1, name: "Hijacked" }, seed[B].programId, B],
+      );
+      expect(byOwner.rowCount).toBe(0);
+      // Even with the attacker's own id as the filter, nothing matches.
+      const byAttacker = await q(
+        `update public.programs set plan = $1, customized = true where id = $2 and user_id = $3 returning *`,
+        [{ version: 1, name: "Hijacked" }, seed[B].programId, A],
+      );
+      expect(byAttacker.rowCount).toBe(0);
+      const idOnly = await q("update public.programs set customized = true where id = $1 returning *", [
+        seed[B].programId,
+      ]);
+      expect(idOnly.rowCount).toBe(0);
+    });
+    const after = await asAdmin((q) => q("select * from public.programs where id = $1", [seed[B].programId]));
+    expect(after.rows[0]).toEqual(before.rows[0]);
+    expect(after.rows[0].customized).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // AI usage ledger and cache
 // ---------------------------------------------------------------------------
 

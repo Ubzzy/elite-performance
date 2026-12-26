@@ -24,7 +24,14 @@ const DAYS: Record<number, Weekday[]> = {
   6: [1, 2, 3, 4, 5, 6],
 };
 const EXPERIENCES: Experience[] = ["beginner", "intermediate", "advanced"];
-const GOALS: Goal[] = ["fat_loss", "muscle_gain", "recomposition", "performance"];
+const GOALS: Goal[] = [
+  "fat_loss",
+  "muscle_gain",
+  "recomposition",
+  "strength",
+  "performance",
+  "general_fitness",
+];
 
 function input(overrides: Partial<PlanInput> = {}): PlanInput {
   return {
@@ -354,5 +361,165 @@ describe("generatePlan — determinism", () => {
     const copy = structuredClone(inp);
     generatePlan(inp, NOW);
     expect(inp).toEqual(copy);
+  });
+});
+
+describe("generatePlan — strength goal", () => {
+  const plan = generatePlan(input({ goal: "strength" }), NOW);
+  const all = trainingDays(plan).flatMap((d) => d.exercises);
+  const firstOf = (d: ReturnType<typeof trainingDays>[number]) => d.exercises[0];
+
+  it("puts main lifts at 3–6 reps with longer rests", () => {
+    for (const d of trainingDays(plan)) {
+      const main = firstOf(d);
+      expect([main.repMin, main.repMax]).toEqual([3, 6]);
+      expect(main.restSeconds).toBeGreaterThanOrEqual(180);
+    }
+  });
+
+  it("uses 5–8 reps on other compounds and 8–12 on isolations", () => {
+    const mains = new Set(trainingDays(plan).map((d) => firstOf(d)));
+    for (const e of all) {
+      const kind = EXERCISE_MAP[e.exerciseId].kind;
+      if (kind === "compound" && !mains.has(e) && !e.note?.includes("metres")) {
+        expect([e.repMin, e.repMax]).toEqual([5, 8]);
+      }
+      if (kind === "isolation") expect([e.repMin, e.repMax]).toEqual([8, 12]);
+    }
+  });
+
+  it("explains the approach in the rationale and names the plan", () => {
+    expect(plan.name).toMatch(/Strength$/);
+    expect(plan.rationale.join(" ")).toMatch(/3–6 reps/);
+    expect(plan.rationale.join(" ")).toMatch(/longer rests/);
+  });
+});
+
+describe("generatePlan — general fitness goal", () => {
+  const isConditioning = (id: string) => EXERCISE_MAP[id].kind === "conditioning";
+
+  it("uses moderate ranges with 2–3 reps in reserve", () => {
+    const plan = generatePlan(input({ goal: "general_fitness" }), NOW);
+    for (const e of trainingDays(plan).flatMap((d) => d.exercises)) {
+      const kind = EXERCISE_MAP[e.exerciseId].kind;
+      if (kind === "compound" && !e.note?.includes("metres")) expect([e.repMin, e.repMax]).toEqual([8, 12]);
+      if (kind === "isolation") expect([e.repMin, e.repMax]).toEqual([10, 15]);
+      if (kind === "compound" || kind === "isolation") {
+        expect(e.targetRir).toBeGreaterThanOrEqual(2);
+        expect(e.targetRir).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it("includes one conditioning element per week when sessions have room", () => {
+    for (const n of [2, 3, 4, 5, 6])
+      for (const minutes of [60, 75]) {
+        const plan = generatePlan(
+          input({ goal: "general_fitness", trainingDays: DAYS[n], sessionMinutes: minutes }),
+          NOW,
+        );
+        const conditioning = trainingDays(plan).flatMap((d) =>
+          d.exercises.filter((e) => isConditioning(e.exerciseId)),
+        );
+        expect(conditioning.length, `${n}d ${minutes}m`).toBeGreaterThanOrEqual(1);
+        for (const d of plan.days) expect(d.estimatedMinutes).toBeLessThanOrEqual(minutes + 5);
+      }
+  });
+
+  it("adds conditioning that other goals don't get for the same schedule", () => {
+    const count = (goal: Goal) =>
+      trainingDays(generatePlan(input({ goal, trainingDays: DAYS[3] }), NOW))
+        .flatMap((d) => d.exercises)
+        .filter((e) => isConditioning(e.exerciseId)).length;
+    expect(count("muscle_gain")).toBe(0);
+    expect(count("general_fitness")).toBeGreaterThanOrEqual(1);
+  });
+
+  it("explains the approach in the rationale and names the plan", () => {
+    const plan = generatePlan(input({ goal: "general_fitness" }), NOW);
+    expect(plan.name).toMatch(/General Fitness$/);
+    expect(plan.rationale.join(" ")).toMatch(/conditioning/);
+    expect(plan.rationale.join(" ")).toMatch(/2–3 reps in reserve/);
+  });
+});
+
+describe("generatePlan — priority muscles", () => {
+  const vol = (p: ReturnType<typeof generatePlan>, m: keyof typeof p.weeklyVolume) => p.weeklyVolume[m] ?? 0;
+
+  it("treats a missing or empty list the same as before", () => {
+    const base = input({ trainingDays: DAYS[5] });
+    expect(generatePlan({ ...base, priorityMuscles: [] }, NOW)).toEqual(generatePlan(base, NOW));
+  });
+
+  it("adds extra weekly volume for each priority muscle (at most +2 from the boost)", () => {
+    for (const n of [3, 4, 5]) {
+      const base = input({ trainingDays: DAYS[n], sessionMinutes: 75 });
+      const without = generatePlan(base, NOW);
+      const withPriority = generatePlan({ ...base, priorityMuscles: ["side_delts", "biceps"] }, NOW);
+      for (const m of ["side_delts", "biceps"] as const) {
+        expect(vol(withPriority, m), `${n}d ${m}`).toBeGreaterThan(vol(without, m));
+        expect(vol(withPriority, m) - vol(without, m), `${n}d ${m}`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it("adds an isolation when no existing exercise can take the extra sets", () => {
+    // 2 days at 75 minutes: full-body templates have no direct calf work beyond one slot.
+    const base = input({ trainingDays: DAYS[2], sessionMinutes: 90 });
+    const without = generatePlan(base, NOW);
+    const withPriority = generatePlan({ ...base, priorityMuscles: ["forearms"] }, NOW);
+    const forearmWork = (p: typeof without) =>
+      trainingDays(p)
+        .flatMap((d) => d.exercises)
+        .filter((e) => EXERCISE_MAP[e.exerciseId].primaryMuscles[0] === "forearms");
+    expect(forearmWork(without)).toHaveLength(0);
+    expect(forearmWork(withPriority).length).toBeGreaterThan(0);
+    expect(vol(withPriority, "forearms")).toBeGreaterThan(vol(without, "forearms"));
+  });
+
+  it("never exceeds the experience maximum or the 22-set cap", () => {
+    for (const n of [1, 2, 3, 4, 5, 6])
+      for (const experience of EXPERIENCES)
+        for (const minutes of [45, 75, 120]) {
+          const plan = generatePlan(
+            input({
+              trainingDays: DAYS[n],
+              experience,
+              sessionMinutes: minutes,
+              priorityMuscles: ["side_delts", "upper_chest", "lats", "quads"],
+            }),
+            NOW,
+          );
+          for (const value of Object.values(plan.weeklyVolume)) {
+            expect(value).toBeLessThanOrEqual(22);
+            expect(value).toBeLessThanOrEqual(VOLUME_LANDMARKS[experience].max);
+          }
+          for (const d of plan.days) expect(d.estimatedMinutes).toBeLessThanOrEqual(minutes + 5);
+          expect(plan.weeklyVolume).toEqual(volumeFromPlan(plan));
+        }
+  });
+
+  it("ignores unknown muscles and only honours the first four", () => {
+    const base = input({ trainingDays: DAYS[4] });
+    const a = generatePlan(
+      {
+        ...base,
+        priorityMuscles: ["side_delts", "nonsense" as never, "biceps", "biceps", "calves", "triceps", "abs"],
+      },
+      NOW,
+    );
+    const b = generatePlan({ ...base, priorityMuscles: ["side_delts", "biceps", "calves", "triceps"] }, NOW);
+    expect(a).toEqual(b);
+  });
+
+  it("mentions priorities in the rationale", () => {
+    const plan = generatePlan(input({ priorityMuscles: ["side_delts"] }), NOW);
+    expect(plan.rationale.join(" ")).toMatch(/priority muscles \(side delts\)/);
+    expect(plan.rationale.length).toBeLessThanOrEqual(5);
+  });
+
+  it("is deterministic", () => {
+    const inp = input({ trainingDays: DAYS[5], priorityMuscles: ["rear_delts", "glutes"] });
+    expect(generatePlan(inp, NOW)).toEqual(generatePlan(structuredClone(inp), NOW));
   });
 });

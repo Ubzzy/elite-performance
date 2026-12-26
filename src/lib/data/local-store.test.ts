@@ -46,6 +46,7 @@ const profileInput = (overrides: Partial<ProfileInput> = {}): ProfileInput => ({
   units: "metric",
   nutritionEnabled: true,
   nutritionOverrides: {},
+  priorityMuscles: [],
   hiddenModules: [],
   dashboardOrder: [],
   aiConsent: false,
@@ -72,6 +73,7 @@ const session = (id: string, startedAt: string, overrides: Partial<WorkoutSessio
   startedAt,
   completedAt: null,
   notes: null,
+  exerciseNotes: {},
   ...overrides,
 });
 
@@ -104,6 +106,7 @@ const metric = (id: string, measuredOn: string, weightKg: number): BodyMetric =>
   forearmCm: null,
   thighCm: null,
   calfCm: null,
+  hipsCm: null,
   bodyFatPct: null,
 });
 
@@ -120,6 +123,9 @@ const food = (
   name: `Food ${id}`,
   savedMealId: null,
   isEstimate: false,
+  source: null,
+  foodRef: null,
+  portionGrams: null,
   createdAt,
   calories: 500,
   proteinG: 40,
@@ -244,6 +250,140 @@ describe("programs", () => {
     const bundle = await store.exportAll();
     expect(bundle.programs).toHaveLength(2);
     expect(bundle.programs.filter((p) => p.isActive)).toHaveLength(1);
+  });
+  it("starts new programs unpaused and not customized", async () => {
+    const p = await store.activateProgram(plan("A"));
+    expect(p).toMatchObject({ pausedAt: null, customized: false });
+  });
+
+  it("updates a program in place without changing which one is active", async () => {
+    const older = await store.activateProgram(plan("Old"));
+    const current = await store.activateProgram(plan("Current"));
+
+    const edited = await store.updateProgram({
+      ...current,
+      plan: plan("Current (edited)"),
+      customized: true,
+      pausedAt: "2026-12-24T09:00:00.000Z",
+    });
+    expect(edited).toMatchObject({
+      id: current.id,
+      isActive: true,
+      customized: true,
+      pausedAt: "2026-12-24T09:00:00.000Z",
+      createdAt: current.createdAt,
+      userId: DEMO_USER_ID,
+    });
+    expect(edited.plan.name).toBe("Current (edited)");
+    expect(await store.getActiveProgram()).toEqual(edited);
+
+    // Trying to flip the active flag through updateProgram is ignored.
+    const stillInactive = await store.updateProgram({ ...older, isActive: true, plan: plan("Old v2") });
+    expect(stillInactive.isActive).toBe(false);
+    expect(stillInactive.plan.name).toBe("Old v2");
+    expect((await store.getActiveProgram())?.id).toBe(current.id);
+    const all = (await store.exportAll()).programs;
+    expect(all).toHaveLength(2);
+    expect(all.filter((p) => p.isActive).map((p) => p.id)).toEqual([current.id]);
+
+    // Resume.
+    const resumed = await store.updateProgram({ ...edited, pausedAt: null });
+    expect(resumed.pausedAt).toBeNull();
+  });
+
+  it("rejects an unknown program id without writing anything", async () => {
+    const p = await store.activateProgram(plan("A"));
+    const before = storage.getItem(DEMO_STORAGE_KEY);
+    await expect(store.updateProgram({ ...p, id: "does-not-exist" })).rejects.toThrow(/no longer exists/);
+    expect(storage.getItem(DEMO_STORAGE_KEY)).toBe(before);
+  });
+});
+
+describe("older stored documents", () => {
+  it("defaults fields added after the document was written", async () => {
+    const legacyProfile: Record<string, unknown> = {
+      ...profileInput(),
+      id: DEMO_USER_ID,
+      createdAt: "x",
+      updatedAt: "x",
+    };
+    delete legacyProfile.priorityMuscles;
+    const legacySession: Record<string, unknown> = {
+      ...session("s1", "2026-12-01T09:00:00.000Z"),
+      userId: DEMO_USER_ID,
+    };
+    delete legacySession.exerciseNotes;
+    const legacyMetric: Record<string, unknown> = { ...metric("m1", "2026-12-01", 80), userId: DEMO_USER_ID };
+    delete legacyMetric.hipsCm;
+    const legacyFood: Record<string, unknown> = {
+      ...food("f1", "2026-12-01", "2026-12-01T12:00:00.000Z"),
+      userId: DEMO_USER_ID,
+    };
+    delete legacyFood.source;
+    delete legacyFood.foodRef;
+    delete legacyFood.portionGrams;
+    storage.setItem(
+      DEMO_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        profile: legacyProfile,
+        programs: [
+          {
+            id: "p1",
+            userId: DEMO_USER_ID,
+            plan: plan("Old"),
+            isActive: true,
+            createdAt: "2026-11-01T00:00:00.000Z",
+          },
+        ],
+        sessions: [legacySession],
+        sets: [],
+        bodyMetrics: [legacyMetric],
+        foodEntries: [legacyFood],
+        // savedMeals, supplements, dailyLogs and recoveryCheckins missing entirely
+      }),
+    );
+
+    expect((await store.getProfile())?.priorityMuscles).toEqual([]);
+    expect(await store.getActiveProgram()).toMatchObject({ id: "p1", pausedAt: null, customized: false });
+    expect((await store.getSession("s1"))?.session.exerciseNotes).toEqual({});
+    expect((await store.listBodyMetrics())[0].hipsCm).toBeNull();
+    expect((await store.listFoodEntries({ from: "2026-12-01", to: "2026-12-01" }))[0]).toMatchObject({
+      source: null,
+      foodRef: null,
+      portionGrams: null,
+    });
+    expect(await store.listSupplements()).toEqual([]);
+
+    // The program from the old document can still be updated.
+    const updated = await store.updateProgram({
+      ...(await store.getActiveProgram())!,
+      customized: true,
+    });
+    expect(updated).toMatchObject({ id: "p1", isActive: true, customized: true, pausedAt: null });
+  });
+
+  it("persists the new fields", async () => {
+    await store.saveProfile(profileInput({ priorityMuscles: ["side_delts", "upper_chest"] }));
+    await store.saveSession(
+      session("s9", "2026-12-02T09:00:00.000Z", { exerciseNotes: { squat: "Belt on" } }),
+    );
+    await store.saveBodyMetric({ ...metric("m9", "2026-12-02", 80), hipsCm: 97.5 });
+    await store.saveFoodEntry({
+      ...food("f9", "2026-12-02", "2026-12-02T12:00:00.000Z"),
+      source: "database",
+      foodRef: "cnf-1",
+      portionGrams: 150,
+    });
+    const fresh = new LocalDataStore(storage);
+    expect((await fresh.getProfile())?.priorityMuscles).toEqual(["side_delts", "upper_chest"]);
+    expect((await fresh.getSession("s9"))?.session.exerciseNotes).toEqual({ squat: "Belt on" });
+    expect((await fresh.listBodyMetrics())[0].hipsCm).toBe(97.5);
+    expect((await fresh.listFoodEntries({ from: "2026-12-02", to: "2026-12-02" }))[0]).toMatchObject({
+      source: "database",
+      foodRef: "cnf-1",
+      portionGrams: 150,
+    });
   });
 });
 

@@ -88,6 +88,29 @@ describe("profileInputSchema", () => {
     expect(errorPaths({ ...valid(), hiddenModules: ["weather"] })).toContain("hiddenModules");
   });
 
+  it("accepts the strength and general fitness goals", () => {
+    for (const goal of ["strength", "general_fitness"] as const) {
+      expect(profileInputSchema.safeParse(valid({ goal })).success).toBe(true);
+    }
+  });
+
+  it("accepts up to four unique priority muscles", () => {
+    expect(profileInputSchema.safeParse(valid({ priorityMuscles: [] })).success).toBe(true);
+    expect(
+      profileInputSchema.safeParse(valid({ priorityMuscles: ["side_delts", "upper_chest", "lats", "glutes"] }))
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects more than four, duplicate or unknown priority muscles", () => {
+    expect(
+      errorPaths(valid({ priorityMuscles: ["side_delts", "upper_chest", "lats", "glutes", "calves"] })),
+    ).toContain("priorityMuscles");
+    expect(errorPaths(valid({ priorityMuscles: ["biceps", "biceps"] }))).toContain("priorityMuscles");
+    expect(errorPaths({ ...valid(), priorityMuscles: ["neck"] })).toContain("priorityMuscles");
+    expect(errorPaths({ ...valid(), priorityMuscles: undefined })).toContain("priorityMuscles");
+  });
+
   it("limits free-text lengths", () => {
     expect(errorPaths(valid({ displayName: "x".repeat(81) }))).toContain("displayName");
     expect(errorPaths(valid({ limitationNotes: "x".repeat(501) }))).toContain("limitationNotes");
@@ -103,6 +126,7 @@ describe("defaultProfileInput", () => {
     expect(d.sex).toBe("unspecified");
     expect(d.aiConsent).toBe(false);
     expect(d.onboardingComplete).toBe(false);
+    expect(d.priorityMuscles).toEqual([]);
   });
 
   it("returns a fresh object each call", () => {
@@ -113,6 +137,14 @@ describe("defaultProfileInput", () => {
 });
 
 describe("profileToInput", () => {
+  it("fills priority muscles for profiles stored before they existed", () => {
+    const legacy = { ...valid(), id: "u1", createdAt: "x", updatedAt: "x" } as Partial<ProfileInput>;
+    delete legacy.priorityMuscles;
+    const input = profileToInput(legacy as Parameters<typeof profileToInput>[0]);
+    expect(input.priorityMuscles).toEqual([]);
+    expect(profileInputSchema.safeParse(input).success).toBe(true);
+  });
+
   it("drops row metadata", () => {
     const input = profileToInput({
       ...valid({ age: 30 }),
@@ -149,6 +181,8 @@ describe("profileChangesAffectPlan", () => {
     { trainingDays: [1, 3] as ProfileInput["trainingDays"] },
     { equipment: ["bodyweight"] as ProfileInput["equipment"] },
     { limitations: ["avoid_jumping"] as ProfileInput["limitations"] },
+    { priorityMuscles: ["side_delts"] as ProfileInput["priorityMuscles"] },
+    { goal: "general_fitness" as const },
   ])("is true when %o changes", (patch) => {
     expect(profileChangesAffectPlan(base, { ...base, ...patch })).toBe(true);
   });

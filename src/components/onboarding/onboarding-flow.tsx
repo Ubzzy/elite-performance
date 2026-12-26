@@ -43,7 +43,7 @@ const STEPS: readonly StepDef[] = [
     title: "What are you training for?",
     description: "This shapes your plan's rep ranges, volume and calorie estimate.",
     optional: false,
-    fields: ["goal", "experience", "displayName"],
+    fields: ["goal", "experience", "priorityMuscles", "displayName"],
   },
   {
     key: "schedule",

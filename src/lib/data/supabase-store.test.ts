@@ -76,6 +76,7 @@ const metric: BodyMetric = {
   forearmCm: null,
   thighCm: null,
   calfCm: null,
+  hipsCm: null,
   bodyFatPct: null,
 };
 
@@ -96,6 +97,100 @@ describe("SupabaseDataStore", () => {
     const upsert = chains[0].calls.find((c) => c[0] === "upsert")!;
     expect(upsert[1]).toMatchObject({ user_id: UID, measured_on: "2026-12-26" });
     expect(upsert[2]).toEqual({ onConflict: "user_id,measured_on" });
+  });
+
+  describe("updateProgram", () => {
+    const plan = {
+      version: 1,
+      name: "Edited",
+      splitName: "Upper / Lower",
+      rationale: [],
+      days: [],
+      weeklyVolume: {},
+      generatedAt: "2026-12-01T00:00:00.000Z",
+    } as TrainingPlan;
+    const program = {
+      id: "prog-1",
+      userId: OTHER,
+      plan,
+      isActive: false,
+      pausedAt: "2026-12-24T09:00:00.000Z",
+      customized: true,
+      createdAt: "2026-12-01T00:00:00.000Z",
+    };
+
+    it("updates plan and flags by id and owner, never the active flag, and returns the row", async () => {
+      const row = {
+        id: "prog-1",
+        user_id: UID,
+        plan,
+        is_active: true,
+        paused_at: "2026-12-24T09:00:00+00:00",
+        customized: true,
+        created_at: "2026-12-01T00:00:00+00:00",
+      };
+      const { client, chains } = fakeClient({ programs: { data: row, error: null } });
+      const store = new SupabaseDataStore(client, UID);
+      const saved = await store.updateProgram(program);
+
+      expect(chains).toHaveLength(1);
+      expect(chains[0].table).toBe("programs");
+      const calls = chains[0].calls;
+      const update = calls.find((c) => c[0] === "update")!;
+      expect(update[1]).toEqual({ plan, paused_at: "2026-12-24T09:00:00.000Z", customized: true });
+      expect(update[1]).not.toHaveProperty("is_active");
+      expect(update[1]).not.toHaveProperty("user_id");
+      expect(calls).toContainEqual(["eq", "id", "prog-1"]);
+      expect(calls).toContainEqual(["eq", "user_id", UID]);
+      expect(calls.find((c) => c[0] === "select")).toEqual(["select", "*"]);
+      expect(calls.at(-1)).toEqual(["maybeSingle"]);
+      expect(calls.some((c) => c[0] === "upsert" || c[0] === "insert")).toBe(false);
+
+      expect(saved).toMatchObject({ id: "prog-1", userId: UID, isActive: true, customized: true });
+      expect(saved.pausedAt).toBe("2026-12-24T09:00:00+00:00");
+    });
+
+    it("sends null pause and false customization when resuming an untouched plan", async () => {
+      const { client, chains } = fakeClient({
+        programs: {
+          data: {
+            id: "prog-1",
+            user_id: UID,
+            plan,
+            is_active: true,
+            paused_at: null,
+            customized: false,
+            created_at: "x",
+          },
+          error: null,
+        },
+      });
+      const store = new SupabaseDataStore(client, UID);
+      await store.updateProgram({ ...program, pausedAt: null, customized: false });
+      expect(chains[0].calls.find((c) => c[0] === "update")![1]).toEqual({
+        plan,
+        paused_at: null,
+        customized: false,
+      });
+    });
+
+    it("explains when no row came back (unknown id or someone else's program)", async () => {
+      const { client } = fakeClient({ programs: { data: null, error: null } });
+      const store = new SupabaseDataStore(client, UID);
+      await expect(store.updateProgram(program)).rejects.toThrow(
+        /Couldn't update your program\. It no longer exists/,
+      );
+    });
+
+    it("wraps backend errors in a friendly message", async () => {
+      const { client } = fakeClient({
+        programs: { data: null, error: { code: "23514", message: "violates check constraint" } },
+      });
+      const store = new SupabaseDataStore(client, UID);
+      await expect(store.updateProgram(program)).rejects.toThrow(
+        "Couldn't update your program. Some values are outside the allowed range.",
+      );
+    });
   });
 
   it("upserts sets by id without client updated_at and skips empty batches", async () => {

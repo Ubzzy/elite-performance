@@ -65,6 +65,8 @@ export interface DataStore {
   getActiveProgram(): Promise<Program | null>;
   /** Saves a new plan as the active program and deactivates the previous one. */
   activateProgram(plan: TrainingPlan): Promise<Program>;
+  /** Updates an existing program in place (plan edits, pause/resume). */
+  updateProgram(program: Program): Promise<Program>;
 
   // Workouts
   /** Most recent first. */

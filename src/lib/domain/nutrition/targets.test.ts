@@ -93,6 +93,27 @@ describe("calculateTargets", () => {
     expect(calculateTargets({ ...base, goal: "performance" }).calories).toBe(2760);
   });
 
+  it("strength +5% with 1.8 g/kg protein, general fitness at maintenance with 1.6 g/kg", () => {
+    // TDEE 2759: × 1.05 = 2896.95 → 2900; × 1.0 → 2760
+    const strength = calculateTargets({ ...base, goal: "strength" });
+    expect(strength.calories).toBe(2900);
+    expect(strength.proteinG).toBe(144); // 1.8 × 80
+    expect(strength.basis.adjustmentPct).toBe(5);
+    const general = calculateTargets({ ...base, goal: "general_fitness" });
+    expect(general.calories).toBe(2760);
+    expect(general.proteinG).toBe(128); // 1.6 × 80
+    expect(general.basis.adjustmentPct).toBe(0);
+    expect(general.basis.floorApplied).toBe(false);
+  });
+
+  it("keeps protein for the new goals inside 1.6–1.8 g/kg", () => {
+    for (const goal of ["strength", "general_fitness"] as const) {
+      const t = calculateTargets({ ...base, goal });
+      expect(t.proteinG / 80).toBeGreaterThanOrEqual(1.6);
+      expect(t.proteinG / 80).toBeLessThanOrEqual(1.8);
+    }
+  });
+
   it("floors a deficit at BMR when BMR > 1200", () => {
     // male 100 kg / 190 cm / 25 y sedentary: BMR = 1000 + 1187.5 − 125 + 5 = 2067.5
     // TDEE 2481; −20% = 1984.8 → 1980 < 2067.5 → floor, rounded up to 2070

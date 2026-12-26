@@ -78,6 +78,48 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Seek medical help for dizziness, confusion or cramping that does not settle with rest.",
     ],
   },
+  caffeine: {
+    title: "Caffeine",
+    summary:
+      "A stimulant found in coffee, tea, energy drinks and pre-workouts. It can modestly help some people train, but it is optional and how well you tolerate it varies a lot.",
+    typicalUse: [
+      "Health Canada advises healthy adults to limit caffeine to 400 mg a day from all sources (roughly three 8 oz cups of brewed coffee).",
+      "Less is advised in pregnancy, while trying to conceive or when breastfeeding (up to 300 mg a day), and for children and teens, whose limit is based on body weight (about 2.5 mg per kg per day).",
+      "If you use it for training, a cup of coffee or tea beforehand is often enough; count pre-workouts, energy drinks and gels towards your daily total.",
+    ],
+    evidenceNotes: [
+      "It may modestly improve endurance performance and, for some people, some measures of strength and power.",
+      "Responses vary between people; more is not better, and higher doses mainly increase side effects.",
+      "Regular use builds some tolerance; caffeine does not replace sleep, food or a sensible training plan.",
+    ],
+    cautions: [
+      "Caffeine late in the day can disrupt sleep, which matters more for recovery than any pre-workout. Many people avoid it for at least 6 hours before bed.",
+      "It can cause jitteriness, anxiety, a racing heart, stomach upset or headaches; cut back if you notice these.",
+      "Talk to a doctor or pharmacist first if you have a heart condition, high blood pressure, anxiety, or take medication, since caffeine can interact with some medicines.",
+      "Check labels: pre-workouts and energy drinks can contain a lot of caffeine per serving. Don't combine several sources or take more than labelled.",
+    ],
+  },
+  vitamin_mineral: {
+    title: "Vitamins & minerals",
+    summary:
+      "Multivitamins and single vitamins or minerals. They are only useful to correct a shortfall or for specific groups as advised by a health professional; a varied diet comes first.",
+    typicalUse: [
+      "Food first: most people get what they need from a varied diet with vegetables, fruit, whole grains and protein foods.",
+      "Some groups may benefit from a specific supplement, for example during pregnancy, on a vegan diet (vitamin B12), or with a diagnosed deficiency.",
+      "Vitamin D is a common consideration in Canada in winter because there is little sunlight; talk to your doctor, pharmacist or a registered dietitian about whether you need it and how much.",
+    ],
+    evidenceNotes: [
+      "Taking vitamins or minerals you are not short of has not been shown to improve strength, muscle gain or performance.",
+      "A blood test, ordered by your healthcare provider, is the reliable way to know if you are low in something like iron or vitamin D.",
+      "In Canada, licensed natural health products carry an eight-digit NPN (Natural Product Number) on the label, which shows Health Canada has reviewed them.",
+    ],
+    cautions: [
+      "More is not better: the fat-soluble vitamins (A, D, E and K) can build up in the body and cause harm in excess.",
+      "Too much iron can be harmful, and iron supplements are a serious poisoning risk for young children; don't take iron unless advised to, and store supplements out of reach.",
+      "Check the combined amount if you take more than one product, and follow the label.",
+      "Talk to a healthcare provider before starting if you are pregnant, take medication, or have a medical condition.",
+    ],
+  },
   other: {
     title: "Other supplements",
     summary:
@@ -105,5 +147,7 @@ export const DEFAULT_SUPPLEMENT_DOSES: Record<SupplementKind, string> = {
   protein: "1 scoop (about 20–30 g protein) when meals fall short",
   creatine: "3–5 g daily, any time",
   electrolytes: "As labelled, for long or very sweaty sessions",
+  caffeine: "As labelled; stay within 400 mg a day from all sources",
+  vitamin_mineral: "As advised by your healthcare provider or the label",
   other: "As labelled; check with a pharmacist or doctor",
 };

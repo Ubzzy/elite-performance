@@ -209,6 +209,29 @@ export class SupabaseDataStore implements DataStore {
     return programFromRow(row);
   }
 
+  /**
+   * Updates the plan and pause/customization flags of one of the user's
+   * programs. `is_active` is deliberately not written: switching programs goes
+   * through activate_program so the one-active-program invariant holds.
+   */
+  async updateProgram(program: Program): Promise<Program> {
+    const { data, error } = await this.client
+      .from("programs")
+      .update({
+        plan: program.plan,
+        paused_at: program.pausedAt ?? null,
+        customized: program.customized ?? false,
+      })
+      .eq("id", program.id)
+      .eq("user_id", this.userId)
+      .select("*")
+      .maybeSingle();
+    check("update your program", error);
+    // No row back means the id is unknown or belongs to someone else (RLS hides it).
+    if (!data) throw new Error("Couldn't update your program. It no longer exists; reload and try again.");
+    return programFromRow(data as ProgramRow);
+  }
+
   // -------------------------------------------------------------------------
   // Workouts
   // -------------------------------------------------------------------------

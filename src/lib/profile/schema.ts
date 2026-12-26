@@ -14,6 +14,7 @@ import {
   DIET_PREFERENCES,
   EQUIPMENT,
   LIMITATIONS,
+  MUSCLE_GROUPS,
   type Profile,
   type ProfileInput,
   type Weekday,
@@ -28,7 +29,18 @@ export const LIMITS = {
   sleepHours: { min: 0, max: 24 },
   displayName: { max: 80 },
   limitationNotes: { max: 500 },
+  /** Matches the cardinality check on profiles.priority_muscles. */
+  priorityMuscles: { max: 4 },
 } as const;
+
+export const GOALS = [
+  "fat_loss",
+  "muscle_gain",
+  "recomposition",
+  "strength",
+  "performance",
+  "general_fitness",
+] as const;
 
 const unique = <T>(arr: readonly T[]) => new Set(arr).size === arr.length;
 
@@ -80,7 +92,7 @@ export const profileInputSchema = z.object({
     .max(LIMITS.bodyFatPct.max, { message: "Body fat must be between 2 and 70%." })
     .nullable(),
   experience: z.enum(["beginner", "intermediate", "advanced"]),
-  goal: z.enum(["fat_loss", "muscle_gain", "recomposition", "performance"]),
+  goal: z.enum(GOALS),
   trainingDays: z
     .array(weekday)
     .min(1, { message: "Pick at least one training day." })
@@ -111,6 +123,12 @@ export const profileInputSchema = z.object({
   units: z.enum(["metric", "imperial"]),
   nutritionEnabled: z.boolean(),
   nutritionOverrides: nutritionOverridesSchema,
+  priorityMuscles: z
+    .array(z.enum(MUSCLE_GROUPS))
+    .max(LIMITS.priorityMuscles.max, {
+      message: `Pick up to ${LIMITS.priorityMuscles.max} priority muscles.`,
+    })
+    .refine(unique, { message: "Each muscle can only be chosen once." }),
   hiddenModules: uniqueEnumArray(DASHBOARD_MODULES),
   dashboardOrder: uniqueEnumArray(DASHBOARD_MODULES),
   aiConsent: z.boolean(),
@@ -146,6 +164,7 @@ export function defaultProfileInput(): ProfileInput {
     units: "metric",
     nutritionEnabled: true,
     nutritionOverrides: {},
+    priorityMuscles: [],
     hiddenModules: [],
     dashboardOrder: [],
     aiConsent: false,
@@ -169,7 +188,7 @@ const sameSet = <T>(a: readonly T[], b: readonly T[]) => {
 type PlanFields = Pick<
   ProfileInput,
   "experience" | "goal" | "trainingDays" | "sessionMinutes" | "equipment" | "limitations"
->;
+> & { priorityMuscles?: ProfileInput["priorityMuscles"] };
 
 /** True when a change would produce a different generated training plan. */
 export function profileChangesAffectPlan(prev: PlanFields | null | undefined, next: PlanFields): boolean {
@@ -180,7 +199,8 @@ export function profileChangesAffectPlan(prev: PlanFields | null | undefined, ne
     prev.sessionMinutes !== next.sessionMinutes ||
     !sameSet<Weekday>(prev.trainingDays, next.trainingDays) ||
     !sameSet(prev.equipment, next.equipment) ||
-    !sameSet(prev.limitations, next.limitations)
+    !sameSet(prev.limitations, next.limitations) ||
+    !sameSet(prev.priorityMuscles ?? [], next.priorityMuscles ?? [])
   );
 }
 
@@ -216,6 +236,7 @@ export const PROFILE_FORM_KEYS = [
   "equipment",
   "limitations",
   "limitationNotes",
+  "priorityMuscles",
   "age",
   "sex",
   "heightCm",

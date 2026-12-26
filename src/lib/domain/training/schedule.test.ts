@@ -9,7 +9,7 @@ const plan = generatePlan(
 );
 
 function session(id: string, startedAt: string, completedAt: string | null): SessionWithSets {
-  return { session: { id, userId: "u", programId: null, dayKey: null, title: "t", startedAt, completedAt, notes: null }, sets: [] };
+  return { session: { id, userId: "u", programId: null, dayKey: null, title: "t", startedAt, completedAt, notes: null, exerciseNotes: {} }, sets: [] };
 }
 
 describe("schedule", () => {

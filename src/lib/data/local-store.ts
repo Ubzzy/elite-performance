@@ -73,6 +73,37 @@ function emptyDocument(): DemoDocument {
   };
 }
 
+/**
+ * Fill fields added after a document was first written (older demo data in a
+ * visitor's browser) with the same defaults the database uses for new columns.
+ */
+function normalizeDocument(doc: DemoDocument): DemoDocument {
+  const list = <T>(v: T[] | undefined | null): T[] => (Array.isArray(v) ? v : []);
+  return {
+    ...doc,
+    profile: doc.profile ? { ...doc.profile, priorityMuscles: list(doc.profile.priorityMuscles) } : null,
+    programs: list(doc.programs).map((p) => ({
+      ...p,
+      pausedAt: p.pausedAt ?? null,
+      customized: p.customized ?? false,
+    })),
+    sessions: list(doc.sessions).map((s) => ({
+      ...s,
+      exerciseNotes:
+        s.exerciseNotes && typeof s.exerciseNotes === "object" && !Array.isArray(s.exerciseNotes)
+          ? s.exerciseNotes
+          : {},
+    })),
+    bodyMetrics: list(doc.bodyMetrics).map((m) => ({ ...m, hipsCm: m.hipsCm ?? null })),
+    foodEntries: list(doc.foodEntries).map((f) => ({
+      ...f,
+      source: f.source ?? null,
+      foodRef: f.foodRef ?? null,
+      portionGrams: f.portionGrams ?? null,
+    })),
+  };
+}
+
 /** In-memory storage used when no browser storage exists (SSR, tests). */
 export class MemoryStorage implements KeyValueStorage {
   private map = new Map<string, string>();
@@ -169,7 +200,7 @@ export class LocalDataStore implements DataStore {
     try {
       const parsed = JSON.parse(raw) as Partial<DemoDocument>;
       // Merge over an empty document so older/partial documents stay usable.
-      return { ...emptyDocument(), ...parsed, version: 1 };
+      return normalizeDocument({ ...emptyDocument(), ...parsed, version: 1 });
     } catch {
       // Corrupted JSON: start fresh rather than crash the app.
       return emptyDocument();
@@ -234,10 +265,32 @@ export class LocalDataStore implements DataStore {
         userId: this.userId,
         plan,
         isActive: true,
+        pausedAt: null,
+        customized: false,
         createdAt: nowIso(),
       };
       doc.programs = [...doc.programs.map((p) => ({ ...p, isActive: false })), program];
       return program;
+    });
+  }
+
+  async updateProgram(program: Program): Promise<Program> {
+    return this.update((doc) => {
+      const existing = doc.programs.find((p) => p.id === program.id && p.userId === this.userId);
+      if (!existing) throw new Error("That program no longer exists. Reload and try again.");
+      // Ownership, identity, creation time and the active flag are not editable here:
+      // switching programs goes through activateProgram.
+      const saved: Program = {
+        ...program,
+        id: existing.id,
+        userId: this.userId,
+        isActive: existing.isActive,
+        createdAt: existing.createdAt,
+        pausedAt: program.pausedAt ?? null,
+        customized: program.customized ?? false,
+      };
+      doc.programs = doc.programs.map((p) => (p.id === saved.id ? saved : p));
+      return saved;
     });
   }
 

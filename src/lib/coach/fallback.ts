@@ -168,9 +168,13 @@ function supplementAnswer(question: string): string {
     ? "creatine"
     : /electrolyte/.test(q)
       ? "electrolytes"
-      : /whey|casein|protein/.test(q)
-        ? "protein"
-        : "other";
+      : /caffeine|pre-?workout|coffee|energy drink/.test(q)
+        ? "caffeine"
+        : /vitamin|multivitamin|mineral|iron|zinc|magnesium/.test(q)
+          ? "vitamin_mineral"
+          : /whey|casein|protein/.test(q)
+            ? "protein"
+            : "other";
   const info = SUPPLEMENT_INFO[kind];
   return [
     `${info.title}: ${info.summary}`,

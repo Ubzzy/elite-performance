@@ -25,6 +25,7 @@ import { Panel, signed } from "./shared";
 type MetricKey =
   | "weightKg"
   | "waistCm"
+  | "hipsCm"
   | "chestCm"
   | "shouldersCm"
   | "armCm"
@@ -37,6 +38,7 @@ type Kind = "weight" | "length" | "pct";
 const METRICS: { key: MetricKey; label: string; kind: Kind; min: number; max: number }[] = [
   { key: "weightKg", label: "Weight", kind: "weight", min: 20, max: 400 },
   { key: "waistCm", label: "Waist", kind: "length", min: 30, max: 250 },
+  { key: "hipsCm", label: "Hips", kind: "length", min: 40, max: 250 },
   { key: "chestCm", label: "Chest", kind: "length", min: 40, max: 250 },
   { key: "shouldersCm", label: "Shoulders", kind: "length", min: 50, max: 250 },
   { key: "armCm", label: "Arm", kind: "length", min: 10, max: 100 },
@@ -155,6 +157,7 @@ export function BodyTab({ profile, range, today, bodyMetrics, onChanged }: BodyT
         measuredOn: date,
         weightKg: values.weightKg ?? null,
         waistCm: values.waistCm ?? null,
+        hipsCm: values.hipsCm ?? null,
         chestCm: values.chestCm ?? null,
         shouldersCm: values.shouldersCm ?? null,
         armCm: values.armCm ?? null,

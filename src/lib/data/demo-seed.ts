@@ -46,6 +46,7 @@ export const DEMO_PROFILE: ProfileInput = {
   units: "metric",
   nutritionEnabled: true,
   nutritionOverrides: {},
+  priorityMuscles: ["side_delts", "upper_chest"],
   hiddenModules: [],
   dashboardOrder: [],
   aiConsent: false,
@@ -121,6 +122,7 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
   // --- Workout history: follow the plan for the last 6 weeks (not today). ---
   const state = new Map<string, { load: number | null; reps: number }>();
   let sessionIndex = 0;
+  let benchNoteWritten = false;
 
   for (let ago = WEEKS * 7; ago >= 1; ago--) {
     const date = daysAgo(ago, 17 + Math.floor(noise(ago) * 3));
@@ -132,6 +134,16 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
     sessionIndex++;
     const sessionId = newId();
     const minutes = day.estimatedMinutes + Math.round(noise(sessionIndex) * 8) - 3;
+    // Most sessions have no per-exercise notes; a couple carry short, realistic ones.
+    const exerciseNotes: Record<string, string> = {};
+    if (sessionIndex === 3 && day.exercises[0]) {
+      exerciseNotes[day.exercises[0].exerciseId] = "Felt smooth today. Warm-up sets helped.";
+    }
+    const hasBench = day.exercises.some((e) => e.exerciseId === "barbell-bench-press");
+    if (hasBench && sessionIndex > 8 && !benchNoteWritten) {
+      exerciseNotes["barbell-bench-press"] = "Last set slowed down a lot. Kept the same weight.";
+      benchNoteWritten = true;
+    }
     await store.saveSession({
       id: sessionId,
       userId,
@@ -141,6 +153,7 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
       startedAt: date.toISOString(),
       completedAt: new Date(date.getTime() + minutes * 60_000).toISOString(),
       notes: null,
+      exerciseNotes,
     });
 
     const sets: WorkoutSet[] = [];
@@ -202,6 +215,7 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
       forearmCm: null,
       thighCm: full ? 58.5 : null,
       calfCm: null,
+      hipsCm: full ? Math.round((98.0 + w * 0.1) * 10) / 10 : null,
       bodyFatPct: null,
     };
     await store.saveBodyMetric(metric);
@@ -226,7 +240,8 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
     await store.saveRecoveryCheckin(checkin);
   }
 
-  // --- Saved meals and a week of food entries (marked as estimates). ---
+  // --- Saved meals and a week of food entries. Mostly estimates; the packaged yogurt
+  // on the two most recent days was copied from its label. ---
   const saved: SavedMeal[] = [
     { id: newId(), userId, name: "Oats, whey and banana", calories: 560, proteinG: 38, carbsG: 82, fatG: 9, fiberG: 9 },
     { id: newId(), userId, name: "Chicken rice bowl", calories: 690, proteinG: 52, carbsG: 85, fatG: 14, fiberG: 6 },
@@ -244,6 +259,7 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
     ];
     if (ago > 0) meals.push([saved[3], "dinner"]); // today: dinner not logged yet
     for (const [meal, slot] of meals) {
+      const fromLabel = meal === saved[2] && ago <= 1;
       await store.saveFoodEntry({
         id: newId(),
         userId,
@@ -256,7 +272,10 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
         fatG: meal.fatG,
         fiberG: meal.fiberG,
         savedMealId: meal.id,
-        isEstimate: true,
+        isEstimate: !fromLabel,
+        source: fromLabel ? "label" : "estimate",
+        foodRef: null,
+        portionGrams: null,
         createdAt: daysAgo(ago, 12).toISOString(),
       });
     }

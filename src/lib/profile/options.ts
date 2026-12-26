@@ -30,8 +30,28 @@ export const GOAL_OPTIONS: Choice<Goal>[] = [
     label: "Recomposition",
     description: "Build muscle and lose fat slowly at the same time.",
   },
+  {
+    value: "strength",
+    label: "Get stronger",
+    description: "Lift heavier on the main lifts with lower reps and longer rests.",
+  },
   { value: "performance", label: "Performance", description: "Get stronger and fitter; looks come second." },
+  {
+    value: "general_fitness",
+    label: "General fitness",
+    description: "Feel fitter and healthier with balanced, moderate training.",
+  },
 ];
+
+/** Short goal names for headings and summaries. */
+export const GOAL_LABELS: Record<Goal, string> = {
+  fat_loss: "Lose fat",
+  muscle_gain: "Build muscle",
+  recomposition: "Recomposition",
+  strength: "Get stronger",
+  performance: "Performance",
+  general_fitness: "General fitness",
+};
 
 export const EXPERIENCE_OPTIONS: Choice<Experience>[] = [
   { value: "beginner", label: "Beginner", description: "Under a year of consistent lifting." },

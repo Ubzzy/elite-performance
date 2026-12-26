@@ -50,6 +50,7 @@ function session(id: string, startedAt: string, patch: Partial<WorkoutSession> =
     startedAt,
     completedAt: null,
     notes: null,
+    exerciseNotes: {},
     ...patch,
   };
 }

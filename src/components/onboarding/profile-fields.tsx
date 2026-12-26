@@ -24,6 +24,7 @@ import {
   matchingPreset,
 } from "@/lib/profile/options";
 import { LIMITS } from "@/lib/profile/schema";
+import { MUSCLE_REGIONS, muscleLabel } from "@/lib/training/labels";
 import {
   ALLERGENS,
   DIET_PREFERENCES,
@@ -67,6 +68,7 @@ function useSetters(onDraftChange: ProfileFieldsProps["onDraftChange"]) {
 export function GoalFields({ draft, onDraftChange, errors, idPrefix }: ProfileFieldsProps) {
   const { setInput, setText } = useSetters(onDraftChange);
   const experience = EXPERIENCE_OPTIONS.find((o) => o.value === draft.input.experience);
+  const priority = draft.input.priorityMuscles ?? [];
   return (
     <div className="flex flex-col gap-6">
       <RadioCards
@@ -91,6 +93,28 @@ export function GoalFields({ draft, onDraftChange, errors, idPrefix }: ProfileFi
         />
         {experience?.description ? <p className="text-xs text-muted">{experience.description}</p> : null}
       </div>
+      <FieldGroup
+        legend="Muscles to prioritise"
+        optional
+        hint={`Up to ${LIMITS.priorityMuscles.max}. They get a little extra weekly volume; the plan stays balanced.`}
+        error={errors.priorityMuscles}
+      >
+        <div className="flex flex-wrap gap-2">
+          {MUSCLE_REGIONS.flatMap((r) => r.muscles).map((m) => {
+            const checked = priority.includes(m);
+            return (
+              <ToggleChip
+                key={m}
+                checked={checked}
+                disabled={!checked && priority.length >= LIMITS.priorityMuscles.max}
+                onCheckedChange={(on) => setInput({ priorityMuscles: toggleIn(priority, m, on) })}
+              >
+                {muscleLabel(m)}
+              </ToggleChip>
+            );
+          })}
+        </div>
+      </FieldGroup>
       <div className="flex max-w-sm flex-col gap-1.5">
         <Label htmlFor={`${idPrefix}-name`} optional>
           What should we call you?

@@ -2,7 +2,7 @@
  * Pure helpers for building and grouping food entries, so the nutrition UI
  * stays thin. Nothing here talks to the store.
  */
-import type { FoodEntry, Macros, MealSlot, SavedMeal } from "@/lib/types";
+import type { FoodEntry, FoodSource, Macros, MealSlot, SavedMeal } from "@/lib/types";
 
 export const MEAL_SLOTS: readonly MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
 
@@ -55,8 +55,18 @@ export interface EntryContext {
 
 export function buildEntry(
   ctx: EntryContext,
-  data: Partial<Macros> & { name?: string; isEstimate: boolean; savedMealId?: string | null },
+  data: Partial<Macros> & {
+    name?: string;
+    isEstimate: boolean;
+    savedMealId?: string | null;
+    source?: FoodSource | null;
+    foodRef?: string | null;
+    portionGrams?: number | null;
+  },
 ): FoodEntry {
+  // Without an explicit source: a rough quick-add is an estimate, anything else
+  // was entered by the user without saying where the numbers came from.
+  const source: FoodSource = data.source ?? (data.isEstimate ? "estimate" : "user");
   const name = data.name?.trim();
   return {
     ...cleanMacros(data),
@@ -68,6 +78,9 @@ export function buildEntry(
     name: name ? name.slice(0, 120) : "Quick add",
     savedMealId: data.savedMealId ?? null,
     isEstimate: data.isEstimate,
+    source,
+    foodRef: source === "database" ? (data.foodRef ?? null) : null,
+    portionGrams: source === "database" ? (data.portionGrams ?? null) : null,
   };
 }
 

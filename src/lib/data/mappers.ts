@@ -21,9 +21,11 @@ import type {
   Equipment,
   Experience,
   FoodEntry,
+  FoodSource,
   Goal,
   Limitation,
   MealSlot,
+  MuscleGroup,
   NutritionOverrides,
   Profile,
   ProfileInput,
@@ -71,6 +73,8 @@ export interface ProfileRow {
   units: string;
   nutrition_enabled: boolean;
   nutrition_overrides: NutritionOverrides | null;
+  /** Added in migration 4; optional so rows from older selects still map. */
+  priority_muscles?: string[] | null;
   hidden_modules: string[];
   dashboard_order: string[];
   ai_consent: boolean;
@@ -84,6 +88,8 @@ export interface ProgramRow {
   user_id: string;
   plan: TrainingPlan;
   is_active: boolean;
+  paused_at?: Timestamp | null;
+  customized?: boolean | null;
   created_at: Timestamp;
   updated_at?: Timestamp;
 }
@@ -97,6 +103,7 @@ export interface WorkoutSessionRow {
   started_at: Timestamp;
   completed_at: Timestamp | null;
   notes: string | null;
+  exercise_notes?: Record<string, string> | null;
   created_at?: Timestamp;
   updated_at?: Timestamp;
 }
@@ -135,6 +142,7 @@ export interface BodyMetricRow {
   forearm_cm: Numeric | null;
   thigh_cm: Numeric | null;
   calf_cm: Numeric | null;
+  hips_cm?: Numeric | null;
   body_fat_pct: Numeric | null;
   created_at?: Timestamp;
   updated_at?: Timestamp;
@@ -167,6 +175,9 @@ export interface FoodEntryRow extends MacroColumns {
   name: string;
   saved_meal_id: string | null;
   is_estimate: boolean;
+  source?: string | null;
+  food_ref?: string | null;
+  portion_grams?: Numeric | null;
   created_at: Timestamp;
   updated_at?: Timestamp;
 }
@@ -235,6 +246,22 @@ export function toIso(v: Timestamp): string {
   return v instanceof Date ? v.toISOString() : v;
 }
 
+/** jsonb object of string values; anything else (null, arrays, non-strings) is dropped. */
+function toStringRecord(v: unknown): Record<string, string> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof val === "string") out[k] = val;
+  }
+  return out;
+}
+
+const FOOD_SOURCES: readonly FoodSource[] = ["database", "label", "estimate", "user"];
+
+function toFoodSource(v: string | null | undefined): FoodSource | null {
+  return v && (FOOD_SOURCES as readonly string[]).includes(v) ? (v as FoodSource) : null;
+}
+
 function toIsoOrNull(v: Timestamp | null | undefined): string | null {
   return v === null || v === undefined ? null : toIso(v);
 }
@@ -280,6 +307,7 @@ export function profileFromRow(r: ProfileRow): Profile {
     units: r.units as UnitSystem,
     nutritionEnabled: r.nutrition_enabled,
     nutritionOverrides: r.nutrition_overrides ?? {},
+    priorityMuscles: (r.priority_muscles ?? []) as MuscleGroup[],
     hiddenModules: (r.hidden_modules ?? []) as DashboardModule[],
     dashboardOrder: (r.dashboard_order ?? []) as DashboardModule[],
     aiConsent: r.ai_consent,
@@ -314,6 +342,7 @@ export function profileToRow(input: ProfileInput, id: string): ProfileWrite {
     units: input.units,
     nutrition_enabled: input.nutritionEnabled,
     nutrition_overrides: input.nutritionOverrides ?? {},
+    priority_muscles: [...new Set(input.priorityMuscles ?? [])],
     hidden_modules: [...new Set(input.hiddenModules)],
     dashboard_order: [...new Set(input.dashboardOrder ?? [])],
     ai_consent: input.aiConsent,
@@ -331,6 +360,8 @@ export function programFromRow(r: ProgramRow): Program {
     userId: r.user_id,
     plan: r.plan,
     isActive: r.is_active,
+    pausedAt: toIsoOrNull(r.paused_at),
+    customized: r.customized ?? false,
     createdAt: toIso(r.created_at),
   };
 }
@@ -341,6 +372,8 @@ export function programToRow(p: Program, userId: string): Omit<ProgramRow, "upda
     user_id: userId,
     plan: p.plan,
     is_active: p.isActive,
+    paused_at: p.pausedAt ?? null,
+    customized: p.customized ?? false,
     created_at: p.createdAt,
   };
 }
@@ -359,6 +392,7 @@ export function sessionFromRow(r: WorkoutSessionRow): WorkoutSession {
     startedAt: toIso(r.started_at),
     completedAt: toIsoOrNull(r.completed_at),
     notes: r.notes,
+    exerciseNotes: toStringRecord(r.exercise_notes),
   };
 }
 
@@ -372,6 +406,7 @@ export function sessionToRow(s: WorkoutSession, userId: string): WorkoutSessionR
     started_at: s.startedAt,
     completed_at: s.completedAt,
     notes: s.notes,
+    exercise_notes: s.exerciseNotes ?? {},
   };
 }
 
@@ -440,6 +475,7 @@ export function bodyMetricFromRow(r: BodyMetricRow): BodyMetric {
     forearmCm: toNum(r.forearm_cm),
     thighCm: toNum(r.thigh_cm),
     calfCm: toNum(r.calf_cm),
+    hipsCm: toNum(r.hips_cm),
     bodyFatPct: toNum(r.body_fat_pct),
   };
 }
@@ -457,6 +493,7 @@ export function bodyMetricToRow(m: BodyMetric, userId: string): BodyMetricRow {
     forearm_cm: m.forearmCm,
     thigh_cm: m.thighCm,
     calf_cm: m.calfCm,
+    hips_cm: m.hipsCm ?? null,
     body_fat_pct: m.bodyFatPct,
   };
 }
@@ -496,6 +533,9 @@ export function foodEntryFromRow(r: FoodEntryRow): FoodEntry {
     name: r.name,
     savedMealId: r.saved_meal_id,
     isEstimate: r.is_estimate,
+    source: toFoodSource(r.source),
+    foodRef: r.food_ref ?? null,
+    portionGrams: toNum(r.portion_grams),
     createdAt: toIso(r.created_at),
     calories: toNum0(r.calories),
     proteinG: toNum0(r.protein_g),
@@ -514,6 +554,9 @@ export function foodEntryToRow(e: FoodEntry, userId: string): FoodEntryRow {
     name: e.name,
     saved_meal_id: e.savedMealId,
     is_estimate: e.isEstimate,
+    source: e.source ?? null,
+    food_ref: e.foodRef ?? null,
+    portion_grams: e.portionGrams ?? null,
     created_at: e.createdAt,
     calories: e.calories,
     protein_g: e.proteinG,

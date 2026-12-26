@@ -41,6 +41,7 @@ import {
   toDateString,
   toNum,
   type ProfileRow,
+  type ProgramRow,
 } from "./mappers";
 
 const UID = "11111111-1111-4111-8111-111111111111";
@@ -69,6 +70,7 @@ const profile: Profile = {
   units: "metric",
   nutritionEnabled: true,
   nutritionOverrides: { proteinG: 170 },
+  priorityMuscles: [],
   hiddenModules: ["insight"],
   dashboardOrder: ["insight", "today_workout"],
   aiConsent: false,
@@ -142,6 +144,21 @@ describe("profile", () => {
     expect(p.createdAt).toBe(TS);
   });
 
+  it("round-trips priority muscles and defaults them when missing", () => {
+    const withPriorities: Profile = { ...profile, priorityMuscles: ["side_delts", "upper_chest"] };
+    const { id, createdAt, updatedAt, ...input } = withPriorities;
+    const row: ProfileRow = { ...profileToRow(input, id), created_at: createdAt, updated_at: updatedAt };
+    expect(row.priority_muscles).toEqual(["side_delts", "upper_chest"]);
+    expect(profileFromRow(row)).toEqual(withPriorities);
+    expect(profileFromRow({ ...row, priority_muscles: null }).priorityMuscles).toEqual([]);
+    const legacy: Partial<ProfileRow> = { ...row };
+    delete legacy.priority_muscles;
+    expect(profileFromRow(legacy as ProfileRow).priorityMuscles).toEqual([]);
+    expect(profileToRow({ ...input, priorityMuscles: ["biceps", "biceps"] }, id).priority_muscles).toEqual([
+      "biceps",
+    ]);
+  });
+
   it("dedupes array fields on write", () => {
     const row = profileToRow(
       { ...inputOf(profile), trainingDays: [5, 1, 5], equipment: ["barbell", "barbell"] },
@@ -158,6 +175,8 @@ describe("program", () => {
       id: "p1",
       userId: UID,
       isActive: true,
+      pausedAt: null,
+      customized: false,
       createdAt: TS,
       plan: {
         version: 1,
@@ -170,6 +189,19 @@ describe("program", () => {
       },
     };
     expect(programFromRow(programToRow(program, UID))).toEqual(program);
+    const paused = { ...program, pausedAt: "2026-12-20T08:00:00.000Z", customized: true };
+    const row = programToRow(paused, UID);
+    expect(row).toMatchObject({ paused_at: "2026-12-20T08:00:00.000Z", customized: true });
+    expect(programFromRow(row)).toEqual(paused);
+  });
+
+  it("defaults pause and customization when the columns are missing or null", () => {
+    const row: ProgramRow = { id: "p2", user_id: UID, plan: {} as never, is_active: false, created_at: TS };
+    expect(programFromRow(row)).toMatchObject({ pausedAt: null, customized: false });
+    expect(programFromRow({ ...row, paused_at: new Date(TS), customized: null })).toMatchObject({
+      pausedAt: TS,
+      customized: false,
+    });
   });
 });
 
@@ -183,6 +215,7 @@ describe("workouts", () => {
     startedAt: TS,
     completedAt: null,
     notes: null,
+    exerciseNotes: {},
   };
   const set: WorkoutSet = {
     id: "set1",
@@ -214,6 +247,25 @@ describe("workouts", () => {
       weightKg: 82.5,
       rir: 1.5,
     });
+  });
+
+  it("round-trips per-exercise notes and defaults them to {}", () => {
+    const noted = { ...session, exerciseNotes: { "barbell-bench-press": "Pause on chest" } };
+    const row = sessionToRow(noted, UID);
+    expect(row.exercise_notes).toEqual({ "barbell-bench-press": "Pause on chest" });
+    expect(sessionFromRow(row)).toEqual(noted);
+    expect(sessionFromRow({ ...row, exercise_notes: null }).exerciseNotes).toEqual({});
+    const legacy: Partial<typeof row> = { ...row };
+    delete legacy.exercise_notes;
+    expect(sessionFromRow(legacy as typeof row).exerciseNotes).toEqual({});
+    // Non-object jsonb or non-string values are ignored rather than crashing the UI.
+    expect(
+      sessionFromRow({ ...row, exercise_notes: ["x"] as unknown as Record<string, string> }).exerciseNotes,
+    ).toEqual({});
+    expect(
+      sessionFromRow({ ...row, exercise_notes: { a: "ok", b: 3 } as unknown as Record<string, string> })
+        .exerciseNotes,
+    ).toEqual({ a: "ok" });
   });
 
   it("forces the owner id on write", () => {
@@ -248,6 +300,7 @@ describe("body metrics and photos", () => {
       forearmCm: null,
       thighCm: 58,
       calfCm: 38,
+      hipsCm: null,
       bodyFatPct: null,
     };
     expect(bodyMetricFromRow(bodyMetricToRow(m, UID))).toEqual(m);
@@ -258,6 +311,31 @@ describe("body metrics and photos", () => {
         measured_on: new Date(2026, 11, 1),
       }),
     ).toEqual(m);
+  });
+
+  it("round-trips hips and tolerates rows without the column", () => {
+    const m: BodyMetric = {
+      id: "m2",
+      userId: UID,
+      measuredOn: "2026-12-08",
+      weightKg: null,
+      waistCm: null,
+      chestCm: null,
+      shouldersCm: null,
+      armCm: null,
+      forearmCm: null,
+      thighCm: null,
+      calfCm: null,
+      hipsCm: 98.5,
+      bodyFatPct: null,
+    };
+    const row = bodyMetricToRow(m, UID);
+    expect(row.hips_cm).toBe(98.5);
+    expect(bodyMetricFromRow(row)).toEqual(m);
+    expect(bodyMetricFromRow({ ...row, hips_cm: "98.5" }).hipsCm).toBe(98.5);
+    const legacy: Partial<typeof row> = { ...row };
+    delete legacy.hips_cm;
+    expect(bodyMetricFromRow(legacy as typeof row).hipsCm).toBeNull();
   });
 
   it("round-trips a progress photo", () => {
@@ -283,6 +361,9 @@ describe("nutrition", () => {
       name: "Chicken rice bowl",
       savedMealId: null,
       isEstimate: true,
+      source: "estimate",
+      foodRef: null,
+      portionGrams: null,
       createdAt: TS,
       calories: 650,
       proteinG: 45,
@@ -292,6 +373,44 @@ describe("nutrition", () => {
     };
     expect(foodEntryFromRow(foodEntryToRow(e, UID))).toEqual(e);
     expect(foodEntryFromRow({ ...foodEntryToRow(e, UID), calories: "650.0", carbs_g: "70.5" })).toEqual(e);
+  });
+
+  it("round-trips food provenance and defaults it for older rows", () => {
+    const e: FoodEntry = {
+      id: "f2",
+      userId: UID,
+      eatenOn: "2026-12-26",
+      meal: "dinner",
+      name: "Rice, cooked",
+      savedMealId: null,
+      isEstimate: false,
+      source: "database",
+      foodRef: "cnf-4321",
+      portionGrams: 180.5,
+      createdAt: TS,
+      calories: 234,
+      proteinG: 4.8,
+      carbsG: 51,
+      fatG: 0.5,
+      fiberG: 0.7,
+    };
+    const row = foodEntryToRow(e, UID);
+    expect(row).toMatchObject({ source: "database", food_ref: "cnf-4321", portion_grams: 180.5 });
+    expect(foodEntryFromRow(row)).toEqual(e);
+    expect(foodEntryFromRow({ ...row, portion_grams: "180.5" }).portionGrams).toBe(180.5);
+    for (const source of ["label", "estimate", "user"] as const) {
+      expect(foodEntryFromRow({ ...row, source }).source).toBe(source);
+    }
+    const legacy: Partial<typeof row> = { ...row };
+    delete legacy.source;
+    delete legacy.food_ref;
+    delete legacy.portion_grams;
+    expect(foodEntryFromRow(legacy as typeof row)).toMatchObject({
+      source: null,
+      foodRef: null,
+      portionGrams: null,
+    });
+    expect(foodEntryFromRow({ ...row, source: "made-up" }).source).toBeNull();
   });
 
   it("round-trips a saved meal", () => {
@@ -320,6 +439,9 @@ describe("supplements, daily log, recovery", () => {
       reminder: true,
     };
     expect(supplementFromRow(supplementToRow(s, UID))).toEqual(s);
+    for (const kind of ["caffeine", "vitamin_mineral"] as const) {
+      expect(supplementFromRow(supplementToRow({ ...s, kind }, UID)).kind).toBe(kind);
+    }
   });
 
   it("round-trips a daily log and dedupes supplements", () => {

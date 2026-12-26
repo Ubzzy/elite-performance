@@ -27,6 +27,7 @@ function session(id = "s1", patch: Partial<WorkoutSession> = {}): WorkoutSession
     startedAt: "2026-12-20T10:00:00.000Z",
     completedAt: null,
     notes: null,
+    exerciseNotes: {},
     ...patch,
   };
 }

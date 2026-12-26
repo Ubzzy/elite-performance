@@ -47,6 +47,7 @@ export type DraftField =
   | "equipment"
   | "limitations"
   | "limitationNotes"
+  | "priorityMuscles"
   | "age"
   | "sex"
   | "height"
@@ -181,6 +182,7 @@ function fieldForPath(key: PropertyKey | undefined): DraftField {
     case "equipment":
     case "limitations":
     case "limitationNotes":
+    case "priorityMuscles":
     case "age":
     case "sex":
     case "activityLevel":

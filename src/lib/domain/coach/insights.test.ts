@@ -45,6 +45,7 @@ const PROFILE: Profile = {
   units: "metric",
   nutritionEnabled: true,
   nutritionOverrides: {},
+  priorityMuscles: [],
   hiddenModules: [],
   dashboardOrder: [],
   aiConsent: false,
@@ -77,6 +78,8 @@ const PROGRAM: Program = {
   id: "prog-1",
   userId: "user-1",
   isActive: true,
+  pausedAt: null,
+  customized: false,
   createdAt: "2026-10-01T00:00:00.000Z",
   plan: {
     version: 1,
@@ -150,6 +153,7 @@ function session(
       startedAt: start.toISOString(),
       completedAt: opts.completed === false ? null : new Date(start.getTime() + 3_600_000).toISOString(),
       notes: null,
+      exerciseNotes: {},
     },
     sets,
   };
@@ -189,6 +193,7 @@ function metric(date: string, weightKg: number | null, waistCm: number | null = 
     forearmCm: null,
     thighCm: null,
     calfCm: null,
+    hipsCm: null,
     bodyFatPct: null,
   };
 }
@@ -207,6 +212,9 @@ function food(date: string, proteinG: number): FoodEntry {
     fiberG: 30,
     savedMealId: null,
     isEstimate: true,
+    source: "estimate",
+    foodRef: null,
+    portionGrams: null,
     createdAt: `${date}T12:00:00.000Z`,
   };
 }
@@ -517,6 +525,39 @@ describe("bodyweight trend vs goal", () => {
     const bodyMetrics = dates.map((d, i) => metric(d, 80 + (i % 2) * 0.2, 86 - i * 0.4));
     const w = generateInsights(ctx({ bodyMetrics })).find((i) => i.id === "weight-recomp-good")!;
     expect(w.body).toContain("waist is down 1.6 cm");
+  });
+
+  it("treats strength like a lighter muscle-gain phase", () => {
+    const strength = { ...PROFILE, goal: "strength" as const };
+    // ~+0.45%/week: fine for muscle gain, too fast for a strength phase.
+    const gaining = dates.map((d, i) => metric(d, 80 + i * 0.36));
+    expect(ids(ctx({ profile: strength, bodyMetrics: gaining }))).toContain("weight-fast-gain-strength");
+    expect(ids(ctx({ profile: { ...PROFILE, goal: "muscle_gain" }, bodyMetrics: gaining }))).not.toContain(
+      "weight-fast-gain",
+    );
+    const losing = dates.map((d, i) => metric(d, 80 - i * 0.5));
+    const w = generateInsights(ctx({ profile: strength, bodyMetrics: losing })).find(
+      (i) => i.id === "weight-losing-on-strength",
+    )!;
+    expect(w.severity).toBe("attention");
+    expect(w.body).toMatch(/goal is strength/);
+    const steady = dates.map((d, i) => metric(d, 80 + (i % 2) * 0.1));
+    expect(ids(ctx({ profile: strength, bodyMetrics: steady })).some((id) => id.startsWith("weight-"))).toBe(
+      false,
+    );
+  });
+
+  it("treats general fitness like performance: flags only quick bodyweight changes", () => {
+    const general = { ...PROFILE, goal: "general_fitness" as const };
+    const fast = dates.map((d, i) => metric(d, 80 - i * 1.0));
+    const w = generateInsights(ctx({ profile: general, bodyMetrics: fast })).find(
+      (i) => i.id === "weight-performance-drift",
+    )!;
+    expect(w.body).toMatch(/For general fitness/);
+    const gentle = dates.map((d, i) => metric(d, 80 - i * 0.3));
+    expect(ids(ctx({ profile: general, bodyMetrics: gentle })).some((id) => id.startsWith("weight-"))).toBe(
+      false,
+    );
   });
 
   it("needs enough weigh-ins over enough time", () => {

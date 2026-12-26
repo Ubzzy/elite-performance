@@ -12,6 +12,8 @@ const SHORT: Record<(typeof SUPPLEMENT_KINDS)[number], string> = {
   protein: "Protein",
   creatine: "Creatine",
   electrolytes: "Electrolytes",
+  caffeine: "Caffeine",
+  vitamin_mineral: "Vitamins",
   other: "Other",
 };
 

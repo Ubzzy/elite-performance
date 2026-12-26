@@ -52,6 +52,7 @@ function mkSession(id: string, date: string, sets: WorkoutSet[]): SessionWithSet
       startedAt: `${date}T10:00:00.000Z`,
       completedAt: `${date}T11:00:00.000Z`,
       notes: null,
+      exerciseNotes: {},
     },
     sets: sets.map((s) => ({ ...s, sessionId: id })),
   };

@@ -68,7 +68,13 @@ export type Limitation = (typeof LIMITATIONS)[number];
 
 export type Sex = "male" | "female" | "unspecified";
 export type Experience = "beginner" | "intermediate" | "advanced";
-export type Goal = "fat_loss" | "muscle_gain" | "recomposition" | "performance";
+export type Goal =
+  | "fat_loss"
+  | "muscle_gain"
+  | "recomposition"
+  | "strength"
+  | "performance"
+  | "general_fitness";
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "very_active";
 export type UnitSystem = "metric" | "imperial";
 /** 0 = Sunday ... 6 = Saturday (matches Date.getDay()). */
@@ -151,6 +157,11 @@ export interface Profile {
   units: UnitSystem;
   nutritionEnabled: boolean;
   nutritionOverrides: NutritionOverrides;
+  /**
+   * Muscle groups the user wants to emphasise. The plan generator gives them a
+   * little extra weekly volume within safe limits; balance is still enforced.
+   */
+  priorityMuscles: MuscleGroup[];
   /** Dashboard modules the user has hidden. */
   hiddenModules: DashboardModule[];
   /**
@@ -259,6 +270,10 @@ export interface Program {
   userId: string;
   plan: TrainingPlan;
   isActive: boolean;
+  /** Set while the user has paused the program (e.g. holiday, illness). */
+  pausedAt: string | null;
+  /** True once the user has hand-edited the generated plan. */
+  customized: boolean;
   createdAt: string;
 }
 
@@ -275,6 +290,8 @@ export interface WorkoutSession {
   startedAt: string;
   completedAt: string | null;
   notes: string | null;
+  /** Per-exercise notes for this session, keyed by exercise id. */
+  exerciseNotes: Record<string, string>;
 }
 
 export interface WorkoutSet {
@@ -318,6 +335,7 @@ export interface BodyMetric {
   forearmCm: number | null;
   thighCm: number | null;
   calfCm: number | null;
+  hipsCm: number | null;
   bodyFatPct: number | null;
 }
 
@@ -344,6 +362,8 @@ export interface Macros {
   fiberG: number;
 }
 
+export type FoodSource = "database" | "label" | "estimate" | "user";
+
 export interface FoodEntry extends Macros {
   id: string;
   userId: string;
@@ -353,6 +373,17 @@ export interface FoodEntry extends Macros {
   savedMealId: string | null;
   /** True when values are a rough estimate (quick-add), false when measured/labelled. */
   isEstimate: boolean;
+  /**
+   * Where the numbers came from: "database" = computed from a referenced food
+   * database entry and portion, "label" = copied from a food label by the user,
+   * "estimate" = a rough guess, "user" = user-entered without a stated source.
+   * Null on older entries (fall back to isEstimate).
+   */
+  source: FoodSource | null;
+  /** Food database id when source is "database". */
+  foodRef: string | null;
+  /** Portion in grams when source is "database". */
+  portionGrams: number | null;
   createdAt: string;
 }
 
@@ -382,7 +413,7 @@ export interface NutritionTargets extends Macros {
 // Daily log, supplements, recovery
 // ---------------------------------------------------------------------------
 
-export type SupplementKind = "protein" | "creatine" | "electrolytes" | "other";
+export type SupplementKind = "protein" | "creatine" | "electrolytes" | "caffeine" | "vitamin_mineral" | "other";
 
 export interface UserSupplement {
   id: string;

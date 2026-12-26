@@ -8,11 +8,12 @@
  *   (male), −161 (female), −78 (unspecified: the mean of the two constants).
  * - TDEE: BMR × activity factor (1.2 / 1.375 / 1.55 / 1.725).
  * - Goal adjustment of TDEE: fat_loss −20%, muscle_gain +10%,
- *   recomposition −5%, performance 0%. Any deficit is floored at
+ *   recomposition −5%, strength +5%, performance 0%, general_fitness 0%. Any deficit is floored at
  *   max(BMR, 1200 kcal); when the floor applies the effective adjustment is
  *   reported in `basis.adjustmentPct` and explained in `basis.notes`.
- * - Protein: 2.0 g/kg for fat_loss / recomposition, 1.8 g/kg otherwise
- *   (inside the commonly cited 1.6–2.2 g/kg range).
+ * - Protein: 2.0 g/kg for fat_loss / recomposition, 1.8 g/kg for
+ *   muscle_gain / strength / performance, 1.6 g/kg for general_fitness
+ *   (all inside the commonly cited 1.6–2.2 g/kg range).
  * - Reference weight: protein, fat and water are computed per kg of a
  *   reference weight. It is the bodyweight, except when BMI is above 30, where
  *   the weight that corresponds to BMI 30 at the user's height is used, so
@@ -49,7 +50,13 @@ export const GOAL_ADJUSTMENTS: Record<Goal, number> = {
   fat_loss: -0.2,
   muscle_gain: 0.1,
   recomposition: -0.05,
+  // Strength: a small +5% surplus rather than maintenance. Heavy, low-rep
+  // training progresses best when recovery isn't limited by an energy deficit,
+  // and +5% is half the muscle-gain surplus, so fat gain stays slow. Users
+  // who want to hold weight can override calories.
+  strength: 0.05,
   performance: 0,
+  general_fitness: 0,
 };
 
 /** Protein in grams per kg of reference weight. */
@@ -57,7 +64,9 @@ export const PROTEIN_G_PER_KG: Record<Goal, number> = {
   fat_loss: 2.0,
   recomposition: 2.0,
   muscle_gain: 1.8,
+  strength: 1.8,
   performance: 1.8,
+  general_fitness: 1.6,
 };
 
 export const MIN_CALORIES = 1200;

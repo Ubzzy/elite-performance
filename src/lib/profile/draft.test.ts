@@ -90,6 +90,15 @@ describe("resolveDraft", () => {
     else expect.unreachable();
   });
 
+  it("keeps priority muscles and reports too many on their own field", () => {
+    const ok = resolveDraft(draftOf({ priorityMuscles: ["side_delts", "upper_chest"] }));
+    expect(ok.ok && ok.input.priorityMuscles).toEqual(["side_delts", "upper_chest"]);
+    const tooMany = resolveDraft(
+      draftOf({ priorityMuscles: ["side_delts", "upper_chest", "lats", "glutes", "biceps"] }),
+    );
+    expect(!tooMany.ok && tooMany.errors.priorityMuscles).toMatch(/up to 4/);
+  });
+
   it("flags text that isn't a number", () => {
     const r = resolveDraft(withText(draftOf(), { age: "twenty", sleep: "lots" }));
     expect(r.ok).toBe(false);

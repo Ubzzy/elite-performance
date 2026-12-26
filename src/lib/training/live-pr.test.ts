@@ -16,6 +16,7 @@ function session(id: string, startedAt: string, completed = true): WorkoutSessio
     startedAt,
     completedAt: completed ? startedAt : null,
     notes: null,
+    exerciseNotes: {},
   };
 }
 

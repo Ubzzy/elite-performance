@@ -42,6 +42,7 @@ const benchHistory: SessionWithSets[] = [
       startedAt: "2026-12-20T10:00:00.000Z",
       completedAt: "2026-12-20T11:00:00.000Z",
       notes: null,
+      exerciseNotes: {},
     },
     sets: [1, 2, 3].map((n) => ({
       id: `b${n}`,

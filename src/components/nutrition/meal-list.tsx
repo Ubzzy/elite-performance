@@ -77,6 +77,9 @@ export function MealList({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="truncate text-sm font-medium text-foreground">{e.name}</p>
                         {e.isEstimate ? <Badge variant="neutral">Estimate</Badge> : null}
+                        {!e.isEstimate && e.source === "label" ? (
+                          <Badge variant="neutral">From label</Badge>
+                        ) : null}
                       </div>
                       <p className="tabular text-xs text-muted">
                         {kcal(e.calories)} kcal · P {grams(e.proteinG)} · C {grams(e.carbsG)} · F{" "}

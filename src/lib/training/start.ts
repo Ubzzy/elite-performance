@@ -37,6 +37,7 @@ export async function createSessionFromDay(
     startedAt: nowIso,
     completedAt: null,
     notes: null,
+    exerciseNotes: {},
   };
   const ctx = { sessionId: session.id, userId: store.userId, nowIso, newId: opts.newId };
   const sets = day.exercises.flatMap((pe, order) => {

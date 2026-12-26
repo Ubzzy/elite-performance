@@ -13,7 +13,14 @@ import type { SupplementKind, UserSupplement } from "@/lib/types";
 
 export type SupplementDraft = Pick<UserSupplement, "kind" | "name" | "dose" | "reminder">;
 
-export const SUPPLEMENT_KINDS: readonly SupplementKind[] = ["protein", "creatine", "electrolytes", "other"];
+export const SUPPLEMENT_KINDS: readonly SupplementKind[] = [
+  "protein",
+  "creatine",
+  "electrolytes",
+  "caffeine",
+  "vitamin_mineral",
+  "other",
+];
 
 export function defaultDraft(kind: SupplementKind): SupplementDraft {
   return {

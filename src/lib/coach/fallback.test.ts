@@ -116,6 +116,15 @@ describe("answerWithRules", () => {
     expect(a).toContain("not medical advice");
   });
 
+  it("routes caffeine and vitamin questions to their own information", () => {
+    expect(answerWithRules("How much caffeine is too much before training?", emptyContext())).toContain(
+      "400 mg",
+    );
+    expect(answerWithRules("Should I take vitamins in winter?", emptyContext())).toContain(
+      "Vitamins & minerals",
+    );
+  });
+
   it("never encourages training through pain", () => {
     const a = answerWithRules("My knee hurts when I squat, can I push through?", emptyContext());
     expect(a).toContain("Don't train through pain");

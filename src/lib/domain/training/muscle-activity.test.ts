@@ -64,6 +64,7 @@ function session(
       startedAt,
       completedAt: opts.completed === false ? null : startedAt,
       notes: null,
+      exerciseNotes: {},
     },
     sets: workSets.map((s) => ({ ...s, sessionId: id })),
   };

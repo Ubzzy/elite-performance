@@ -23,6 +23,38 @@ describe("seedDemoIfEmpty", () => {
     expect((await store.listSessions()).length).toBe(sessions.length);
   });
 
+  it("fills the newer fields with sensible sample values", async () => {
+    const store = new LocalDataStore(new MemoryStorage());
+    await seedDemoIfEmpty(store);
+    expect((await store.getProfile())?.priorityMuscles).toEqual(["side_delts", "upper_chest"]);
+    const program = await store.getActiveProgram();
+    expect(program).toMatchObject({ pausedAt: null, customized: false });
+    expect(program?.plan.rationale.join(" ")).toMatch(/priority muscles/);
+
+    const sessions = await store.listSessions();
+    const noted = sessions.filter((s) => Object.keys(s.session.exerciseNotes).length > 0);
+    expect(noted.length).toBeGreaterThanOrEqual(1);
+    expect(noted.length).toBeLessThanOrEqual(2);
+    for (const s of noted) {
+      for (const [exerciseId, note] of Object.entries(s.session.exerciseNotes)) {
+        expect(s.sets.some((set) => set.exerciseId === exerciseId)).toBe(true);
+        expect(note.length).toBeLessThan(80);
+      }
+    }
+
+    const metrics = await store.listBodyMetrics();
+    for (const m of metrics) expect(m.hipsCm === null).toBe(m.chestCm === null);
+    expect(metrics.some((m) => m.hipsCm !== null)).toBe(true);
+
+    const food = await store.listFoodEntries({ from: "2000-01-01", to: "2100-01-01" });
+    const label = food.filter((f) => f.source === "label");
+    expect(label.length).toBe(2);
+    expect(label.every((f) => !f.isEstimate)).toBe(true);
+    expect(
+      food.filter((f) => f.source !== "label").every((f) => f.source === "estimate" && f.isEstimate),
+    ).toBe(true);
+  });
+
   it("includes a deliberate bench press plateau for the insights to find", async () => {
     const store = new LocalDataStore(new MemoryStorage());
     await seedDemoIfEmpty(store);

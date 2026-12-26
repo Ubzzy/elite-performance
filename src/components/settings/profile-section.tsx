@@ -34,7 +34,7 @@ import {
 import type { Profile, ProfileInput } from "@/lib/types";
 
 const TABS: { value: string; label: string; fields: DraftField[] }[] = [
-  { value: "goal", label: "Goal", fields: ["goal", "experience", "displayName"] },
+  { value: "goal", label: "Goal", fields: ["goal", "experience", "priorityMuscles", "displayName"] },
   { value: "schedule", label: "Schedule", fields: ["trainingDays", "sessionMinutes"] },
   { value: "equipment", label: "Equipment", fields: ["equipment", "limitations", "limitationNotes"] },
   { value: "body", label: "Body", fields: ["age", "sex", "height", "weight", "bodyFat"] },

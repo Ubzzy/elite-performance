@@ -79,6 +79,8 @@ export const INSIGHT_RULES = {
   fatLossSlowPct: 0.1,
   gainFastPct: 0.5,
   gainLosingPct: 0.25,
+  /** Strength runs a smaller surplus than muscle gain, so "too fast" comes sooner. */
+  strengthGainFastPct: 0.35,
   recompDriftPct: 0.5,
   performanceDriftPct: 1,
   /** Missing data: sessions needed before a prompt is worth showing. */
@@ -602,6 +604,34 @@ function bodyweightRule(data: CoachContextData): Ranked[] {
     return [];
   }
 
+  // Strength is treated like a lighter muscle-gain phase: slow gain is fine,
+  // fast gain or a downward trend is worth a note.
+  if (goal === "strength") {
+    if (pctPerWeek > R.strengthGainFastPct) {
+      return [
+        insight(
+          "weight-fast-gain-strength",
+          "info",
+          45,
+          "Gaining faster than a strength phase needs",
+          `Your weight is trending ${rate} over ${weeks} weeks. Getting stronger only needs a small surplus, roughly 0.25% of bodyweight a week or less; trimming about 100–200 kcal a day keeps fat gain down.`,
+        ),
+      ];
+    }
+    if (pctPerWeek < -R.gainLosingPct) {
+      return [
+        insight(
+          "weight-losing-on-strength",
+          "attention",
+          55,
+          "Weight is trending down",
+          `Your weight is trending ${rate} over ${weeks} weeks while your goal is strength. Strength usually progresses best when bodyweight is stable or rising slowly; adding roughly 100–200 kcal a day would support your training.`,
+        ),
+      ];
+    }
+    return [];
+  }
+
   if (goal === "recomposition") {
     if (Math.abs(pctPerWeek) > R.recompDriftPct) {
       return [
@@ -631,15 +661,19 @@ function bodyweightRule(data: CoachContextData): Ranked[] {
     return [];
   }
 
-  // performance
+  // performance and general fitness: a steady bodyweight is the aim.
   if (Math.abs(pctPerWeek) > R.performanceDriftPct) {
+    const why =
+      goal === "general_fitness"
+        ? "For general fitness, a steadier bodyweight usually means energy intake matches your activity"
+        : "For performance, a steadier bodyweight usually supports better training";
     return [
       insight(
         "weight-performance-drift",
         "info",
         45,
         "Bodyweight is changing quickly",
-        `Your weight is trending ${rate} over ${weeks} weeks. For performance, a steadier bodyweight usually supports better training; check that intake matches your training load.`,
+        `Your weight is trending ${rate} over ${weeks} weeks. ${why}; check that intake matches your training load.`,
       ),
     ];
   }
