@@ -23,14 +23,14 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
 
   const weight = page.getByRole("spinbutton", { name: /^Weight, .* set 1$/ }).first();
   await expect(weight).toBeVisible();
-  const label = (await weight.getAttribute("aria-label")) ?? "";
-  const exercise = label.replace(/^Weight, /, "").replace(/ set 1$/, "");
+  // The set's own row holds its weight field and its complete button.
+  const row = page.locator("li", { has: weight }).last();
 
   await weight.fill("");
   await weight.pressSequentially("77.5");
   // Click without moving focus away from the weight field.
-  await page.getByRole("button", { name: `Complete set 1 of ${exercise}` }).dispatchEvent("click");
-  await expect(page.getByRole("button", { name: `Mark set 1 of ${exercise} as not done` })).toBeVisible();
+  await row.getByRole("button", { name: /^Complete set 1 of / }).dispatchEvent("click");
+  await expect(row.getByRole("button", { name: /^Mark set 1 of .* as not done$/ })).toBeVisible();
 
   await expect
     .poll(async () => {
@@ -43,5 +43,5 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
   // Clearing the weight on the completed set shows the missing-weight note.
   await weight.fill("");
   await weight.blur();
-  await expect(page.getByText(/No weight logged for set 1/).first()).toBeVisible();
+  await expect(row.getByText(/No weight logged for set 1/)).toBeVisible();
 });
