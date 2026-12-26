@@ -79,7 +79,9 @@ export function TrendLineChart({
         />
         <YAxis
           domain={domain}
-          tickFormatter={(v: number) => valueFormatter(v, first?.key ?? "")}
+          // Axis ticks stay short (whole numbers, no unit) so labels never wrap;
+          // the full formatted value is in the tooltip.
+          tickFormatter={(v: number) => compactNumber(Math.round(v))}
           tick={axisTick}
           tickLine={false}
           axisLine={false}

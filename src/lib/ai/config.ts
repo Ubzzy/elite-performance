@@ -54,8 +54,8 @@ const DEFAULTS = {
   dailyRequestsPerUser: 20,
   monthlyRequestsPerUser: 200,
   warnAtFraction: 0.8,
-  inputCostPerMTok: 3,
-  outputCostPerMTok: 15,
+  inputCostPerMTok: 4,
+  outputCostPerMTok: 20,
 } as const;
 
 function num(value: string | undefined, fallback: number, opts: { min?: number; max?: number; int?: boolean } = {}) {

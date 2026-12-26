@@ -88,6 +88,8 @@ export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
       })),
     )
     .sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0) || b.reps - a.reps || b.date.localeCompare(a.date))
+    // One row per day: the best set of each session, not three identical sets.
+    .filter((b, i, all) => all.findIndex((x) => x.date === b.date) === i)
     .slice(0, 5);
 
   const prs = findPersonalRecords(history).filter((r) => r.exerciseId === exerciseId);

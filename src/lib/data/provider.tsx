@@ -22,6 +22,8 @@ import { getBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client"
 import type { Profile } from "@/lib/types";
 
 import { clearDemoFlag, isDemoFlagSet, resetDemo as resetDemoData, startDemo } from "./demo-mode";
+import { PENDING_KEY } from "@/lib/training/pending-queue";
+
 import { LocalDataStore } from "./local-store";
 import type { DataStore, StoreMode } from "./store";
 
@@ -214,6 +216,12 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         console.error("Sign-out request failed", err);
       }
       clearDemoFlag();
+      // Don't leave another account's unsynced workout edits in a shared browser.
+      try {
+        window.localStorage.removeItem(PENDING_KEY);
+      } catch {
+        /* storage blocked: nothing to clear */
+      }
       toSignedOut("/login");
       return;
     }

@@ -30,7 +30,8 @@ export function roundTo(value: number, decimals = 0): number {
 
 /** Number → string with at most `decimals` places and no trailing zeros. */
 function trim(value: number, decimals: number): string {
-  return String(roundTo(value, decimals));
+  // Thousands separators keep large totals readable ("32,190 kg").
+  return roundTo(value, decimals).toLocaleString("en-US", { maximumFractionDigits: decimals });
 }
 
 // --- raw conversions --------------------------------------------------------

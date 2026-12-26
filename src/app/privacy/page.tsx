@@ -87,7 +87,7 @@ export default function PrivacyPage() {
                 <strong>Supabase</strong> hosts the database, sign-in and photo storage.
               </li>
               <li>
-                <strong>Vercel</strong> hosts the web application and processes requests to it.
+                <strong>Vercel</strong> (when the app is deployed there) hosts the web application and processes requests to it.
               </li>
               <li>
                 <strong>An AI provider</strong>, only if you turn on AI coaching and give consent. It receives

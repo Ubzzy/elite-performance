@@ -28,7 +28,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   try {
     const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
       return Response.json({ error: "invalid_request" }, { status: 413, headers: NO_STORE });
     }
     body = text ? JSON.parse(text) : null;

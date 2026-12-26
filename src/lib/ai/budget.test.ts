@@ -128,8 +128,8 @@ describe("budgetConfigFromEnv", () => {
       dailyRequestsPerUser: 20,
       monthlyRequestsPerUser: 200,
       warnAtFraction: 0.8,
-      inputCostPerMTok: 3,
-      outputCostPerMTok: 15,
+      inputCostPerMTok: 4,
+      outputCostPerMTok: 20,
     });
     const c = budgetConfigFromEnv({
       AI_MONTHLY_BUDGET_USD: "-1",

@@ -1,0 +1,108 @@
+# Deployment
+
+ELITE PERFORMANCE is **not deployed yet**. This guide is for the repository owner: it deploys the app with **Supabase** (database, auth, photo storage) and **Vercel** (the Next.js app). Nothing here needs a paid plan.
+
+> **Never commit secrets.** Keys go into Vercel's environment variables and your local `.env.local` (gitignored) only. `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` must never be given a `NEXT_PUBLIC_` prefix or pasted into code.
+
+Plan limits change. The limits below were checked on 2026-12-26; confirm them on each provider's pricing page before you start.
+
+## (a) Supabase
+
+1. **Create a project.** In the Supabase dashboard, create a new project on the **Free** plan. As checked on 2026-12-26 the Free plan allows 2 active projects, a 500 MB database and 1 GB of file storage, and pauses projects after 1 week of inactivity. Pick a region near your users and save the database password in a password manager.
+2. **Apply the migrations**, in filename order, exactly once each. Use one of:
+   - **SQL editor (no tooling):** open *SQL Editor*, paste the full contents of `supabase/migrations/20261226000001_init.sql`, run it, then do the same with `supabase/migrations/20261226000002_storage.sql`.
+   - **Supabase CLI:**
+     ```bash
+     supabase login
+     supabase link --project-ref <your-project-ref>
+     supabase db push        # applies supabase/migrations/* not yet applied
+     ```
+   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. These migrations have been tested on PostgreSQL 16 with a Supabase stub, but not yet on a hosted project, so read any error carefully and stop if something fails.
+3. **Auth settings** (*Authentication*):
+   - Make sure the **Email** provider is enabled (the app uses email + password and magic links). Decide whether new users must confirm their email.
+   - *URL Configuration*: set **Site URL** to your production URL, e.g. `https://<your-app>.vercel.app`. Add **Redirect URLs** for `https://<your-app>.vercel.app/app` (sign-up confirmation and magic links redirect there) and `http://localhost:3000/app` for local development. If you want preview deployments to sign in, add a wildcard for your Vercel preview domain as well.
+   - The built-in email sender has low rate limits; for anything beyond testing, configure custom SMTP (optional).
+4. **Copy the keys** (*Project Settings → API*, or *API Keys*):
+   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
+   - `anon` public key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (**server only**; it bypasses RLS)
+
+   The code was written for the `anon` and `service_role` keys (newer dashboards may list them as legacy API keys). The newer publishable/secret key format has not been tested with this app.
+
+## (b) Vercel
+
+1. **Import the repository.** In Vercel, *Add New → Project*, import the GitHub repository. The framework preset is detected as Next.js; keep the default build command (`next build`) and output settings. Vercel's **Hobby** plan is free for personal, non-commercial use as of 2026-12-26; check the current terms.
+2. **Environment variables** (*Settings → Environment Variables*; set them for Production, and for Preview if you use it):
+
+   | Variable | Value | Notes |
+   | --- | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL | Public. Inlined at build time |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key | Public. Inlined at build time |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key | Server only. Mark as sensitive |
+   | `AI_PROVIDER` | `none` | Leave AI off for the first deploy (see (c)) |
+
+   Because `NEXT_PUBLIC_*` values are compiled into the client bundle, **redeploy after changing them**.
+3. **Deploy.** Vercel builds and deploys. The build output should list 21 routes, with `/api/coach` and `/api/coach/status` as the only dynamic ones.
+4. Copy the production URL back into Supabase's Site URL and Redirect URLs if it differs from what you entered in (a)3.
+
+Without the Supabase variables, the deployed app still works in demo mode only.
+
+## (c) Optional: AI coach
+
+The rule-based coach works without any of this. To enable AI answers:
+
+1. Create an API key with your provider (Anthropic, OpenAI, or another OpenAI-compatible service).
+2. **Set a spending limit in the provider's console first.** The app's caps are estimates based on configured prices; the provider-side limit is the hard backstop.
+3. Add these server-only variables in Vercel, then redeploy:
+
+   | Variable | Example | Notes |
+   | --- | --- | --- |
+   | `AI_PROVIDER` | `anthropic` or `openai` | `none` turns AI off |
+   | `AI_API_KEY` | your key | Server only, sensitive |
+   | `AI_MODEL` | a model id | Required for `openai`; optional for `anthropic` (defaults to `DEFAULT_ANTHROPIC_MODEL` in `src/lib/ai/config.ts`) |
+   | `AI_BASE_URL` | `https://…` | Only for OpenAI-compatible providers other than OpenAI |
+   | `AI_MONTHLY_BUDGET_USD` | `5` | Global estimated monthly cap |
+   | `AI_DAILY_REQUESTS_PER_USER` | `20` | |
+   | `AI_MONTHLY_REQUESTS_PER_USER` | `200` | |
+   | `AI_WARN_AT_FRACTION` | `0.8` | |
+   | `AI_INPUT_COST_PER_MTOK`, `AI_OUTPUT_COST_PER_MTOK` | your model's current prices | Check the provider's pricing page; under-estimates weaken the budget cap |
+
+4. Users must still turn on AI consent in *Settings* before anything is sent to the provider.
+
+## (d) Post-deploy verification checklist
+
+- [ ] **Landing:** `/` loads, `/privacy` loads.
+- [ ] **Demo:** `/demo` opens the dashboard with "Demo mode" sample data; training, progress, nutrition, recovery and coach pages load; "Reset demo" works.
+- [ ] **Sign up:** create an account on `/login` with a test email; confirm the email if required; you land on `/app/onboarding`.
+- [ ] **Onboarding:** finish it; a plan is generated and shown.
+- [ ] **Log a workout:** start today's (or any) workout, log a set, finish; it appears in history. Optional: go offline in dev tools, log a set, go back online and confirm it saves.
+- [ ] **RLS with two accounts:** sign up a second test account in a private window. Confirm it sees none of the first account's data. Optional direct check: with account B's access token, call `GET https://<ref>.supabase.co/rest/v1/workout_sessions?select=*` with headers `apikey: <anon key>` and `Authorization: Bearer <B's token>`; it must return only B's rows (or `[]`).
+- [ ] **Anonymous access:** the same request with only the anon key (no user token) must not return data.
+- [ ] **Coach fallback:** with `AI_PROVIDER=none`, ask a question; you get "Built-in guidance". If AI is configured: with consent off you still get built-in guidance; with consent on you get an AI answer and the usage counter increases. `POST /api/coach` without a token returns 401.
+- [ ] **Photos:** upload a small JPEG on *Progress → Photos*; it displays; account B cannot see it.
+- [ ] **Export:** *Settings → Data → Export* downloads a JSON file with your data.
+- [ ] **Delete account:** delete a test account; it is signed out, and its rows and photos are gone in Supabase (*Table Editor*, *Storage*).
+- [ ] **No secrets in the browser:** in dev tools, search loaded JS for `service_role` and your AI key; nothing should match.
+
+Record what you verified and when in the README before linking the live demo.
+
+## (e) Keeping the free Supabase project from pausing
+
+Free projects pause after a period of inactivity (1 week as of 2026-12-26). While paused, sign-in and account features fail; demo mode keeps working because it doesn't use Supabase.
+
+- The simplest approach is to use the app with an account at least once a week.
+- If it pauses, restore it from the Supabase dashboard (the project page offers a restore option). Check Supabase's docs for how long paused projects can be restored.
+- Any automated "keep-alive" ping should be checked against Supabase's current terms and their definition of activity before you rely on it.
+
+## (f) Rollback
+
+- **App:** in Vercel, open *Deployments*, pick the last good deployment and promote it to production (instant rollback). Environment-variable changes need a redeploy to take effect or to be reverted.
+- **Disable AI quickly:** set `AI_PROVIDER=none` (or remove `AI_API_KEY`) and redeploy; the coach falls back to rules.
+- **Database:** migrations are forward-only (there are no down migrations). Before applying a new migration, take a backup, for example `supabase db dump -f backup.sql` with the CLI or `pg_dump` with the project's connection string. To undo a migration, write and apply a new migration that reverses it.
+- **Never** run `npm run test:db` against the Supabase project: it is for empty, disposable databases only, and the script refuses URLs that look like Supabase.
+
+## Cost summary
+
+- Demo mode: no infrastructure at all.
+- Supabase Free + Vercel Hobby: $0 within their limits (verify current terms).
+- AI: optional; spend is bounded by the provider-side spending limit you set and by the app's estimated caps (`AI_MONTHLY_BUDGET_USD`, default 5 USD per month).

@@ -170,7 +170,8 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
       }
 
       // Double progression for the next exposure (bench press stalls in the last weeks).
-      if (!plateaued) {
+      // Not every session moves forward: progress on roughly two exposures in three.
+      if (!plateaued && noise(sessionIndex * 13 + order) < 0.65) {
         if (current.reps >= pe.repMax) {
           current.reps = pe.repMin;
           if (current.load !== null && ex.loadIncrementKg > 0) {

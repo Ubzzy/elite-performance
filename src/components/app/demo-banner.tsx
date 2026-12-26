@@ -42,17 +42,19 @@ export function DemoBanner() {
             <FlaskConical className="size-4 shrink-0 text-secondary" aria-hidden="true" />
             <span>
               <strong className="font-semibold">Demo mode</strong>
-              <span className="text-muted"> · sample data stored only in this browser</span>
+              <span className="hidden text-muted sm:inline"> · sample data stored only in this browser</span>
             </span>
           </p>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
               <RotateCcw aria-hidden="true" />
-              Reset demo
+              <span className="sm:hidden">Reset</span>
+              <span className="hidden sm:inline">Reset demo</span>
             </Button>
             <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
               <UserPlus aria-hidden="true" />
-              Create account
+              <span className="sm:hidden">Sign up</span>
+              <span className="hidden sm:inline">Create account</span>
             </Link>
           </div>
         </div>

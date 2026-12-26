@@ -1,0 +1,116 @@
+# Security and privacy
+
+This document describes what ELITE PERFORMANCE stores, where it goes, and how it is protected, based on the code in this repository. The app is not deployed yet; statements about Vercel describe the intended deployment in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Data inventory
+
+### Accounts (Supabase)
+
+| Data | Where | Who can read it |
+| --- | --- | --- |
+| Email, password hash, sessions | Supabase Auth (`auth.users`) | The user (their own session); Supabase as the processor; the service role |
+| Profile: display name, optional age, sex, height, weight, body fat, goal, experience, schedule, equipment, movements to avoid (+ free-text notes), diet preferences, allergies, typical sleep, units, settings, AI consent | `public.profiles` | The owner (RLS); the service role |
+| Training plans, workout sessions (incl. free-text notes), sets | `programs`, `workout_sessions`, `workout_sets` | The owner; the service role |
+| Body weight and circumferences, body-fat estimate | `body_metrics` | The owner; the service role |
+| Progress photos (images) and their metadata (date, pose, note) | Storage bucket `progress-photos` (private) and `progress_photos` | The owner (storage and table policies; images through 10-minute signed URLs); the service role |
+| Food entries (names and macros), saved meals | `food_entries`, `saved_meals` | The owner; the service role |
+| Supplements, water and supplements taken per day | `user_supplements`, `daily_logs` | The owner; the service role |
+| Recovery check-ins (sleep, energy, soreness, stress, pain flag, note) | `recovery_checkins` | The owner; the service role |
+| AI usage ledger (provider, model, token counts, estimated cost, cached flag) | `ai_usage` | The owner can read own rows; only the service role writes |
+| Cached AI replies | `ai_cache` | Service role only |
+
+The "service role" means server code holding `SUPABASE_SERVICE_ROLE_KEY`. In this codebase it is used only by the coach route handlers, to verify tokens, read `profiles.ai_consent` and read and write `ai_usage` and `ai_cache`.
+
+### In the browser
+
+| Key | Storage | Contents | Cleared by |
+| --- | --- | --- | --- |
+| `ep-demo-v1` | `localStorage` | The whole demo dataset (synthetic, plus anything the visitor enters in demo mode) | "Reset demo" / delete in demo mode, clearing site data |
+| `ep-mode` | `localStorage` | The demo flag | Leaving demo mode, signing in |
+| `ep-pending-sets` | `localStorage` | Workout sessions and sets not yet confirmed saved, tagged with the user id | Removed entry by entry once saved, and cleared on sign-out |
+| supabase-js session | `localStorage` (supabase-js default with `persistSession: true`) | Access and refresh tokens | Sign out, account deletion |
+| `ep-onboarding:*` | `sessionStorage` | Unfinished onboarding draft | Closing the tab, finishing onboarding |
+| `ep-coach-conversation:v1:<user id or "demo">` | `sessionStorage` | Coach chat messages | Closing the tab |
+
+Demo mode never sends data to a server: `LocalDataStore` has no network code, and the coach in demo mode answers with rules only and makes no API request.
+
+## External services and what each receives
+
+| Service | Receives | When |
+| --- | --- | --- |
+| **Supabase** (Auth, PostgREST, Storage) | Everything in the account inventory above: sign-in credentials, all user data, photos, AI usage rows and cached replies | Whenever a signed-in user uses the app |
+| **Vercel** (when deployed) | All HTTP requests to the app. For the coach route, that includes the request body (question, recent coach exchanges, summary) and the access token. The handler logs only event names and coarse codes (`console.warn("[coach] …")`), never keys, tokens, questions or replies | Every page load and coach request |
+| **AI provider** (Anthropic, or the configured OpenAI-compatible endpoint) | The system prompt; up to 3 earlier question/AI-answer pairs from the current tab's chat (each ≤ 2000 chars); the question (≤ 1000 chars); and the summary, wrapped in `<app_data>` tags. The API key is sent as a header | Only if the server has a provider configured, **and** the user is signed in, **and** `profiles.ai_consent` is true (checked on the server), **and** no cap or safety screen stopped the request first |
+
+**What the summary contains** (`src/lib/coach/summarize.ts`, capped at 6000 characters): age, sex (if specified), height, profile weight, self-reported body fat, experience, goal, training days and session length, activity level, equipment, flagged movement limitations (as tags), diet preferences and allergies, typical sleep, nutrition on/off and units; the active plan's days and exercises; plateau and progress flags; personal bests from the last 4 weeks; planned vs. done weekly volume per muscle; readiness scores and 7-day averages of sleep, soreness, stress and energy; dates on which pain was flagged (last 5); nutrition targets and 14-day averages of calories and protein; bodyweight and waist trend; up to 10 recent sessions with session title and best set per exercise.
+
+**What it leaves out:** display name, email, user id, photos, free-text notes (session notes, check-in notes, limitation notes) and food names. The question the user types is sent as written, so anything they type in it goes to the provider.
+
+The system prompt tells the model to treat the summary as data, not instructions, not to diagnose or prescribe, never to encourage training through pain, and to avoid extreme dieting and unsafe supplement claims.
+
+## Authentication and authorization
+
+- **Authentication:** Supabase Auth with email + password (minimum 8 characters on sign-up, validated with Zod) or email magic link, PKCE flow (`src/lib/supabase/client.ts`). Sessions persist and refresh automatically in supabase-js.
+- **Authorization is in the database.** RLS on every table limits each user to rows where `user_id = auth.uid()`; `anon` has no table privileges; composite foreign keys stop references to other users' sessions, programs or saved meals; storage policies limit each user to their own folder. Details: [DATABASE.md](DATABASE.md#row-level-security-model). The redirect in `AppShell` for signed-out visitors is navigation only, not a security control.
+- **Server routes** (`/api/coach`, `/api/coach/status`) require `Authorization: Bearer <access token>`. The token is validated with `admin.auth.getUser(token)`, and the user id used for consent, caps, cache and the ledger comes only from that validation, never from the request body.
+- **Tested:** `tests/db/rls.test.ts` (130 tests) checks cross-user isolation on every table, `anon` lockout, the AI-table rules, storage policies and account deletion against the real migrations. The e2e suite checks that `/api/coach` returns 401 without a token.
+
+## Input validation
+
+- **Database:** check constraints on every user-entered column (ranges, enums, array membership, text lengths), `jsonb_typeof` checks, foreign keys and unique keys. 29 constraint cases are covered by the DB tests.
+- **Client:** Zod schemas for the auth form and the profile (`src/lib/profile/schema.ts`); photo type (JPEG, PNG, WebP) and size (≤ 5 MB) checked before upload.
+- **Coach API:** body ≤ 32 KiB (checked against `Content-Length` and the body text), then Zod: question 1–1000 chars, ≤ 6 history messages of ≤ 2000 chars with role `user` or `assistant`, summary ≤ 6000 chars. Invalid bodies get `400 invalid_request` after authentication.
+- **Errors:** database errors are mapped to short user-facing messages (`friendlyError` in `supabase-store.ts`); AI provider errors become a fixed set of codes, and upstream response bodies are never read into anything returned or logged.
+
+## Secrets handling
+
+- `.env.example` contains placeholders only; `.env*` is gitignored except `.env.example`.
+- `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` are read only in `src/lib/supabase/admin.ts`, `src/lib/ai/providers.ts` and `src/lib/ai/deps.ts`, all of which `import "server-only"`, so the Next.js build fails if a client component imports them.
+- Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` reach the browser. The anon key is designed to be public; RLS is what protects data.
+- **Bundle check (2026-12-26):** after `npm run build`, `grep` over `.next/static` found no occurrence of `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `service_role`, `x-api-key` or `api.anthropic.com`. This is a manual check, not an automated CI step.
+- `AI_BASE_URL` must be `https` (plain `http` only for localhost) and may not contain credentials, so a typo can't send the key in clear text.
+
+## Rate limiting and AI caps
+
+- Per-user caps: `AI_DAILY_REQUESTS_PER_USER` and `AI_MONTHLY_REQUESTS_PER_USER`, counted from the `ai_usage` ledger (UTC days and months; cached replies don't count).
+- Global cap: `AI_MONTHLY_BUDGET_USD` of estimated spend. A request is refused if current spend plus a worst-case estimate for that request (pessimistic token count plus the full 2048-token output allowance) would exceed it.
+- Burst limit: 5 coach requests per user per 60 seconds, in memory.
+- Fail closed: if the ledger can't be read or written before the provider call, there is no provider call (503).
+- Every refusal falls back to the rule-based coach with a one-line reason in the UI.
+- Supabase's own Auth rate limits apply to sign-in and sign-up. The app adds no rate limiting to PostgREST or Storage requests, which are bounded by RLS and table constraints.
+
+## Photo privacy
+
+Private bucket; per-user folder enforced by storage policies and by the `progress_photos.storage_path` check constraint; type and size limits on the bucket; display only through 600-second signed URLs created by the owner; the client also refuses to sign or delete a path outside the user's folder. Photos are never sent to the AI provider and are not available in demo mode. The data export includes photo metadata but not storage paths or images.
+
+## Export and deletion
+
+- **Export** (Settings → Data): `exportAll()` downloads a JSON file with the profile, programs, sessions and sets, body metrics, food entries, saved meals, supplements, daily logs, check-ins and photo metadata. Supabase reads are paged in 1000-row pages. AI usage rows and cached replies are not included.
+- **Delete** (Settings → Data, type a confirmation word for accounts): removes the user's photo objects through the Storage API, calls `delete_my_account()` (deletes the auth user; every table cascades, including `ai_usage` and `ai_cache`), then signs out locally. In demo mode it clears the demo document.
+
+## Threat model notes
+
+| Threat | Mitigation |
+| --- | --- |
+| A user reads or changes another user's data by calling PostgREST directly | RLS owner policies on every table; composite FKs; tested per table |
+| Anonymous access | `anon` has no table privileges; account functions not executable by `anon` |
+| A user resets or inflates their own AI caps | `ai_usage` is read-only for `authenticated`; `ai_cache` inaccessible; caps computed server-side with the service role |
+| A user spoofs another user's identity to the coach | User id comes only from token validation with Supabase Auth |
+| A user edits the coach summary to inject instructions | Summary is the user's own data, size-capped, wrapped and marked as data in the prompt; never used for identity, limits or billing |
+| Cost runaway from AI | Per-user and global caps, worst-case pre-flight estimate, burst limit, fail-closed ledger, provider-side spending limit recommended in [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Cached reply served to the wrong user | User id is in the cache key and in the lookup filter |
+| Service-role or AI key leaks to the browser | `server-only` imports; manual bundle check |
+| Path traversal in photo storage | `..` rejected in the table constraint and client; folder enforced by policy |
+| Medical emergencies typed into the coach | Phrase screen returns a fixed emergency or crisis-line reply without calling a model (same screen in the rule-based coach) |
+
+## Known gaps
+
+- **Not verified on hosted Supabase.** RLS has been tested on vanilla PostgreSQL with a stub, not on a real project.
+- **Concurrency:** the budget check and the usage insert are not atomic, so simultaneous requests can overshoot a cap slightly.
+- **Burst limiter is per instance** and resets when a serverless instance is recycled.
+- **Security headers:** `next.config.ts` sets `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and HSTS on every route. There is no Content-Security-Policy yet (it needs nonces for Next.js inline scripts).
+- **Shared devices:** the `ep-pending-sets` queue is cleared on sign-out, so any edits not yet synced at that moment are discarded rather than left in a shared browser. Supabase session tokens are in `localStorage`, as is usual for supabase-js.
+- **AI cache retention:** expired `ai_cache` rows are not deleted automatically (there is an index on `expires_at` for a future cleanup job).
+- **Export scope:** AI usage rows and cached AI replies are not part of the export.
+- **Status endpoint** (`/api/coach/status`) is authenticated but not burst-limited.
+- **No automated dependency or secret scanning** in CI.
