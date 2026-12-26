@@ -1,0 +1,44 @@
+name: Screenshots
+
+# Captures README screenshots from the real app (demo mode) and publishes them
+# to the orphan branch `ci-screenshots`, so they can be reviewed and copied
+# into docs/screenshots. Never touches main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/e2e/screenshots.spec.ts"
+      - ".github/workflows/screenshots.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: SCREENSHOTS=1 npx playwright test screenshots
+      - name: Publish to ci-screenshots branch
+        run: |
+          mkdir /tmp/shots && cp -r screenshots/* /tmp/shots/
+          cd /tmp/shots
+          git init -q -b ci-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Screenshots for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
