@@ -175,7 +175,7 @@ export function suggestNext(
       action: "hold",
       suggestedWeightKg: currentWeight,
       suggestedRepTarget: Math.max(repMin, Math.min(repMax, lowest)),
-      reason: `Those sets were harder than the target of ${targetRir} reps in reserve. Repeat this load and match your reps with a little more in the tank before adding more.`,
+      reason: `Those sets were harder than the target of ${targetRir} ${targetRir === 1 ? "rep" : "reps"} in reserve. Repeat this load and match your reps with a little more in the tank before adding more.`,
     };
   }
 

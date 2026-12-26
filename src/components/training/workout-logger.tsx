@@ -23,7 +23,7 @@ import {
   previousNote,
   withExerciseNote,
 } from "@/lib/training/history-edits";
-import { liveRecords } from "@/lib/training/live-pr";
+import { bestsFromHistory, bestsSummary, liveRecords } from "@/lib/training/live-pr";
 import { dropSession, mergePending, pendingFor } from "@/lib/training/pending-queue";
 import { clearPrimedSession, takePrimedSession } from "@/lib/training/session-cache";
 import { useNow } from "@/lib/training/use-now";
@@ -293,6 +293,17 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   }, [slots, histories]);
 
   const records = React.useMemo(() => liveRecords(sets, histories), [sets, histories]);
+  // Standing best per exercise from earlier sessions (this one excluded).
+  const bests = React.useMemo(() => {
+    const out = new Map<string, string | null>();
+    for (const slot of slots) {
+      const h = histories[slot.exerciseId];
+      if (!h || out.has(slot.exerciseId)) continue;
+      const earlier = h.filter((x) => x.session.id !== session.id);
+      out.set(slot.exerciseId, bestsSummary(bestsFromHistory(earlier, slot.exerciseId), units));
+    }
+    return out;
+  }, [slots, histories, session.id, units]);
   const nextSet = React.useMemo(() => nextIncompleteSet(sets), [sets]);
 
   // After completing a set, bring the next one into view if it isn't already
@@ -426,7 +437,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       exerciseOrder: order,
       weightKg: values.weightKg,
       reps: values.reps,
-      rir: null,
+      rir: values.rir,
       completed: false,
       isWarmup: false,
       substitutedFrom: slot.substitutedFrom,
@@ -469,7 +480,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
           substitutedFrom: newExerciseId === target.originalId ? null : target.originalId,
           weightKg: values.weightKg,
           reps: values.reps,
-          rir: null,
+          rir: values.rir,
           updatedAt: stamp,
         };
       });
@@ -667,6 +678,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
                 active={nextSet?.exerciseOrder === slot.order}
                 activeSetId={nextSet?.id ?? null}
                 records={records}
+                best={bests.get(slot.exerciseId)}
                 onChangeSet={onChangeSet}
                 onToggleComplete={onToggleComplete}
                 onRemoveSet={onRemoveSet}

@@ -37,3 +37,5 @@ alter table public.food_entries
 alter table public.user_supplements drop constraint if exists user_supplements_kind_check;
 alter table public.user_supplements add constraint user_supplements_kind_check
   check (kind in ('protein', 'creatine', 'electrolytes', 'caffeine', 'vitamin_mineral', 'other'));
+
+-- Rollback: supabase/rollbacks/20261226000004_profile_program_extensions.down.sql (not applied by `supabase db push`).

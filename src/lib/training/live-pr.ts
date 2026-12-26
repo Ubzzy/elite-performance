@@ -11,7 +11,8 @@
  * Pure and framework-free.
  */
 import { estimate1RM, findPersonalRecords, workingSets } from "@/lib/domain/training";
-import type { SessionWithSets, WorkoutSet } from "@/lib/types";
+import { formatWeight } from "@/lib/domain/units";
+import type { SessionWithSets, UnitSystem, WorkoutSet } from "@/lib/types";
 
 export type LivePrKind = "e1rm" | "weight" | "reps";
 
@@ -138,4 +139,16 @@ export function liveRecords(
     state.now = fold(state.now, set);
   }
   return out;
+}
+
+/**
+ * One line for the logger showing the standing record before this session,
+ * e.g. "Heaviest 100 kg · est. 1RM 116.7 kg". Null when there is no record yet.
+ */
+export function bestsSummary(bests: ExerciseBests, units: UnitSystem): string | null {
+  const parts: string[] = [];
+  if (bests.weightKg !== null) parts.push(`Heaviest ${formatWeight(bests.weightKg, units)}`);
+  if (bests.e1rmKg !== null) parts.push(`est. 1RM ${formatWeight(Math.round(bests.e1rmKg * 2) / 2, units)}`);
+  if (bests.reps !== null) parts.push(`${bests.reps} ${bests.reps === 1 ? "rep" : "reps"} without load`);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }

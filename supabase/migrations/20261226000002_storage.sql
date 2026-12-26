@@ -53,3 +53,5 @@ create policy progress_photos_delete_own on storage.objects
     bucket_id = 'progress-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+
+-- Rollback: supabase/rollbacks/20261226000002_storage.down.sql (not applied by `supabase db push`).

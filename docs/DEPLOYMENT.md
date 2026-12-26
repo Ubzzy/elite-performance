@@ -108,7 +108,7 @@ Free projects pause after a period of inactivity (1 week as of 2026-12-26). Whil
 
 - **App:** in Vercel, open *Deployments*, pick the last good deployment and promote it to production (instant rollback). Environment-variable changes need a redeploy to take effect or to be reverted.
 - **Disable AI quickly:** set `AI_PROVIDER=none` (or remove `AI_API_KEY`) and redeploy; the coach falls back to rules.
-- **Database:** migrations are forward-only (there are no down migrations). Before applying a new migration, take a backup, for example `supabase db dump -f backup.sql` with the CLI or `pg_dump` with the project's connection string. To undo a migration, write and apply a new migration that reverses it.
+- **Database:** before applying a new migration, take a backup, for example `supabase db dump -f backup.sql` with the CLI or `pg_dump` with the project's connection string. Each migration has a rollback script in `supabase/rollbacks/`; run them newest first in the SQL editor. They drop the columns a migration added, so restore from the backup if you need that data. `supabase/README.md` lists what each one removes, and `npm run test:db` checks that every rollback runs and the migrations apply again afterwards.
 - **Never** run `npm run test:db` against the Supabase project: it is for empty, disposable databases only, and the script refuses URLs that look like Supabase.
 
 ## Cost summary

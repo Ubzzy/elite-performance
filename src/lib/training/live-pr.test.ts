@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SessionWithSets, WorkoutSession, WorkoutSet } from "@/lib/types";
 
-import { beatsBests, bestsFromHistory, liveRecords } from "./live-pr";
+import { beatsBests, bestsFromHistory, bestsSummary, liveRecords } from "./live-pr";
 import { muscleBreakdown, recordTimeline } from "./records";
 import { nextIncompleteSet } from "./workout";
 
@@ -191,5 +191,26 @@ describe("nextIncompleteSet", () => {
     const c = set({ exerciseOrder: 0, setNumber: 1, completed: true });
     expect(nextIncompleteSet([a, b, c])?.id).toBe(b.id);
     expect(nextIncompleteSet([c])).toBeNull();
+  });
+});
+
+describe("bestsSummary", () => {
+  it("is null when there is no record yet", () => {
+    expect(bestsSummary({ e1rmKg: null, weightKg: null, reps: null }, "metric")).toBeNull();
+  });
+
+  it("shows the heaviest load and the estimated 1RM", () => {
+    expect(bestsSummary({ e1rmKg: 116.66, weightKg: 100, reps: null }, "metric")).toBe(
+      "Heaviest 100 kg · est. 1RM 116.5 kg",
+    );
+  });
+
+  it("shows unloaded reps with the right plural", () => {
+    expect(bestsSummary({ e1rmKg: null, weightKg: null, reps: 1 }, "metric")).toBe("1 rep without load");
+    expect(bestsSummary({ e1rmKg: null, weightKg: null, reps: 15 }, "metric")).toBe("15 reps without load");
+  });
+
+  it("converts to pounds for imperial units", () => {
+    expect(bestsSummary({ e1rmKg: null, weightKg: 100, reps: null }, "imperial")).toBe("Heaviest 220.5 lb");
   });
 });

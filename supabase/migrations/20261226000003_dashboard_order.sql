@@ -12,3 +12,5 @@ alter table public.profiles
   add constraint profiles_hidden_modules_check
     check (hidden_modules <@ array['today_workout', 'readiness', 'nutrition',
       'hydration_supplements', 'strength', 'trend', 'insight', 'muscle_map', 'weekly_summary']::text[]);
+
+-- Rollback: supabase/rollbacks/20261226000003_dashboard_order.down.sql (not applied by `supabase db push`).

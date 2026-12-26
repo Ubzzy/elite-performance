@@ -191,16 +191,16 @@ describe("prefill", () => {
       reps: 6,
       completed: false,
       isWarmup: false,
-      rir: null,
+      rir: planned.targetRir,
     });
     expect(new Set(sets.map((s) => s.id)).size).toBe(3);
   });
 
   it("leaves load empty on a first session and for unloaded work", () => {
     const first = suggestNext(planned, [], bench);
-    expect(prefillValues(planned, bench, first)).toEqual({ weightKg: null, reps: 6 });
+    expect(prefillValues(planned, bench, first)).toEqual({ weightKg: null, reps: 6, rir: planned.targetRir });
     const cardio = { ...planned, exerciseId: zone2.id, sets: 1, repMin: 20, repMax: 30 };
-    expect(prefillValues(cardio, zone2, null)).toEqual({ weightKg: null, reps: 20 });
+    expect(prefillValues(cardio, zone2, null)).toEqual({ weightKg: null, reps: 20, rir: null });
   });
 
   it("appends a set copying the last one", () => {
@@ -209,7 +209,7 @@ describe("prefill", () => {
       set({ setNumber: 2, weightKg: 62.5, reps: 9 }),
     ];
     const added = appendSet(existing, { ...existing[0] }, ctx());
-    expect(added).toMatchObject({ setNumber: 3, weightKg: 62.5, reps: 9, completed: false, rir: null });
+    expect(added).toMatchObject({ setNumber: 3, weightKg: 62.5, reps: 9, completed: false, rir: 2 });
   });
 
   it("carries a changed load forward to untouched later sets only", () => {

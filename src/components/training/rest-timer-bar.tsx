@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus, SkipForward, Timer } from "lucide-react";
+import { Minus, Pause, Play, Plus, SkipForward, Timer } from "lucide-react";
 
 import type { RestTimer } from "@/lib/training/use-rest-timer";
 import { formatClock } from "@/lib/training/workout";
@@ -32,15 +32,27 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
             <div className="flex items-center gap-2 p-2 pl-4">
               <Timer className="size-5 shrink-0 text-accent" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-muted">Rest</p>
+                <p className="text-xs font-medium text-muted">{timer.paused ? "Rest paused" : "Rest"}</p>
                 <p
                   role="timer"
                   aria-label="Rest time remaining"
-                  className="tabular text-2xl font-bold leading-none text-foreground"
+                  className={`tabular text-2xl font-bold leading-none ${timer.paused ? "text-muted" : "text-foreground"}`}
                 >
                   {formatClock(timer.remaining)}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={timer.paused ? timer.resume : timer.pause}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                aria-label={timer.paused ? "Resume rest" : "Pause rest"}
+              >
+                {timer.paused ? (
+                  <Play className="size-4" aria-hidden="true" />
+                ) : (
+                  <Pause className="size-4" aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => timer.adjust(-15)}

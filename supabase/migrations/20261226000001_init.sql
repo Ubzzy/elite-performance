@@ -518,3 +518,5 @@ revoke all on function public.activate_program(jsonb) from public, anon;
 grant execute on function public.activate_program(jsonb) to authenticated;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Rollback: supabase/rollbacks/20261226000001_init.down.sql (not applied by `supabase db push`).

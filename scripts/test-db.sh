@@ -89,3 +89,8 @@ node tests/db/apply-sql.mjs tests/db/supabase-stub.sql "${MIGRATIONS[@]}"
 
 log "running vitest (tests/db)"
 npx vitest run -c vitest.db.config.ts
+
+log "rollback round trip: undo every migration in reverse order, then apply them again"
+mapfile -t ROLLBACKS < <(ls supabase/rollbacks/*.down.sql | sort -r)
+node tests/db/apply-sql.mjs "${ROLLBACKS[@]}"
+node tests/db/apply-sql.mjs "${MIGRATIONS[@]}"

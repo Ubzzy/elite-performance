@@ -183,21 +183,28 @@ export interface SetContext {
   newId: () => string;
 }
 
-/** Load/reps to prefill a new set with. */
+/**
+ * Load, reps and reps in reserve to prefill a new set with. RIR starts at the
+ * plan's target for effort-tracked work, so a set done as planned is one tap;
+ * cardio and timed work carry no RIR.
+ */
 export function prefillValues(
   planned: PlannedExercise,
   exercise: Exercise | undefined,
   suggestion: ProgressionSuggestion | null,
-): { weightKg: number | null; reps: number } {
+): { weightKg: number | null; reps: number; rir: number | null } {
+  const rir = tracksEffort(exercise) ? planned.targetRir : null;
   if (!tracksEffort(exercise) || !tracksLoad(exercise)) {
     return {
       weightKg: null,
       reps: tracksEffort(exercise) ? (suggestion?.suggestedRepTarget ?? planned.repMin) : planned.repMin,
+      rir,
     };
   }
   return {
     weightKg: suggestion?.suggestedWeightKg ?? null,
     reps: suggestion?.suggestedRepTarget ?? planned.repMin,
+    rir,
   };
 }
 
@@ -209,7 +216,7 @@ export function prefillSets(
   order: number,
   ctx: SetContext,
 ): WorkoutSet[] {
-  const { weightKg, reps } = prefillValues(planned, exercise, suggestion);
+  const { weightKg, reps, rir } = prefillValues(planned, exercise, suggestion);
   return Array.from({ length: Math.max(1, planned.sets) }, (_, i) => ({
     id: ctx.newId(),
     sessionId: ctx.sessionId,
@@ -219,7 +226,7 @@ export function prefillSets(
     setNumber: i + 1,
     weightKg,
     reps,
-    rir: null,
+    rir,
     completed: false,
     isWarmup: false,
     substitutedFrom: null,
@@ -228,8 +235,8 @@ export function prefillSets(
 }
 
 /**
- * A new set appended to an exercise: copies the last set's load and reps so
- * adding a set is one tap.
+ * A new set appended to an exercise: copies the last set's load, reps and RIR
+ * so adding a set is one tap.
  */
 export function appendSet(
   existing: WorkoutSet[],
@@ -243,7 +250,7 @@ export function appendSet(
     setNumber: (last?.setNumber ?? 0) + 1,
     weightKg: last?.weightKg ?? template.weightKg,
     reps: last?.reps ?? template.reps,
-    rir: null,
+    rir: last?.rir ?? template.rir,
     completed: false,
     isWarmup: false,
     updatedAt: ctx.nowIso,

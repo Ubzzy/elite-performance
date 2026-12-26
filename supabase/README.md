@@ -3,10 +3,12 @@
 The production schema for ELITE PERFORMANCE lives in `migrations/` as plain SQL.
 It targets a Supabase project (PostgreSQL 15+, Supabase Auth, Supabase Storage).
 
-| File                                    | Contents                                                                                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `migrations/20261226000001_init.sql`    | Tables, constraints, indexes, `updated_at` triggers, row-level security, new-user trigger, `activate_program()` and `delete_my_account()` |
-| `migrations/20261226000002_storage.sql` | Private `progress-photos` bucket and its storage policies                                                                                 |
+| File                                                       | Contents                                                                                                                                                                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrations/20261226000001_init.sql`                       | Tables, constraints, indexes, `updated_at` triggers, row-level security, new-user trigger, `activate_program()` and `delete_my_account()`                                                             |
+| `migrations/20261226000002_storage.sql`                    | Private `progress-photos` bucket and its storage policies                                                                                                                                             |
+| `migrations/20261226000003_dashboard_order.sql`            | `profiles.dashboard_order` and the muscle-map and weekly-summary dashboard modules                                                                                                                    |
+| `migrations/20261226000004_profile_program_extensions.sql` | Strength and general-fitness goals, priority muscles, program pause and customized flags, per-exercise session notes, hip measurement, food provenance, caffeine and vitamin/mineral supplement kinds |
 
 ## Applying the migrations
 
@@ -29,6 +31,22 @@ Then put the project URL and keys in `.env.local` (see `.env.example`):
 
 Without these variables the app runs in demo mode (browser `localStorage`) and never contacts
 Supabase.
+
+## Rolling back
+
+Each migration has a matching script in `rollbacks/` (`<migration>.down.sql`). They are
+**not** in `migrations/`, so `supabase db push` never runs them. To undo migrations, run
+the scripts in reverse filename order in the SQL editor, newest first, and remove the
+matching rows from `supabase_migrations.schema_migrations` if you use the CLI.
+
+- `...0004...down.sql` and `...0003...down.sql` drop the columns those migrations added
+  (data in them is lost) and map newer enum values back before the older checks return.
+- `...0002...down.sql` removes the storage policies and bucket. Empty the bucket through
+  the Storage API first; Supabase blocks SQL deletes on `storage.objects`.
+- `...0001...down.sql` drops every app table and function. Only use it on a throwaway project.
+
+`npm run test:db` checks the round trip: after the RLS tests it runs every rollback in
+reverse order and then applies all migrations again.
 
 ## Tables
 

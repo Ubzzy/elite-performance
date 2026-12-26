@@ -58,6 +58,8 @@ export interface ExerciseCardProps {
   activeSetId?: string | null;
   /** Live records by set id. */
   records?: ReadonlyMap<string, LivePr>;
+  /** Standing record before this session; undefined while history loads, null when none. */
+  best?: string | null;
   onChangeSet: (set: WorkoutSet, patch: Partial<WorkoutSet>) => void;
   onToggleComplete: (set: WorkoutSet) => void;
   onRemoveSet: (set: WorkoutSet) => void;
@@ -118,6 +120,7 @@ export function ExerciseCard({
   active = false,
   activeSetId = null,
   records,
+  best,
   onChangeSet,
   onToggleComplete,
   onRemoveSet,
@@ -236,6 +239,15 @@ export function ExerciseCard({
         </p>
       ) : null}
       {planned?.note ? <p className="mt-1 text-xs leading-relaxed text-muted">{planned.note}</p> : null}
+      {best !== undefined ? (
+        <p className="tabular mt-2 flex items-center gap-1.5 text-xs text-muted">
+          <Trophy className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-foreground">Your best:</span>{" "}
+            {best ?? "no record yet. This session sets the first one."}
+          </span>
+        </p>
+      ) : null}
 
       {chip && ChipIcon && suggestion ? (
         <div className={cn("mt-3 rounded-xl border px-3 py-2", toneClass[chip.tone])}>

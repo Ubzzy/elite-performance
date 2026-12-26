@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectPlateau, getExercise } from "@/lib/domain/training";
+import { detectPlateau, getExercise, suggestNext } from "@/lib/domain/training";
 import { LocalDataStore, MemoryStorage } from "./local-store";
 import { seedDemoIfEmpty } from "./demo-seed";
 
@@ -53,6 +53,25 @@ describe("seedDemoIfEmpty", () => {
     expect(
       food.filter((f) => f.source !== "label").every((f) => f.source === "estimate" && f.isEstimate),
     ).toBe(true);
+  });
+
+  it("shows progression moving forward, not 'repeat' on every exercise", async () => {
+    const store = new LocalDataStore(new MemoryStorage());
+    await seedDemoIfEmpty(store);
+    const program = await store.getActiveProgram();
+    const actions: string[] = [];
+    for (const day of program!.plan.days) {
+      for (const pe of day.exercises) {
+        const ex = getExercise(pe.exerciseId);
+        if (!ex || ex.kind === "mobility" || ex.kind === "conditioning") continue;
+        const history = await store.listExerciseHistory(pe.exerciseId, 50);
+        if (history.length === 0) continue;
+        actions.push(suggestNext(pe, history, ex).action);
+      }
+    }
+    expect(actions.length).toBeGreaterThan(5);
+    const forward = actions.filter((a) => a === "increase_load" || a === "increase_reps");
+    expect(forward.length).toBeGreaterThan(actions.length / 2);
   });
 
   it("includes a deliberate bench press plateau for the insights to find", async () => {

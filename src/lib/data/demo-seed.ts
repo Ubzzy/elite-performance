@@ -175,7 +175,9 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
           setNumber: s,
           weightKg: current.load,
           reps: Math.max(pe.repMin - 1, current.reps - drop),
-          rir: Math.max(0, pe.targetRir - (s === pe.sets ? 1 : 0)),
+          // A last set that lost a rep (or a stalled lift) ran harder than planned;
+          // otherwise sets land on the target, so progression can move forward.
+          rir: Math.max(0, pe.targetRir - (s === pe.sets && (drop || plateaued) ? 1 : 0)),
           completed: true,
           isWarmup: false,
           substitutedFrom: null,

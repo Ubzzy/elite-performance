@@ -22,6 +22,13 @@ test.describe("critical journeys (demo mode)", () => {
     await expect(complete).toBeVisible();
     await complete.click();
     await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeVisible();
+    // Completing a working set starts the rest timer, which can be paused and resumed.
+    const rest = page.getByRole("region", { name: "Rest timer" });
+    await expect(rest).toBeVisible();
+    await rest.getByRole("button", { name: "Pause rest" }).click();
+    await expect(rest.getByText("Rest paused")).toBeVisible();
+    await rest.getByRole("button", { name: "Resume rest" }).click();
+    await expect(rest.getByRole("button", { name: "Pause rest" })).toBeVisible();
     // The set is persisted to the browser store (autosave).
     await expect
       .poll(async () => {
