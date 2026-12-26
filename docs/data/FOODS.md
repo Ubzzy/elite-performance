@@ -6,16 +6,19 @@ what that dataset is, where its numbers come from, and how to rebuild it.
 
 ## Current status
 
-**The bundled dataset is empty.** `src/lib/domain/nutrition/foods/foods.json`
-has `"status": "empty"` and no foods. The official source files could not be
-downloaded from the environment this feature was built in: the egress proxy
-refused `open.canada.ca`, `www.canada.ca` and `fdc.nal.usda.gov`. Nutrition values
-are never typed in by hand or recalled from memory, so the file stays empty
-until the build below is run against a real download.
+**Built from CNF 2026.** `src/lib/domain/nutrition/foods/foods.json` holds 252
+common, affordable foods (protein foods, dairy and alternatives, grains,
+legumes, fruit, vegetables, nuts and seeds, oils and some prepared items) with
+calories, protein, carbohydrate, fat and fibre per 100 g and the source's own
+household measures (for example "1 large egg" or "250 ml"). The files were
+downloaded from open.canada.ca on 2026-12-26; their names, sizes and SHA-256
+checksums are recorded in the dataset's `meta.files`. Values are exactly as
+published; nothing was typed in by hand.
 
-With an empty dataset the app shows "The food database isn't available yet"
-under **Search foods**, and the **Quick add** and **From a label** flows work as
-normal. The footer attribution appears only once a built dataset is loaded.
+The selection is a curated subset (see `CURATED_IDS.cnf` in the build script),
+not the whole file, to keep the bundle small (about 91 KB, loaded only when
+food search opens). Some popular items aren't in CNF 2026 under a plain name,
+such as Greek yogurt; Quick add and From a label cover those.
 
 ## Source and licence
 
@@ -36,6 +39,14 @@ licence as U.S. Public Domain (https://www.usa.gov/publicdomain/label/1.0/).
 Licence pages were read on 2026-12-26. The attribution text the app shows lives
 in `FOOD_SOURCES` / `FOOD_SOURCE_INFO` in
 `src/lib/domain/nutrition/foods/index.ts`.
+
+## CNF 2026 file layout
+
+The 2026 edition renamed every column (for example `Food_Code`,
+`Nutrient_Amount`, `Measure_Weight_Conversion`) and publishes measure weights
+in grams instead of the 2015 conversion factors. Its measure file also holds
+refuse (type 3) and yield (type 9) rows, which are not portions; the build
+keeps only user-defined measures (type 6). The script reads both layouts.
 
 ## Building the dataset
 

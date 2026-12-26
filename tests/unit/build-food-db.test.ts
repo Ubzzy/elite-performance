@@ -96,6 +96,48 @@ describe("build-food-db (CNF 2015 layout)", () => {
   });
 });
 
+describe("build-food-db (CNF 2026 layout)", () => {
+  const dir = dirWith({
+    "Food_Name.csv":
+      "\uFEFFFood_Code,Food_Description_EN,Food_Description_FR,Alternate_Description_EN,Alternate_Description_FR,Food_Source_Code,USDA_NDB_Code,CNF_Food_Group_Code,Comment_EN,Comment_FR,ScientificName,Food_Last_Updated_Date\n" +
+      '11,"Test food, gamma",x,,,20,,1,,,,2026-01-01\n',
+    "CNF_Food_Group.csv":
+      "CNF_Food_Group_Code,CNF_Food_Group_Description_EN,CNF_Food_Group_Description_FR\n1,Dairy and Egg Products,x\n",
+    "Nutrient_Name.csv":
+      "Nutrient_Code,Nutrient_Symbol,Nutrient_Unit,Nutrient_Name_EN,Nutrient_Name_FR,Tagname,Nutrient_Decimals\n" +
+      "203,PROT,Gram,Protein,x,PROCNT,2\n204,FAT,Gram,Fat,x,FAT,2\n205,CARB,Gram,Carb,x,CHOCDF,2\n" +
+      "208,KCAL,kilocalorie,Energy,x,ENERC_KCAL,0\n268,KJ,kilojoule,Energy,x,ENERC_KJ,0\n291,TDF,Gram,Fibre,x,FIBTG,1\n",
+    "Nutrient_Amount.csv":
+      "Food_Code,Nutrient_Code,Nutrient_Amount,STD_Error,Observations,Nutrient_Source_Code,Nutrient_Last_Updated_Date\n" +
+      "11,208,321,0,0,1,2026-01-01\n11,268,1343,0,0,1,2026-01-01\n11,203,6.5,0,0,1,2026-01-01\n" +
+      "11,204,2.25,0,0,1,2026-01-01\n11,205,3.5,0,0,1,2026-01-01\n",
+    "Measure_Name.csv":
+      "Measure_Code,Measure_Description_and_Unit_EN,Measure_Description_and_Unit_FR\n1,250 ml,x\n2,refuse,x\n3,yield,x\n",
+    "Measure_Weight_Conversion.csv":
+      "Food_Code,Measure_Type_Code,Measure_Code,Measure_Weight_Conversion,Measure_Weight_Conversion_Last_Updated_Date\n" +
+      "11,6,1,257.819,2026-01-01\n11,3,2,12,2026-01-01\n11,9,3,80,2026-01-01\n",
+  });
+  const { data, files } = build.readSource("cnf", dir);
+
+  it("reads kcal values and gram measure weights, keeping only household measures", () => {
+    const out = build.buildDataset({
+      source: "cnf",
+      data,
+      files,
+      ids: ["11"],
+      version: "T",
+      retrieved: "2026-01-01",
+    });
+    const food = out.foods[0];
+    expect(food.per100g).toEqual({ calories: 321, proteinG: 6.5, carbsG: 3.5, fatG: 2.25, fiberG: null });
+    // Grams are used as published (no x100, rounded to 0.1 g); refuse and yield rows are not portions.
+    expect(food.portions).toEqual([
+      { label: "250 ml", grams: 257.8 },
+      { label: "100 g", grams: 100 },
+    ]);
+  });
+});
+
 describe("build-food-db (FDC SR Legacy layout)", () => {
   const dir = dirWith({
     "food.csv":

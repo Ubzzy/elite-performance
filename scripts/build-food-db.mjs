@@ -36,7 +36,31 @@ const DEFAULT_OUT = join(ROOT, "src/lib/domain/nutrition/foods/foods.json");
  * been run against a real download (see --propose). Ids are never invented.
  */
 const CURATED_IDS = {
-  cnf: [],
+  // CNF 2026 food codes, chosen from --propose output plus a manual review of
+  // staples (Food_Name.csv, retrieved 2026-12-26).
+  cnf: [
+    "918", "919", "6850", "6094", "5996", "6140", "1779", "1780", "6119", "1942", "3049", "3182",
+    "5965", "3131", "3081", "3198", "5966", "3039", "3199", "3203", "3023", "3211", "4913", "4914",
+    "4911", "114", "7714", "124", "108", "43", "7735", "119", "40", "44", "6291", "118", "5299",
+    "137", "1439", "4888", "4874", "4065", "3708", "3709", "4066", "3702", "4067", "1222", "1479",
+    "1279", "1242", "1372", "5609", "3374", "3384", "3270", "3377", "3386", "3390", "7060", "3393",
+    "5918", "3395", "2208", "3338", "6289", "3303", "1603", "1728", "1704", "1734", "1585", "1691",
+    "5956", "1619", "7125", "1617", "1731", "1696", "1618", "1587", "1697", "1623", "7216", "7218",
+    "1616", "5394", "1735", "5593", "1701", "2395", "2401", "2380", "2213", "2352", "2363", "2374",
+    "1990", "2385", "2409", "2240", "2353", "5414", "2105", "2378", "4848", "2038", "2484", "2106",
+    "2214", "2388", "2375", "2413", "2461", "5557", "6579", "2465", "2340", "2338", "2582", "2583",
+    "2644", "2588", "2590", "2441", "7575", "533", "7317", "6730", "7318", "6732", "1152", "6596",
+    "6603", "6601", "3329", "2909", "2916", "5961", "5962", "841", "842", "853", "854", "125",
+    "126", "129", "130", "132", "133", "815", "816", "2683", "2687", "2690", "2786", "4471",
+    "4523", "4497", "4496", "4482", "1440", "451", "422", "420", "424", "4318", "4317", "4326",
+    "4186", "4148", "4495", "5917", "4420", "4414", "4411", "1745", "6330", "7802", "7801", "6720",
+    "3321", "3861", "4049", "3997", "3671", "3672", "1511", "3279", "3392", "7229", "7231", "7232",
+    "2593", "3399", "28", "5563", "6948", "6954", "6961", "6962", "6963", "6964", "6999", "113",
+    "61", "63", "3404", "3418", "4909", "4517", "4516", "4464", "4458", "3732", "4068", "3156",
+    "3183", "3053", "2068", "2070", "2071", "2149", "2016", "2019", "2025", "2026", "2046", "2047",
+    "3412", "2534", "4110", "4127", "4157", "4288", "6646", "1705", "1515", "1517", "1531", "1573",
+    "1538", "2421", "2506", "2241", "2242", "2123", "2225", "2226", "2322", "2344", "4294",
+  ],
   "fdc-sr": [],
 };
 
@@ -294,35 +318,42 @@ function readCnf(dir, files) {
 
   const groups = new Map();
   {
-    const id = groupT.col(["FoodGroupID", "food_group_id"]);
-    const name = groupT.col(["FoodGroupName", "food_group_name", "FoodGroupNameE", "food_group_name_en"]);
+    const id = groupT.col(["FoodGroupID", "food_group_id", "CNF_Food_Group_Code"]);
+    const name = groupT.col([
+      "FoodGroupName",
+      "food_group_name",
+      "FoodGroupNameE",
+      "food_group_name_en",
+      "CNF_Food_Group_Description_EN",
+    ]);
     for (const r of groupT.rows) groups.set(r[id], r[name]);
   }
 
   const foods = new Map();
   {
-    const id = foodT.col(["FoodID", "food_id"]);
+    const id = foodT.col(["FoodID", "food_id", "Food_Code"]);
     const desc = foodT.col([
       "FoodDescription",
       "food_description",
       "FoodDescriptionE",
       "food_description_en",
+      "Food_Description_EN",
     ]);
-    const grp = foodT.col(["FoodGroupID", "food_group_id"]);
+    const grp = foodT.col(["FoodGroupID", "food_group_id", "CNF_Food_Group_Code"]);
     for (const r of foodT.rows)
       foods.set(r[id], { id: r[id], description: r[desc], groupName: groups.get(r[grp]) ?? "" });
   }
 
   const nutrientKey = nutrientKeyMap(nutNameT, {
-    id: ["NutrientID", "nutrient_id"],
+    id: ["NutrientID", "nutrient_id", "Nutrient_Code"],
     tag: ["Tagname", "tag_name", "NutrientSymbol", "nutrient_symbol"],
     code: ["NutrientCode", "nutrient_code"],
   });
   const amounts = new Map();
   {
-    const fid = amountT.col(["FoodID", "food_id"]);
-    const nid = amountT.col(["NutrientID", "nutrient_id"]);
-    const val = amountT.col(["NutrientValue", "nutrient_value"]);
+    const fid = amountT.col(["FoodID", "food_id", "Food_Code"]);
+    const nid = amountT.col(["NutrientID", "nutrient_id", "Nutrient_Code"]);
+    const val = amountT.col(["NutrientValue", "nutrient_value", "Nutrient_Amount"]);
     for (const r of amountT.rows) {
       const key = nutrientKey.get(r[nid]);
       if (!key) continue;
@@ -335,26 +366,34 @@ function readCnf(dir, files) {
 
   const measures = new Map();
   {
-    const id = measureT.col(["MeasureID", "measure_id"]);
+    const id = measureT.col(["MeasureID", "measure_id", "Measure_Code"]);
     const desc = measureT.col([
       "MeasureDescription",
       "measure_description",
       "MeasureDescriptionE",
       "measure_description_en",
+      "Measure_Description_and_Unit_EN",
     ]);
     for (const r of measureT.rows) measures.set(r[id], r[desc]);
   }
 
   // CNF 2015: ConversionFactorValue multiplies the 100 g values (grams = factor × 100).
-  // Any other layout must give grams explicitly; otherwise the build stops.
+  // CNF 2026: Measure_Weight_Conversion is already in grams, and the file also
+  // holds refuse (type 3) and yield (type 9) rows, which are not portions:
+  // only user-defined measures (type 6) are kept. Any other layout must give
+  // grams explicitly; otherwise the build stops.
   const portions = new Map();
   {
-    const fid = convT.col(["FoodID", "food_id"]);
-    const mid = convT.col(["MeasureID", "measure_id"]);
+    const fid = convT.col(["FoodID", "food_id", "Food_Code"]);
+    const mid = convT.col(["MeasureID", "measure_id", "Measure_Code"]);
     const factor = convT.col(["ConversionFactorValue", "conversion_factor_value"], false);
     const gramsCol =
-      factor === -1 ? convT.col(["weight_g", "gram_weight", "weight_grams", "measure_weight_g"]) : -1;
+      factor === -1
+        ? convT.col(["weight_g", "gram_weight", "weight_grams", "measure_weight_g", "Measure_Weight_Conversion"])
+        : -1;
+    const typeCol = convT.col(["Measure_Type_Code"], false);
     for (const r of convT.rows) {
+      if (typeCol !== -1 && r[typeCol]?.trim() !== "6") continue;
       const g = factor !== -1 ? mul100(toNum(r[factor])) : toNum(r[gramsCol]);
       const label = measures.get(r[mid]);
       if (g == null || !label) continue;
