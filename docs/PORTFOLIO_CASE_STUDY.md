@@ -4,7 +4,7 @@
 
 ELITE PERFORMANCE is a web app for people who train on their own and want one place for their plan, workout log, nutrition and recovery. It generates and lets users edit a weekly training plan, logs workouts with progression suggestions, maps the week's training onto an interactive body diagram, estimates nutrition targets, scores daily readiness, and offers a coach that works without AI, cites only hand-checked research, and can optionally use an AI model. It is a solo portfolio project built with Next.js 16, TypeScript and Supabase.
 
-**Honest status (2026-12-26):** live as a demo-mode deployment at <https://elite-performance-ashy.vercel.app>, with synthetic data in the visitor's browser. No Supabase project or AI provider is connected yet. Food search uses 252 foods from Health Canada's Canadian Nutrient File 2026. All CI jobs passed on `abd1021`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
+**Honest status (2026-12-26):** live at <https://elite-performance-ashy.vercel.app> and connected to a hosted Supabase project; demo mode keeps synthetic data in the visitor's browser. Real accounts are still being checked from the browser, and no AI provider is connected. Food search uses 252 foods from Health Canada's Canadian Nutrient File 2026. All CI jobs passed on `def3906`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
 
 ## 2. Problem
 
@@ -90,7 +90,7 @@ From the expert review in [UX_REVIEW.md](UX_REVIEW.md) (no user testing has been
 
 ## 9. Testing, accessibility and security
 
-- **Observed on 2026-12-26:** 830 unit tests in 59 files passed (`npx vitest run`); 141 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
+- **Observed on 2026-12-26:** 833 unit tests in 60 files passed (`npx vitest run`); 141 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
 - **CI (read 2026-12-26):** all jobs passed on `50b8f8a`, `d173144`, `b4b4b55` and `abd1021`; the first job now also runs `npm audit --omit=dev --audit-level=high` (0 vulnerabilities). Playwright on `abd1021`: 22 passed, 0 failed, 4 skipped (the food-search empty-state test now that the dataset is built, the mobile-only test on the desktop project, and screenshot capture on both projects), with axe passing on all 10 checked pages. A key-journey test covers setup, a new plan, a logged workout, the muscle map, progress, food and the dashboard. The first axe run failed all 10 pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container); `db56640` fixed those, and `50b8f8a` fixed the last two failures (label-in-name on the saved-meal buttons, and the mobile navigation test).
 - **Accessibility:** measured contrast for every text token on every surface is ≥ 5.09:1; keyboard-operable composite widgets; reduced-motion handling. Gaps and an expert WCAG 2.2 AA review: [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **Security:** RLS on all 13 tables, `anon` locked out, same-owner composite foreign keys, private photo bucket, server-only secrets, consent checked on the server, AI caps, emergency screen, citation stripping, export and deletion. Gaps: [SECURITY.md](SECURITY.md#known-gaps).
@@ -133,7 +133,7 @@ The two largest chunks are Recharts (397,504 bytes, referenced by the dashboard,
 
 Not measured: Lighthouse scores and Core Web Vitals (no browser was available on the machine used; no field data exists), API latency, and real AI cost.
 
-Cost: demo mode needs no backend and is hosted on Vercel. The planned Supabase Free and Vercel Hobby setup costs $0 within their limits (plan terms change; re-check them). AI is optional and off by default, bounded by the app's caps (default `AI_MONTHLY_BUDGET_USD=5`) and a provider-side spending limit.
+Cost: demo mode needs no backend and is hosted on Vercel. The Supabase Free and Vercel Hobby setup costs $0 within their limits (plan terms change; re-check them). AI is optional and off by default, bounded by the app's caps (default `AI_MONTHLY_BUDGET_USD=5`) and a provider-side spending limit.
 
 ## 11. What I learned
 

@@ -2,8 +2,8 @@
 
 ## Current state (2026-12-26)
 
-- **Live demo:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel **in demo mode only**. With no Supabase variables set, sign-in is disabled and every visitor uses demo mode (data stays in their browser). Vercel reports the deployment of `abd1021` as completed.
-- **Still to do:** create and connect the Supabase project (section a, then the Supabase variables in b), optionally enable the AI coach (c), and run the checklist (d). The food dataset is already built and ships with the app (252 foods from the Canadian Nutrient File 2026; [data/FOODS.md](data/FOODS.md)), so it needs no deployment step.
+- **Live site:** <https://elite-performance-ashy.vercel.app>, deployed on Vercel and connected to a hosted Supabase project (Free plan, ca-central-1, Postgres 17). `/login` shows the real Sign in / Create account form; demo mode at `/demo` still works without an account (data stays in the visitor's browser).
+- **Still to do:** run the browser checks in the checklist (d), confirm the Auth settings in (a)3, and optionally enable the AI coach (c). The food dataset is already built and ships with the app (252 foods from the Canadian Nutrient File 2026; [data/FOODS.md](data/FOODS.md)), so it needs no deployment step.
 
 This guide is for the repository owner. It uses **Supabase** (database, auth, photo storage) and **Vercel** (the Next.js app). Nothing here needs a paid plan.
 
@@ -26,7 +26,7 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
      supabase link --project-ref <your-project-ref>
      supabase db push        # applies supabase/migrations/* not yet applied
      ```
-   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. Spot-check that `profiles` has `priority_muscles` and `dashboard_order` and that `food_entries` has `source` (migrations 3 and 4). Migrations 1–4 were applied to the hosted demo project (Postgres 17, ca-central-1) on 2026-12-26 without errors. Migration 5 adds explicit table grants: projects created since mid-2026 no longer grant table privileges automatically, and without them every app query fails with "permission denied". If you apply the files in the SQL editor, the CLI's migration history won't know about them, so `supabase db push` would try to run them again (see `supabase/README.md`).
+   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. Spot-check that `profiles` has `priority_muscles` and `dashboard_order` and that `food_entries` has `source` (migrations 3 and 4). Migrations 1–5 were applied to the hosted project (Postgres 17, ca-central-1) on 2026-12-26 without errors. Migration 5 adds explicit table grants: projects created since mid-2026 no longer grant table privileges automatically, and without them every app query fails with "permission denied". If you apply the files in the SQL editor, the CLI's migration history won't know about them, so `supabase db push` would try to run them again (see `supabase/README.md`).
 3. **Auth settings** (*Authentication*):
    - Make sure the **Email** provider is enabled (the app uses email + password). Supabase's built-in email sender only delivers to members of the project's team, 2 emails an hour, so with it visitors can't receive confirmation emails or magic links. For a public demo, either turn off **Confirm email** (sign-up then signs the user in at once) or set up a custom SMTP sender. The magic-link button stays hidden unless `NEXT_PUBLIC_AUTH_MAGIC_LINK=on`.
    - *URL Configuration*: set **Site URL** to your production URL, e.g. `https://<your-app>.vercel.app`. Add **Redirect URLs** for `https://<your-app>.vercel.app/app` (sign-up confirmation and magic links redirect there) and `http://localhost:3000/app` for local development. If you want preview deployments to sign in, add a wildcard for your Vercel preview domain as well.
@@ -35,7 +35,7 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
    - publishable key (`sb_publishable_…`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the legacy `anon` key also works as `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
    - secret key (`sb_secret_…`) → `SUPABASE_SECRET_KEY`, or the legacy `service_role` key as `SUPABASE_SERVICE_ROLE_KEY` (**server only**; it bypasses RLS). Only the AI coach needs it, so it can wait until AI is turned on
 
-   The code was written for the `anon` and `service_role` keys (newer dashboards may list them as legacy API keys). The newer publishable/secret key format has not been tested with this app.
+   The code was first written for the `anon` and `service_role` keys (newer dashboards may list them as legacy API keys). Support for the newer publishable and secret keys was added in `def3906` and is covered by unit tests; a real sign-in from the browser with them has not been checked yet.
 
 ## (b) Vercel
 
@@ -53,7 +53,7 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
 3. **Redeploy.** Vercel rebuilds. The build output should list 23 route entries, with `/api/coach` and `/api/coach/status` as the only dynamic ones (as in the local build on 2026-12-26).
 4. Copy the production URL back into Supabase's Site URL and Redirect URLs if it differs from what you entered in (a)3.
 
-Without the Supabase variables, the deployed app works in demo mode only, which is the current state.
+Without the Supabase variables, the deployed app works in demo mode only. The production deployment now has them set (see [Production state](#production-state-2026-12-26)).
 
 ## (c) Optional: AI coach
 
@@ -94,6 +94,13 @@ The rule-based coach works without any of this. To enable AI answers:
 - [ ] **No secrets in the browser:** in dev tools, search loaded JS for `service_role` and your AI key; nothing should match.
 
 Record what you verified and when in [STATUS.md](STATUS.md) and the README's status note.
+
+### Production state (2026-12-26)
+
+- The hosted Supabase project is connected to the Vercel production deployment, and migrations 1–5 are applied.
+- A SQL check on the hosted database, run in transactions that were rolled back, confirmed: a profile row is created on sign-up; a second user can't see the first user's food entries or programs; a forged `user_id` is blocked; the `anon` role is blocked; `delete_my_account` works.
+- Supabase's security advisor flagged two intended items only: `ai_cache` has no policies (service role only), and `delete_my_account` can be called by signed-in users.
+- None of the browser items above has been ticked on the live site yet. The Auth redirect URLs and the **Confirm email** setting haven't been confirmed. The AI coach is off: no provider key and no Supabase secret key are set.
 
 ## (e) Keeping the free Supabase project from pausing
 

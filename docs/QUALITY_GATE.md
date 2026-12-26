@@ -1,6 +1,6 @@
 # Quality gate
 
-A strict, final check of ELITE PERFORMANCE against professional standards, as of 2026-12-26 (commit `abd1021`). Status values: **Met**, **Partly met**, **Not met**. Evidence names files and the commands that were run; numbers are the ones observed that day ([STATUS.md](STATUS.md#testing-status)). Reviews named below are expert reviews by the author, not user testing.
+A strict, final check of ELITE PERFORMANCE against professional standards, as of 2026-12-26 (commit `def3906`). Status values: **Met**, **Partly met**, **Not met**. Evidence names files and the commands that were run; numbers are the ones observed that day ([STATUS.md](STATUS.md#testing-status)). Reviews named below are expert reviews by the author, not user testing.
 
 ## Summary
 
@@ -19,7 +19,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 | Cost sustainability                   | Met        |
 | Documentation and portfolio readiness | Partly met |
 
-**Overall: not yet passed.** CI is green and the automated accessibility failure is fixed (`50b8f8a`), but accounts have not yet run on a real Supabase project, which the gate requires.
+**Overall: not yet passed.** CI is green and the automated accessibility failure is fixed (`50b8f8a`). The deployment is now connected to a hosted Supabase project and RLS was checked there with SQL, but real accounts have not yet been checked from the browser (sign-up, logging, photos, export, two-account isolation, deletion), which the gate requires.
 
 ## 1. Scientific credibility: Partly met
 
@@ -68,7 +68,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Remaining work**
 
-- Accounts, sync, progress photos and AI answers are not live (no Supabase project or provider connected).
+- Accounts, sync and progress photos are connected to a hosted Supabase project but not yet checked from the browser; AI answers are not live (no provider connected).
 - Individual vitamin and mineral supplement cards are not done (one combined card).
 - No offline page loads, notifications, wearable integrations or barcode scanning.
 
@@ -77,8 +77,8 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Evidence**
 
 - TypeScript `strict`; `npx tsc --noEmit` and `npx eslint .` clean.
-- `npx vitest run`: 59 files, 830 tests passed. `npm run test:db`: 141 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
-- CI: all three jobs passed on `abd1021`; the first job runs `npm audit --omit=dev --audit-level=high` on production dependencies (0 vulnerabilities found).
+- `npx vitest run`: 60 files, 833 tests passed. `npm run test:db`: 141 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
+- CI: all jobs passed on `def3906`; the first job runs `npm audit --omit=dev --audit-level=high` on production dependencies (0 vulnerabilities found).
 - Pure domain logic with tests beside it; dependency-injected coach handler; 12 ADRs in [decisions/](decisions/README.md).
 - `npx next build` succeeds.
 
@@ -123,7 +123,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Remaining work**
 
-- Not verified on a hosted Supabase project.
+- RLS checked on the hosted Supabase project with SQL; browser-level checks with real accounts pending.
 - No Content-Security-Policy, no automated secret scanning, non-atomic AI budget check.
 
 ## 9. Accessibility: Partly met
@@ -158,7 +158,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Evidence**
 
-- Demo mode needs no backend; hosting is planned on free tiers (Vercel Hobby, Supabase Free).
+- Demo mode needs no backend; hosting runs on free tiers (Vercel Hobby, Supabase Free).
 - AI is off by default and bounded by per-user caps, a global monthly estimate (default 5 USD), a worst-case pre-flight check, caching and fail-closed accounting ([ADR 0005](decisions/0005-ai-provider-budget-cache.md)); the deployment guide requires a provider-side spending limit.
 
 **Remaining work**

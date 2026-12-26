@@ -1,6 +1,6 @@
 # Security and privacy
 
-This document describes what ELITE PERFORMANCE stores, where it goes, and how it is protected, based on the code in this repository on 2026-12-26. The app is deployed on Vercel in **demo mode only**: no Supabase project or AI provider is connected yet, so the account and AI sections describe implemented code that is not live. See [DEPLOYMENT.md](DEPLOYMENT.md) and [STATUS.md](STATUS.md).
+This document describes what ELITE PERFORMANCE stores, where it goes, and how it is protected, based on the code in this repository on 2026-12-26. The app is deployed on Vercel and connected to a hosted Supabase project, with demo mode still available; no AI provider is connected, so the AI sections describe implemented code that is not live. Account features are live but haven't been checked from the browser yet. See [DEPLOYMENT.md](DEPLOYMENT.md) and [STATUS.md](STATUS.md).
 
 ## Data inventory
 
@@ -39,7 +39,7 @@ Demo mode never sends data to a server: `LocalDataStore` has no network code, an
 | Service | Receives | When |
 | --- | --- | --- |
 | **Supabase** (Auth, PostgREST, Storage) | Everything in the account inventory above: sign-in credentials, all user data, photos, AI usage rows and cached replies | Whenever a signed-in user uses the app |
-| **Vercel** (hosting; live in demo mode) | All HTTP requests to the app. In demo mode that is page and asset requests only, because demo data never leaves the browser. For the coach route, that includes the request body (question, recent coach exchanges, summary) and the access token. The handler logs only event names and coarse codes (`console.warn("[coach] …")`), never keys, tokens, questions or replies | Every page load and coach request |
+| **Vercel** (hosting; live) | All HTTP requests to the app. In demo mode that is page and asset requests only, because demo data never leaves the browser. For the coach route, that includes the request body (question, recent coach exchanges, summary) and the access token. The handler logs only event names and coarse codes (`console.warn("[coach] …")`), never keys, tokens, questions or replies | Every page load and coach request |
 | **AI provider** (Anthropic, or the configured OpenAI-compatible endpoint; not configured on the live demo) | The system prompt; up to 3 earlier question/AI-answer pairs from the current tab's chat (each ≤ 2000 chars); the question (≤ 1000 chars); the summary, wrapped in `<app_data>` tags; and an evidence block of up to 5 notes from the research registry (≤ 4500 chars, built on the server, no user data). The API key is sent as a header | Only if the server has a provider configured, **and** the user is signed in, **and** `profiles.ai_consent` is true (checked on the server), **and** no cap or safety screen stopped the request first |
 
 **What the summary contains** (`src/lib/coach/summarize.ts`, capped at 6000 characters): age, sex (if specified), height, profile weight, self-reported body fat, experience, goal, training days and session length, activity level, equipment, flagged movement limitations (as tags), diet preferences and allergies, typical sleep, nutrition on/off and units; the active plan's days and exercises; plateau and progress flags; personal bests from the last 4 weeks; planned vs. done weekly volume per muscle; readiness scores and 7-day averages of sleep, soreness, stress and energy; dates on which pain was flagged (last 5); nutrition targets and 14-day averages of calories and protein; bodyweight and waist trend; up to 10 recent sessions with session title and best set per exercise.
@@ -121,7 +121,7 @@ The coach must not show references or links that weren't checked by hand ([ADR 0
 
 ## Known gaps
 
-- **Not verified on hosted Supabase.** RLS has been tested on vanilla PostgreSQL with a stub, not on a real project, and no Supabase project is connected to the deployment yet.
+- **Browser-level checks pending on hosted Supabase.** RLS was checked on the hosted project with SQL on 2026-12-26 (in rolled-back transactions: profile row on sign-up, a second user can't see the first user's food entries or programs, a forged `user_id` is blocked, `anon` is blocked, `delete_my_account` works). Supabase's security advisor flagged two intended items only: `ai_cache` has no policies (service role only) and `delete_my_account` can be called by signed-in users. Checks from a real browser session, such as two-account isolation, photo access and account deletion, are still to do.
 - **Concurrency:** the budget check and the usage insert are not atomic, so simultaneous requests can overshoot a cap slightly.
 - **Burst limiter is per instance** and resets when a serverless instance is recycled.
 - **Security headers:** `next.config.ts` sets `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and HSTS on every route. There is no Content-Security-Policy yet (it needs nonces for Next.js inline scripts).

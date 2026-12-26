@@ -69,13 +69,13 @@ Demo data comes from `demo-seed.ts`: a fictional profile, a plan from the real g
 
 ## Backend
 
-- **Supabase Postgres:** 13 tables, all with RLS, defined in four migrations ([DATABASE.md](DATABASE.md)).
-- **Supabase Auth:** email + password and email magic link, PKCE flow, persisted and auto-refreshing session (`src/lib/supabase/client.ts`). A trigger (`handle_new_user`) creates the `profiles` row.
+- **Supabase Postgres:** 13 tables, all with RLS, defined in five migrations ([DATABASE.md](DATABASE.md)).
+- **Supabase Auth:** email + password, and an email magic link that stays hidden unless `NEXT_PUBLIC_AUTH_MAGIC_LINK=on`; PKCE flow, persisted and auto-refreshing session (`src/lib/supabase/client.ts`). A trigger (`handle_new_user`) creates the `profiles` row.
 - **Supabase Storage:** private bucket `progress-photos`, objects at `{uid}/{uuid}.{ext}`, read through 600-second signed URLs.
 - **Row-level security is the authorization boundary** ([ADR 0002](decisions/0002-rls-authorization-boundary.md)). The browser talks to PostgREST with the user's JWT; there is no custom API for user data.
 - **Next.js route handlers exist only for the AI coach.** They use the service-role client (`src/lib/supabase/admin.ts`, `import "server-only"`) to validate the caller's token, read `profiles.ai_consent`, and read and write `ai_usage` and `ai_cache`.
 
-None of the Supabase parts are connected to the live deployment yet; it runs in demo mode.
+The live deployment is connected to a hosted Supabase project (migrations 1–5 applied); demo mode still runs without it. The AI coach routes are not configured.
 
 ## Main data flows
 
@@ -221,14 +221,14 @@ If the ledger can't be read or written before the provider call, the handler ret
 
 ## Testing strategy
 
-- **Unit (Vitest, 830 tests in 59 files on 2026-12-26):** pure domain modules, plan and history edit operations, muscle activity, both storage adapters, the pending queue, the coach handler with injected dependencies, providers with mocked `fetch`, evidence retrieval and citation validation, the research registry, food search and the food build script.
+- **Unit (Vitest, 833 tests in 60 files on 2026-12-26):** pure domain modules, plan and history edit operations, muscle activity, both storage adapters, the pending queue, the coach handler with injected dependencies, providers with mocked `fetch`, evidence retrieval and citation validation, the research registry, food search and the food build script.
 - **Database (Vitest + pg, 141 tests):** the real migrations on PostgreSQL 16 with a minimal Supabase stub ([ADR 0004](decisions/0004-rls-tests-on-vanilla-postgres.md), [DATABASE.md](DATABASE.md#how-the-rls-tests-work)).
 - **End-to-end (Playwright, CI):** demo-mode journeys on desktop Chromium and a Pixel 7 profile against a production build, plus axe-core accessibility checks on 10 pages ([ACCESSIBILITY.md](ACCESSIBILITY.md)). `key-journey.spec.ts` (desktop) goes through setup again skipping optional steps, generates a new plan, logs a set and finishes, checks that the muscle map's total sets and the progress session count go up, quick-adds food and checks the dashboard calories ring. The latest run (`abd1021`) had 22 passed, 0 failed, 4 skipped ([STATUS.md](STATUS.md#testing-status)).
 - **CI dependency check:** the first CI job runs `npm audit --omit=dev --audit-level=high` before typecheck, lint, unit tests and build.
 
 ## Deployment architecture
 
-Deployed on Vercel in demo mode at <https://elite-performance-ashy.vercel.app>: static assets and prerendered shells on its CDN, and the two coach route handlers as Node.js functions. The planned next step is one Supabase project for Postgres, Auth and Storage, with environment variables set in Vercel (`NEXT_PUBLIC_*` values are inlined at build time). See [DEPLOYMENT.md](DEPLOYMENT.md).
+Deployed on Vercel at <https://elite-performance-ashy.vercel.app>: static assets and prerendered shells on its CDN, and the two coach route handlers as Node.js functions. One hosted Supabase project provides Postgres, Auth and Storage, with environment variables set in Vercel (`NEXT_PUBLIC_*` values are inlined at build time). See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Module map (`src/`)
 

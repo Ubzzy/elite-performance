@@ -9,8 +9,22 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 - Architecture decision records 0001–0012, project status, design system (with measured contrast), accessibility review, UX review and quality gate; README, architecture, database, security, deployment, features and case study updated to match the code.
 - Status, features, accessibility, UX review, quality gate and portfolio docs updated for `50b8f8a`, `d173144` and `b4b4b55`.
 - README, status, features, architecture, security, deployment, quality gate, UX review, accessibility, ADR 0010 and case study updated for `d59d10d` and `abd1021`.
+- README, status, features, architecture, database, security, deployment, quality gate and case study updated for `def3906` and the hosted Supabase connection.
 
 ## 0.1.0 (in progress, 2026-12-26)
+
+### Hosted Supabase connection (2026-12-26)
+
+- The Vercel deployment is connected to a hosted Supabase project (Free plan, ca-central-1, Postgres 17) with migrations 1–5 applied. `/login` shows the real Sign in / Create account form; `/demo` still works without an account.
+- A SQL check on the hosted database, run in rolled-back transactions, confirmed: a profile row is created on sign-up, a second user can't see the first user's food entries or programs, a forged `user_id` is blocked, `anon` is blocked, and `delete_my_account` works. Supabase's security advisor flagged two intended items only (`ai_cache` has no policies; `delete_my_account` is callable by signed-in users).
+- Not yet checked from the browser: sign-up, logging a workout, photo upload, export, two-account isolation and account deletion. The AI coach is still off.
+
+### Supabase publishable and secret keys, explicit grants (`def3906`)
+
+- Accepts `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; the legacy anon and service_role variable names still work. A secret or service-role key in the public variable is refused, as is a publishable or anon key where the server needs elevated access (tested).
+- Migration 5 (`20261226000005_explicit_grants.sql`, with a rollback script) grants table privileges explicitly, because Supabase projects created since mid-2026 no longer grant them automatically. The database test stub now matches that default, and the tests fail without the migration.
+- Magic-link sign-in is hidden unless `NEXT_PUBLIC_AUTH_MAGIC_LINK=on`, since Supabase's built-in email sender only reaches the project's own team.
+- CI and Screenshots workflows passed. Unit tests: 60 files, 833 tests; database tests: 141 plus the rollback round trip.
 
 ### Volume ranges, equipment swaps, session length, setup notes and dashboard defaults (`abd1021`)
 

@@ -1,6 +1,6 @@
 # Features and known limitations
 
-Status as of 2026-12-26 (commit `abd1021`). "Demo" means demo mode (data in the browser); "Account" means a Supabase account. The live deployment runs in demo mode only: accounts are implemented but not connected to a Supabase project yet ([STATUS.md](STATUS.md)).
+Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the browser); "Account" means a Supabase account. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account; real accounts are still being verified from the browser ([STATUS.md](STATUS.md)).
 
 ## Completed features
 
@@ -60,13 +60,13 @@ Status as of 2026-12-26 (commit `abd1021`). "Demo" means demo mode (data in the 
 ### Engineering
 
 - RLS on every table; storage policies; server-only secrets; baseline security headers.
-- 830 unit tests, 141 database tests plus a migration rollback round trip, a Playwright suite with axe checks and a key journey from setup to dashboard in CI, and a production dependency vulnerability check in CI (all passing; see [STATUS.md](STATUS.md)).
+- 833 unit tests, 141 database tests plus a migration rollback round trip, a Playwright suite with axe checks and a key journey from setup to dashboard in CI, and a production dependency vulnerability check in CI (all passing; see [STATUS.md](STATUS.md)).
 - A rollback script for every migration (`supabase/rollbacks/`).
 - Web app manifest.
 
 ## Known limitations
 
-- **Deployment:** demo mode only; Supabase and AI are not connected, and the migrations have not been applied to a hosted project.
+- **Deployment:** connected to a hosted Supabase project with migrations 1–5 applied and RLS checked there with SQL; sign-up, logging, photos, export, two-account isolation and deletion haven't been checked from the browser yet. AI is not connected.
 - **Food database:** 252 generic foods only; some popular items (for example Greek yogurt) aren't in CNF 2026 under a plain name and need Quick add or From a label; no barcode scanning or micronutrients.
 - **Plan editor session length:** the plan doesn't store its own session length, so after saving, the editor's over-time warnings use the profile's session length.
 - **Plan generator volume:** with too little weekly time (for example intermediate or advanced on 2 days) or with only dumbbells and a bench at home (up to 2.5 sets short), some groups stay below the minimum; the rationale says which. Maximums always hold.

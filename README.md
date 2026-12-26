@@ -2,11 +2,11 @@
 
 ELITE PERFORMANCE is a web app for strength training, nutrition and recovery. It builds a weekly training plan from a short onboarding questionnaire and lets the user edit it, logs workouts set by set with suggestions for the next load or rep target, shows which muscles the week's training reached on an interactive body map, estimates calorie and macro targets, turns a quick recovery check-in into a readiness estimate, and includes a coach that answers from the user's own data with deterministic rules, cites a hand-checked research list, and can optionally call an AI model. It is built with Next.js 16, TypeScript and Supabase (PostgreSQL, Auth, Storage), and has a demo mode that runs entirely in the browser with no account and no backend.
 
-> **Status (2026-12-26):** live as a **demo-mode** deployment on Vercel. No Supabase project is connected yet, so accounts, sync, progress photos and AI answers are not live. Food search uses 252 common foods built from Health Canada's Canadian Nutrient File 2026. All CI jobs, including the end-to-end and axe checks, passed on `abd1021`. Details: [docs/STATUS.md](docs/STATUS.md).
+> **Status (2026-12-26):** live on Vercel and connected to a hosted Supabase project, so `/login` offers real sign-in and account creation; demo mode still works without an account. Real accounts (sign-up, sync, progress photos, export, deletion) are still being verified from the browser, and AI answers are off. Food search uses 252 common foods built from Health Canada's Canadian Nutrient File 2026. All CI jobs passed on `def3906`. Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Try it
 
-- **Live demo:** <https://elite-performance-ashy.vercel.app> (demo mode only). Open it and choose "Explore the demo", or go straight to `/demo`. It seeds a fictional "Demo Athlete" with six weeks of synthetic history in your browser's `localStorage`. Nothing is sent to a server. "Reset demo" in Settings restores the sample data.
+- **Live demo:** <https://elite-performance-ashy.vercel.app>. Open it and choose "Explore the demo", or go straight to `/demo`; no account is needed. It seeds a fictional "Demo Athlete" with six weeks of synthetic history in your browser's `localStorage`. Nothing is sent to a server. "Reset demo" in Settings restores the sample data.
 - **Locally:** see [Local setup](#local-setup) and open <http://localhost:3000/demo>.
 
 ## Problem
@@ -185,7 +185,7 @@ Observed on 2026-12-26:
 
 | Check                | Command                    | Result                                                                                                                                                                                                                                                                                      |
 | -------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit tests           | `npx vitest run`           | 59 files, 830 tests passed                                                                                                                                                                                                                                                                  |
+| Unit tests           | `npx vitest run`           | 60 files, 833 tests passed                                                                                                                                                                                                                                                                  |
 | Database / RLS tests | `npm run test:db`          | 1 file, 141 tests passed, plus the rollback round trip (PostgreSQL 16, throwaway local cluster)                                                                                                                                                                                             |
 | Typecheck            | `npx tsc --noEmit`         | No errors                                                                                                                                                                                                                                                                                   |
 | Lint                 | `npx eslint .`             | No problems reported                                                                                                                                                                                                                                                                        |
@@ -240,7 +240,7 @@ Details and known gaps: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Known limitations
 
-- Supabase and AI are not connected on the deployment; the migrations have only run on vanilla PostgreSQL with a stub.
+- The deployment is connected to a hosted Supabase project and RLS was checked there with SQL, but real accounts haven't been checked from the browser yet (sign-up, logging, photos, export, two-account isolation, deletion). The AI coach is not connected.
 - The food dataset covers 252 generic foods; branded items and some popular foods (for example Greek yogurt) need Quick add or From a label. Vitamins and minerals are not tracked per food.
 - No service worker, notifications, barcode scanning or wearable integrations.
 - AI budget checks are not atomic, the burst limiter is per server instance, and expired cache rows are not purged.

@@ -13,7 +13,7 @@ Migrations 3 and 4 only add columns with defaults (or nullable columns) and repl
 
 Each migration has a rollback script in `supabase/rollbacks/` (`<migration>.down.sql`), kept out of `migrations/` so `supabase db push` never runs it; [supabase/README.md](../supabase/README.md) lists what each one removes.
 
-None of the migrations has been applied to a hosted Supabase project yet; they are tested on PostgreSQL 16 with a stub (below).
+Migrations 1–5 were applied to the hosted Supabase project (Postgres 17) on 2026-12-26, and a SQL check there, in rolled-back transactions, confirmed sign-up profile creation, cross-user isolation, the forged `user_id` and `anon` blocks, and `delete_my_account`. In CI they are tested on PostgreSQL 16 with a stub (below).
 
 Conventions: snake_case columns that map 1:1 to the camelCase types in `src/lib/types.ts` (mapping code in `src/lib/data/mappers.ts`); metric units only (kg, cm, ml); UUID primary keys that the client generates (with database defaults for server inserts), so every write can be an idempotent upsert.
 
@@ -283,6 +283,6 @@ The suites cover schema bootstrap, cross-user isolation for every table, `anon` 
 **Limits.**
 
 - No PostgREST, GoTrue or Storage API: the tests check SQL-level authorization only, not HTTP behaviour, JWT signature checks, token expiry, or the Storage server's size and MIME enforcement.
-- The real `auth.users` and `storage.objects` have more columns, triggers and internal functions; a migration that depends on them could pass here and fail on Supabase. The migrations have not yet been applied to a hosted Supabase project.
+- The real `auth.users` and `storage.objects` have more columns, triggers and internal functions; a migration that depends on them could pass here and fail on Supabase. The SQL check on the hosted project (above) covers part of this gap.
 - Supabase blocks direct SQL deletes on `storage.objects`; the stub doesn't, so object deletes in these tests only check the policy.
 - `SupabaseDataStore` (the supabase-js query code) is covered by unit tests with a fake client, not end to end against Supabase.
