@@ -43,7 +43,7 @@ test.describe("critical journeys (demo mode)", () => {
     await dialog.getByLabel(/^Calories/i).fill("450");
     await dialog.getByLabel(/^Protein/i).fill("35");
     await dialog.getByRole("button", { name: /Add entry/i }).click();
-    await expect(page.getByText("E2E test wrap")).toBeVisible();
+    await expect(page.getByText("E2E test wrap").first()).toBeVisible();
   });
 
   test("recovery check-in gives a readiness estimate", async ({ page }) => {
