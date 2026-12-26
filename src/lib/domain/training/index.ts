@@ -44,3 +44,4 @@ export {
   PLATEAU_RULES,
   DELOAD_RULES,
 } from "./progression";
+export * from "./schedule";
