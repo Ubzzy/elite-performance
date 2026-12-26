@@ -131,7 +131,7 @@ export function NutritionTab({ profile, range, today }: NutritionTabProps) {
           />
         </StatCard>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Calories per day (kcal)" description="Logged days only. Today is still in progress.">
           <ComparisonBarChart
             data={rows}

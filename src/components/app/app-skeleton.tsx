@@ -22,7 +22,7 @@ export function AppSkeleton() {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-9 w-64" />
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Skeleton className="h-40 md:col-span-2" />
             <Skeleton className="h-40" />
           </div>

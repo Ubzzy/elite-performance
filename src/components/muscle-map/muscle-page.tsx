@@ -219,7 +219,7 @@ export function MusclePage() {
             />
           ) : null}
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:items-start">
             <Card className="flex flex-col items-center gap-5 px-3 py-5 sm:px-6 sm:py-7">
               <MuscleMap
                 size="lg"
@@ -283,7 +283,7 @@ export function MusclePageSkeleton({ bare = false }: { bare?: boolean }) {
           <Skeleton className="h-4 w-full max-w-lg" />
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
         <Skeleton className="h-[540px] w-full rounded-xl sm:h-[600px]" />
         <Skeleton className="h-80 w-full rounded-xl" />
       </div>

@@ -132,7 +132,7 @@ function PhotoLibrary({ today }: { today: string }) {
   return (
     <div className="flex flex-col gap-4">
       <PrivacyNote />
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Panel
           className="lg:col-span-2"
           title="Add a photo"

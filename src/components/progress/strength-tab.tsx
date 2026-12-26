@@ -164,7 +164,7 @@ export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
         </StatCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Panel
           className="lg:col-span-3"
           title={byReps ? "Best reps per session" : `Estimated 1RM per session (${wl})`}

@@ -213,7 +213,7 @@ export function BodyTab({ profile, range, today, bodyMetrics, onChanged }: BodyT
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Panel
           className="lg:col-span-2"
           title={existingForDate ? "Edit measurements" : "Log measurements"}

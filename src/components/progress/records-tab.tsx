@@ -154,7 +154,7 @@ export function RecordsTab({ profile, range, today, sessions }: RecordsTabProps)
         </StatCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Panel
           className="lg:col-span-3"
           title="Records timeline"

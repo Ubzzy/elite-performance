@@ -229,7 +229,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
         />
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <Panel
               className="lg:col-span-3"
               title={`Weekly volume (${wl})`}

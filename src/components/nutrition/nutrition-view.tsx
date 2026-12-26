@@ -408,7 +408,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
     return (
       <>
         {header}
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
             <Card className="border-accent/30">
               <CardHeader>
@@ -461,7 +461,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
         <DateSwitcher date={date} today={today} onDateChange={setDate} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <TargetsSummary
             targets={targets}
@@ -533,7 +533,6 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                           onClick={() => void addSaved(m)}
                           loading={busy === m.id}
                           disabled={busy != null}
-                          aria-label={`Add ${m.name} to ${MEAL_SLOT_LABEL[slot].toLowerCase()}, ${kcal(m.calories)} kcal, ${grams(m.proteinG)} grams protein`}
                           className="h-14 max-w-[16rem] flex-col items-start gap-0 rounded-full px-5 text-left hover:border-accent/50"
                         >
                           <span className="flex max-w-full items-center gap-1.5">
@@ -546,6 +545,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                               {grams(m.proteinG)} g protein
                             </span>
                           </span>
+                          <span className="sr-only">, add to {MEAL_SLOT_LABEL[slot].toLowerCase()}</span>
                         </Button>
                       </li>
                     ))}

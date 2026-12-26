@@ -152,7 +152,7 @@ export function SupplementsView() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="flex flex-col gap-6 lg:col-span-3">
           <Card>
             <CardHeader className="flex-row items-start justify-between gap-3">
