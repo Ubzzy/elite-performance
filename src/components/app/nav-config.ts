@@ -4,6 +4,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   LineChart,
+  Pill,
   Settings,
   UtensilsCrossed,
   type LucideIcon,
@@ -25,6 +26,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const SECONDARY_NAV: NavItem[] = [
   { href: "/app/recovery", label: "Recovery", icon: HeartPulse },
+  { href: "/app/supplements", label: "Supplements", icon: Pill },
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
 

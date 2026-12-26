@@ -1,21 +1,16 @@
-import { LineChart } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageHeader } from "@/components/app/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+import { ProgressView } from "@/components/progress/progress-view";
+import { TabSkeleton } from "@/components/progress/shared";
 
 export const metadata: Metadata = { title: "Progress" };
 
-// Placeholder: replaced by the feature implementation.
+/** Tabs and the date range live in the query string (?tab=body&range=12w), so the route stays static. */
 export default function Page() {
   return (
-    <>
-      <PageHeader title="Progress" description="Strength, body measurements and consistency over time." />
-      <EmptyState
-        icon={LineChart}
-        title="Progress is being built"
-        description="Strength trends, personal records, body measurements and muscle-group coverage will appear here."
-      />
-    </>
+    <Suspense fallback={<TabSkeleton />}>
+      <ProgressView />
+    </Suspense>
   );
 }

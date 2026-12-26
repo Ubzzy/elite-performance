@@ -1,0 +1,598 @@
+"use client";
+
+import { CloudOff, Flag, Loader2, MoreHorizontal, Timer, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/components/ui/toast";
+import { useDataStore, useStore } from "@/lib/data/provider";
+import { newId, nowIso } from "@/lib/data/store";
+import { getExercise, suggestNext } from "@/lib/domain/training";
+import { useAsync } from "@/lib/hooks/use-async";
+import { dropSession, mergePending, pendingFor } from "@/lib/training/pending-queue";
+import { clearPrimedSession, takePrimedSession } from "@/lib/training/session-cache";
+import { useNow } from "@/lib/training/use-now";
+import { useRestTimer } from "@/lib/training/use-rest-timer";
+import { browserStorage, useWorkoutSync } from "@/lib/training/use-workout-sync";
+import {
+  appendSet,
+  carryForward,
+  formatClock,
+  historyExcluding,
+  newPersonalRecords,
+  prefillValues,
+  previousSets,
+  renumber,
+  summarizeSession,
+  tracksEffort,
+} from "@/lib/training/workout";
+import type {
+  PersonalRecord,
+  PlannedExercise,
+  Program,
+  SessionWithSets,
+  WorkoutSession,
+  WorkoutSet,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+import { ExerciseCard } from "./exercise-card";
+import { ErrorBlock, LoadingBlock, PainNote } from "./page-state";
+import { RestTimerBar } from "./rest-timer-bar";
+import { SwapDialog, type SwapTarget } from "./swap-dialog";
+import { WorkoutSummary } from "./workout-summary";
+
+interface Loaded {
+  session: WorkoutSession;
+  sets: WorkoutSet[];
+  program: Program | null;
+  histories: Record<string, SessionWithSets[]>;
+}
+
+/** Loads a session (server copy + unsynced local edits) and renders the logger. */
+export function WorkoutLogger({ sessionId }: { sessionId: string }) {
+  const store = useStore();
+  const data = useAsync(async (): Promise<Loaded | null> => {
+    const primed = takePrimedSession(sessionId);
+    let server: SessionWithSets | null = primed;
+    let serverError: unknown = null;
+    if (!primed) {
+      try {
+        server = await store.getSession(sessionId);
+      } catch (err) {
+        serverError = err;
+      }
+    }
+    const merged = mergePending(server, pendingFor(browserStorage(), store.userId, sessionId));
+    if (!merged) {
+      if (serverError) throw serverError;
+      return null;
+    }
+    const program = await store.getActiveProgram().catch(() => null);
+    return { ...merged, program, histories: primed?.histories ?? {} };
+  }, [store, sessionId]);
+
+  if (data.loading && !data.data) return <LoadingBlock label="Opening your workout" rows={4} />;
+  if (data.error)
+    return <ErrorBlock title="Couldn't open this workout" error={data.error} onRetry={data.reload} />;
+  if (!data.data)
+    return (
+      <EmptyState
+        icon={Flag}
+        title="Workout not found"
+        description="It may have been deleted, or it belongs to another account."
+        action={
+          <Link href="/app/training" className={buttonVariants()}>
+            Back to plan
+          </Link>
+        }
+      />
+    );
+  return <LoggerInner key={sessionId} initial={data.data} />;
+}
+
+function plannedFor(program: Program | null, session: WorkoutSession): PlannedExercise[] | null {
+  if (!program || !session.dayKey || program.id !== session.programId) return null;
+  return program.plan.days.find((d) => d.key === session.dayKey)?.exercises ?? null;
+}
+
+/** Stand-in target when the plan that created a session is no longer active. */
+function fallbackPlanned(exerciseId: string, sets: WorkoutSet[]): PlannedExercise {
+  const reps = sets.filter((s) => !s.isWarmup && s.reps !== null).map((s) => s.reps as number);
+  return {
+    exerciseId,
+    sets: Math.max(1, sets.filter((s) => !s.isWarmup).length),
+    repMin: reps.length ? Math.min(...reps) : 8,
+    repMax: reps.length ? Math.max(...reps) : 12,
+    targetRir: 2,
+    restSeconds: 90,
+  };
+}
+
+interface Slot {
+  order: number;
+  exerciseId: string;
+  originalId: string;
+  substitutedFrom: string | null;
+  planned: PlannedExercise | null;
+  effective: PlannedExercise;
+  sets: WorkoutSet[];
+}
+
+function LoggerInner({ initial }: { initial: Loaded }) {
+  const store = useStore();
+  const { profile } = useDataStore();
+  const units = profile?.units ?? "metric";
+  const toast = useToast();
+  const router = useRouter();
+  const sync = useWorkoutSync(store);
+  const timer = useRestTimer();
+  const now = useNow(1000);
+
+  const [session, setSession] = React.useState(initial.session);
+  const [sets, setSets] = React.useState(initial.sets);
+  const setsRef = React.useRef(initial.sets);
+  const touched = React.useRef(new Set<string>());
+  const [histories, setHistories] = React.useState<Record<string, SessionWithSets[]>>(() => {
+    const out: Record<string, SessionWithSets[]> = {};
+    for (const [id, h] of Object.entries(initial.histories))
+      out[id] = historyExcluding(h, initial.session.id, initial.session.startedAt);
+    return out;
+  });
+  const requested = React.useRef(new Set(Object.keys(initial.histories)));
+  const [swapTarget, setSwapTarget] = React.useState<SwapTarget | null>(null);
+  const [finishOpen, setFinishOpen] = React.useState(false);
+  const [discardOpen, setDiscardOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState<"finish" | "discard" | null>(null);
+  const [justFinished, setJustFinished] = React.useState(false);
+  const [prs, setPrs] = React.useState<PersonalRecord[] | undefined>(undefined);
+  const prRequested = React.useRef(false);
+
+  const planned = React.useMemo(() => plannedFor(initial.program, initial.session), [initial]);
+
+  // ---- derived -------------------------------------------------------------
+  const slots: Slot[] = React.useMemo(() => {
+    const orders = new Set<number>(sets.map((s) => s.exerciseOrder));
+    planned?.forEach((_, i) => orders.add(i));
+    return [...orders]
+      .sort((a, b) => a - b)
+      .map((order) => {
+        const own = sets.filter((s) => s.exerciseOrder === order).sort((a, b) => a.setNumber - b.setNumber);
+        const pe = planned?.[order] ?? null;
+        const exerciseId = own[0]?.exerciseId ?? pe?.exerciseId ?? "";
+        const substitutedFrom = own.find((s) => s.substitutedFrom)?.substitutedFrom ?? null;
+        const originalId = substitutedFrom ?? pe?.exerciseId ?? exerciseId;
+        const effective = pe ? { ...pe, exerciseId } : fallbackPlanned(exerciseId, own);
+        return { order, exerciseId, originalId, substitutedFrom, planned: pe, effective, sets: own };
+      })
+      .filter((s) => s.exerciseId !== "");
+  }, [sets, planned]);
+
+  const exerciseIds = React.useMemo(
+    () => [...new Set(slots.map((s) => s.exerciseId))].sort().join("|"),
+    [slots],
+  );
+
+  React.useEffect(() => {
+    for (const id of exerciseIds.split("|").filter(Boolean)) {
+      if (requested.current.has(id)) continue;
+      requested.current.add(id);
+      store
+        .listExerciseHistory(id, 100)
+        .then((h) => historyExcluding(h, session.id, session.startedAt))
+        .catch(() => [] as SessionWithSets[])
+        .then((h) => setHistories((prev) => ({ ...prev, [id]: h })));
+    }
+  }, [exerciseIds, store, session.id, session.startedAt]);
+
+  const suggestions = React.useMemo(() => {
+    const out = new Map<number, ReturnType<typeof suggestNext> | null>();
+    for (const slot of slots) {
+      const ex = getExercise(slot.exerciseId);
+      const h = histories[slot.exerciseId];
+      out.set(slot.order, ex && h && tracksEffort(ex) ? suggestNext(slot.effective, h, ex) : null);
+    }
+    return out;
+  }, [slots, histories]);
+
+  const totalSets = sets.length;
+  const doneSets = sets.filter((s) => s.completed).length;
+  const elapsed = now > 0 ? (now - Date.parse(session.startedAt)) / 1000 : 0;
+  const finished = session.completedAt !== null;
+
+  // ---- writes ----------------------------------------------------------------
+  const commit = React.useCallback(
+    (next: WorkoutSet[], changed: WorkoutSet[], immediate: boolean) => {
+      setsRef.current = next;
+      setSets(next);
+      sync.saveSets(changed, { immediate });
+    },
+    [sync],
+  );
+
+  const replaceSets = (changed: WorkoutSet[]): WorkoutSet[] => {
+    const byId = new Map(changed.map((s) => [s.id, s]));
+    return setsRef.current.map((s) => byId.get(s.id) ?? s);
+  };
+
+  const onChangeSet = (set: WorkoutSet, patch: Partial<WorkoutSet>) => {
+    const current = setsRef.current.find((s) => s.id === set.id);
+    if (!current) return;
+    if ("weightKg" in patch || "reps" in patch) touched.current.add(set.id);
+    const updated = { ...current, ...patch, updatedAt: nowIso() };
+    commit(replaceSets([updated]), [updated], false);
+  };
+
+  const nextUpLabel = (after: WorkoutSet[]): string | undefined => {
+    const nextSet = [...after]
+      .sort((a, b) => a.exerciseOrder - b.exerciseOrder || a.setNumber - b.setNumber)
+      .find((s) => !s.completed);
+    if (!nextSet) return undefined;
+    const name = getExercise(nextSet.exerciseId)?.name ?? "next exercise";
+    return `${name}, set ${nextSet.setNumber}`;
+  };
+
+  const onToggleComplete = (set: WorkoutSet) => {
+    const current = setsRef.current.find((s) => s.id === set.id);
+    if (!current) return;
+    const updated = { ...current, completed: !current.completed, updatedAt: nowIso() };
+    if (!updated.completed) {
+      commit(replaceSets([updated]), [updated], true);
+      return;
+    }
+    const afterComplete = replaceSets([updated]);
+    const carried = carryForward(afterComplete, updated, touched.current).map((s) => ({
+      ...s,
+      updatedAt: updated.updatedAt,
+    }));
+    const next = carried.length
+      ? afterComplete.map((s) => carried.find((c) => c.id === s.id) ?? s)
+      : afterComplete;
+    commit(next, [updated, ...carried], true);
+    const slot = slots.find((s) => s.order === updated.exerciseOrder);
+    const rest = slot?.effective.restSeconds ?? 90;
+    const label = nextUpLabel(next);
+    if (label && rest > 0 && !updated.isWarmup) timer.start(rest, label);
+    else if (!label) timer.skip();
+  };
+
+  const onRemoveSet = (set: WorkoutSet) => {
+    const removed = setsRef.current.find((s) => s.id === set.id);
+    if (!removed) return;
+    const others = setsRef.current.filter((s) => s.id !== set.id);
+    const renumbered = renumber(others.filter((s) => s.exerciseOrder === removed.exerciseOrder));
+    const changed = renumbered
+      .filter((s) => s.setNumber !== others.find((o) => o.id === s.id)?.setNumber)
+      .map((s) => ({ ...s, updatedAt: nowIso() }));
+    const next = others.map((s) => changed.find((c) => c.id === s.id) ?? s);
+    setsRef.current = next;
+    setSets(next);
+    sync.deleteSet(removed);
+    if (changed.length) sync.saveSets(changed, { immediate: true });
+    toast.toast({
+      title: "Set removed",
+      tone: "info",
+      duration: 6000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          if (setsRef.current.some((s) => s.id === removed.id)) return;
+          const group = setsRef.current.filter((s) => s.exerciseOrder === removed.exerciseOrder);
+          const restored = renumber([...group, { ...removed, setNumber: removed.setNumber - 0.5 }]).map(
+            (s) => ({ ...s, updatedAt: nowIso() }),
+          );
+          const rest = setsRef.current.filter((s) => s.exerciseOrder !== removed.exerciseOrder);
+          commit([...rest, ...restored], restored, true);
+        },
+      },
+    });
+  };
+
+  const onAddSet = (order: number) => {
+    const slot = slots.find((s) => s.order === order);
+    if (!slot) return;
+    const ex = getExercise(slot.exerciseId);
+    const values = prefillValues(slot.effective, ex, suggestions.get(order) ?? null);
+    const template: Omit<WorkoutSet, "id" | "setNumber" | "updatedAt"> = {
+      sessionId: session.id,
+      userId: store.userId,
+      exerciseId: slot.exerciseId,
+      exerciseOrder: order,
+      weightKg: values.weightKg,
+      reps: values.reps,
+      rir: null,
+      completed: false,
+      isWarmup: false,
+      substitutedFrom: slot.substitutedFrom,
+    };
+    const added = appendSet(slot.sets, template, {
+      sessionId: session.id,
+      userId: store.userId,
+      nowIso: nowIso(),
+      newId,
+    });
+    commit([...setsRef.current, added], [added], true);
+  };
+
+  const onSwap = async (target: SwapTarget, newExerciseId: string) => {
+    const ex = getExercise(newExerciseId);
+    if (!ex) return;
+    let history = histories[newExerciseId];
+    if (!history) {
+      history = await store
+        .listExerciseHistory(newExerciseId, 100)
+        .then((h) => historyExcluding(h, session.id, session.startedAt))
+        .catch(() => [] as SessionWithSets[]);
+      requested.current.add(newExerciseId);
+      const loaded = history;
+      setHistories((prev) => ({ ...prev, [newExerciseId]: loaded }));
+    }
+    const slot = slots.find((s) => s.order === target.order);
+    if (!slot) return;
+    const effective = { ...slot.effective, exerciseId: newExerciseId };
+    const suggestion = tracksEffort(ex) ? suggestNext(effective, history, ex) : null;
+    const values = prefillValues(effective, ex, suggestion);
+    const stamp = nowIso();
+    const changed = setsRef.current
+      .filter((s) => s.exerciseOrder === target.order && !s.completed)
+      .map((s) => {
+        touched.current.delete(s.id);
+        return {
+          ...s,
+          exerciseId: newExerciseId,
+          substitutedFrom: newExerciseId === target.originalId ? null : target.originalId,
+          weightKg: values.weightKg,
+          reps: values.reps,
+          rir: null,
+          updatedAt: stamp,
+        };
+      });
+    commit(replaceSets(changed), changed, true);
+    setSwapTarget(null);
+    toast.success(`Swapped to ${ex.name}`);
+  };
+
+  // ---- finishing -------------------------------------------------------------
+  const computePrs = React.useCallback(
+    async (s: WorkoutSession, current: WorkoutSet[]) => {
+      const ids = [...new Set(current.filter((x) => x.completed && !x.isWarmup).map((x) => x.exerciseId))];
+      const all = await Promise.all(
+        ids.map((id) =>
+          store.listExerciseHistory(id, 500).catch(() => histories[id] ?? ([] as SessionWithSets[])),
+        ),
+      );
+      const before = historyExcluding(all.flat(), s.id, s.startedAt);
+      return newPersonalRecords(before, { session: s, sets: current });
+    },
+    [store, histories],
+  );
+
+  React.useEffect(() => {
+    if (!finished || prRequested.current) return;
+    prRequested.current = true;
+    // Not cancelled on dependency changes: the guard above makes this a one-shot.
+    computePrs(session, setsRef.current)
+      .catch(() => [] as PersonalRecord[])
+      .then((found) => setPrs(found));
+  }, [finished, session, computePrs]);
+
+  async function finish() {
+    setBusy("finish");
+    timer.skip();
+    const done: WorkoutSession = { ...session, completedAt: nowIso() };
+    try {
+      const synced = await sync.saveSession(done);
+      setSession(done);
+      setJustFinished(true);
+      setFinishOpen(false);
+      clearPrimedSession(done.id);
+      if (!synced) {
+        toast.toast({
+          title: "Saved on this device",
+          description: "It will sync automatically when you're back online.",
+          tone: "warning",
+        });
+      }
+      if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function discard() {
+    setBusy("discard");
+    try {
+      await store.deleteSession(session.id);
+      dropSession(browserStorage(), store.userId, session.id);
+      clearPrimedSession(session.id);
+      toast.success("Workout discarded");
+      router.push("/app/training");
+    } catch (err) {
+      toast.error("Couldn't discard the workout", err instanceof Error ? err.message : undefined);
+      setBusy(null);
+    }
+  }
+
+  if (finished) {
+    return (
+      <WorkoutSummary
+        session={session}
+        summary={summarizeSession(session, sets)}
+        prs={prs}
+        units={units}
+        justFinished={justFinished}
+      />
+    );
+  }
+
+  const syncText = !sync.online
+    ? "Offline: saving on this device"
+    : sync.failedCount > 0
+      ? "Some sets aren't synced yet. Retrying…"
+      : sync.pendingCount > 0
+        ? "Saving…"
+        : "All changes saved";
+
+  return (
+    <div className="pb-32">
+      <header className="mb-5 flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Workout in progress</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{session.title}</h1>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setDiscardOpen(true)}
+              aria-label="Discard workout"
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+            <Button onClick={() => setFinishOpen(true)}>
+              <Flag aria-hidden="true" />
+              Finish
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <span className="tabular inline-flex items-center gap-1.5 font-semibold">
+            <Timer className="size-4 text-muted" aria-hidden="true" />
+            <span className="sr-only">Elapsed time </span>
+            {formatClock(elapsed)}
+          </span>
+          <span className="tabular text-muted">
+            {doneSets}/{totalSets} sets
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 text-xs",
+              !sync.online || sync.failedCount > 0 ? "text-warning" : "text-subtle",
+            )}
+            role="status"
+          >
+            {!sync.online ? (
+              <CloudOff className="size-3.5" aria-hidden="true" />
+            ) : sync.pendingCount > 0 ? (
+              <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+            ) : null}
+            {syncText}
+          </span>
+          {sync.failedCount > 0 && sync.online ? (
+            <button
+              type="button"
+              onClick={() => void sync.flush()}
+              className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline"
+            >
+              Retry now
+            </button>
+          ) : null}
+        </div>
+        <Progress
+          value={doneSets}
+          max={Math.max(1, totalSets)}
+          label="Sets completed"
+          valueText={`${doneSets} of ${totalSets} sets`}
+          size="sm"
+        />
+      </header>
+
+      {slots.length === 0 ? (
+        <EmptyState
+          icon={MoreHorizontal}
+          title="No exercises in this workout"
+          description="The plan day this workout came from has changed. You can discard it and start again from your plan."
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {slots.map((slot, i) => {
+            const history = histories[slot.exerciseId];
+            return (
+              <ExerciseCard
+                key={slot.order}
+                order={slot.order}
+                index={i}
+                exerciseId={slot.exerciseId}
+                substitutedFrom={slot.substitutedFrom}
+                planned={slot.planned ? slot.effective : null}
+                sets={slot.sets}
+                previous={history ? previousSets(history, slot.exerciseId, session.id) : undefined}
+                suggestion={suggestions.get(slot.order) ?? null}
+                units={units}
+                statusOf={sync.statusOf}
+                onChangeSet={onChangeSet}
+                onToggleComplete={onToggleComplete}
+                onRemoveSet={onRemoveSet}
+                onAddSet={onAddSet}
+                onSwap={(order) => {
+                  const s = slots.find((x) => x.order === order);
+                  if (s) setSwapTarget({ order, currentId: s.exerciseId, originalId: s.originalId });
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-col gap-3">
+        <Button size="touch" block onClick={() => setFinishOpen(true)}>
+          <Flag aria-hidden="true" />
+          Finish workout
+        </Button>
+        <PainNote />
+      </div>
+
+      <RestTimerBar timer={timer} />
+
+      <SwapDialog target={swapTarget} onClose={() => setSwapTarget(null)} onSwap={onSwap} />
+
+      <Dialog
+        open={finishOpen}
+        onOpenChange={(o) => busy !== "finish" && setFinishOpen(o)}
+        title={doneSets === 0 ? "No sets logged yet" : "Finish this workout?"}
+        description={
+          doneSets === 0
+            ? "Nothing is checked off. Finish anyway, keep going, or discard the workout."
+            : doneSets < totalSets
+              ? `${doneSets} of ${totalSets} sets are done. Unchecked sets won't count toward volume or records.`
+              : `All ${totalSets} sets done. Nice work.`
+        }
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setFinishOpen(false)} disabled={busy === "finish"}>
+              Keep going
+            </Button>
+            <Button onClick={finish} loading={busy === "finish"}>
+              Finish workout
+            </Button>
+          </>
+        }
+      />
+
+      <Dialog
+        open={discardOpen}
+        onOpenChange={(o) => busy !== "discard" && setDiscardOpen(o)}
+        title="Discard this workout?"
+        description="This deletes the workout and every set logged in it. This can't be undone."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDiscardOpen(false)} disabled={busy === "discard"}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={discard} loading={busy === "discard"}>
+              Discard workout
+            </Button>
+          </>
+        }
+      />
+    </div>
+  );
+}

@@ -1,0 +1,78 @@
+import { Trophy } from "lucide-react";
+
+import type { RecentRecord } from "@/lib/domain/coach/insights";
+import { getExercise } from "@/lib/domain/training";
+import { formatWeight } from "@/lib/domain/units";
+import type { UnitSystem } from "@/lib/types";
+
+import { shortDate } from "@/components/charts/theme";
+
+import { ModuleCard } from "./module-card";
+
+export interface StrengthCardProps {
+  records: RecentRecord[];
+  hasHistory: boolean;
+  units: UnitSystem;
+  className?: string;
+}
+
+export function StrengthCard({ records, hasHistory, units, className }: StrengthCardProps) {
+  const top = records.slice(0, 3);
+  return (
+    <ModuleCard
+      title="Recent strength"
+      icon={Trophy}
+      tone="success"
+      link={{ href: "/app/progress?tab=strength", label: "History" }}
+      className={className}
+    >
+      {top.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <ul className="flex flex-col divide-y divide-border">
+            {top.map((r) => {
+              const name = getExercise(r.record.exerciseId)?.name ?? r.record.exerciseId;
+              const e1rm = r.record.kind === "e1rm";
+              return (
+                <li
+                  key={`${r.record.exerciseId}-${r.record.kind}`}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{name}</p>
+                    <p className="text-xs text-muted">
+                      {e1rm && r.record.weightKg !== null
+                        ? `${formatWeight(r.record.weightKg, units)} × ${r.record.reps}`
+                        : `${r.record.reps} reps`}{" "}
+                      · {shortDate(r.record.achievedOn)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="tabular text-sm font-semibold text-foreground">
+                      {e1rm ? formatWeight(r.record.value, units) : `${r.record.value} reps`}
+                    </p>
+                    <p className="tabular text-xs font-medium text-success">
+                      +
+                      {e1rm
+                        ? formatWeight(r.record.value - r.previous, units)
+                        : `${r.record.value - r.previous}`}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-auto text-[11px] text-subtle">
+            {records.length > 3 ? `${records.length} new bests in the last 14 days. ` : ""}1RMs are estimates
+            (Epley) from logged sets.
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">
+          {hasHistory
+            ? "No new bests in the last 14 days. Steady, repeatable sessions are what set up the next one."
+            : "Personal bests show up here once you've repeated an exercise a couple of times."}
+        </p>
+      )}
+    </ModuleCard>
+  );
+}

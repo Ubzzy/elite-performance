@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { demoDoc, enterDemo } from "./helpers";
+
+test.describe("critical journeys (demo mode)", () => {
+  test("landing page leads into the demo dashboard", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("link", { name: /Explore the demo/i }).first().click();
+    await page.waitForURL(/\/app$/);
+    await expect(page.getByText(/Demo mode/i).first()).toBeVisible();
+  });
+
+  test("log a set and finish a workout", async ({ page }) => {
+    await enterDemo(page);
+    const doc = await demoDoc(page);
+    const programs = doc.programs as { isActive: boolean; plan: { days: { key: string; kind: string }[] } }[];
+    const day = programs.find((p) => p.isActive)!.plan.days.find((d) => d.kind === "training")!;
+    await page.goto(`/app/training/workout?day=${day.key}`);
+    // An unfinished session may prompt to resume; start the new one if asked.
+    await page.waitForURL(/session=/, { timeout: 15_000 });
+    const complete = page.getByRole("button", { name: /^Complete set 1 of/i }).first();
+    await expect(complete).toBeVisible();
+    await complete.click();
+    await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeVisible();
+    // The set is persisted to the browser store (autosave).
+    await expect
+      .poll(async () => {
+        const d = await demoDoc(page);
+        return (d.sets as { completed: boolean; updatedAt: string }[]).filter((s) => s.completed).length;
+      })
+      .toBeGreaterThan(0);
+    await page.getByRole("button", { name: /Finish workout/i }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: /Finish workout/i }).click();
+    await expect(page.getByText(/volume/i).first()).toBeVisible();
+  });
+
+  test("quick-add a food entry", async ({ page }) => {
+    await enterDemo(page);
+    await page.goto("/app/nutrition");
+    await page.getByRole("button", { name: /Quick add/i }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel(/Name/i).fill("E2E test wrap");
+    await dialog.getByLabel(/^Calories/i).fill("450");
+    await dialog.getByLabel(/^Protein/i).fill("35");
+    await dialog.getByRole("button", { name: /Add entry/i }).click();
+    await expect(page.getByText("E2E test wrap")).toBeVisible();
+  });
+
+  test("recovery check-in gives a readiness estimate", async ({ page }) => {
+    await enterDemo(page);
+    await page.goto("/app/recovery");
+    const edit = page.getByRole("button", { name: /^Edit/i });
+    if (await edit.isVisible().catch(() => false)) await edit.click();
+    await page.getByRole("button", { name: /(Save|Update) check-in/i }).click();
+    await expect(page.getByText(/estimate/i).first()).toBeVisible();
+  });
+
+  test("coach answers with built-in guidance in demo mode", async ({ page }) => {
+    await enterDemo(page);
+    await page.goto("/app/coach");
+    await page.getByRole("textbox").first().fill("Summarize my week");
+    await page.getByRole("button", { name: /Send question/i }).click();
+    await expect(page.getByText(/Built-in guidance/i).first()).toBeVisible();
+  });
+
+  test("signed-out visitors are sent to sign in", async ({ page }) => {
+    await page.goto("/app/progress");
+    await page.waitForURL(/\/login/);
+    await expect(page.getByText(/Accounts aren.t enabled|Sign in/i).first()).toBeVisible();
+  });
+
+  test("coach API rejects unauthenticated requests", async ({ request }) => {
+    const res = await request.post("/api/coach", { data: { question: "hi" } });
+    expect(res.status()).toBe(401);
+  });
+});

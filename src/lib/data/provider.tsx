@@ -69,7 +69,10 @@ function trackProfile(store: DataStore, onProfile: (p: Profile | null) => void):
       if (prop === "deleteAllData") {
         return async () => {
           await target.deleteAllData();
-          onProfile(null);
+          // A deleted real account is signed out by the store; the auth listener
+          // moves the app to "signed_out". Clearing the profile first would make
+          // the shell flash the onboarding screen before that happens.
+          if (target.mode !== "supabase") onProfile(null);
         };
       }
       const value: unknown = Reflect.get(target, prop, target);

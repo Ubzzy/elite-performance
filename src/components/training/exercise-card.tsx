@@ -1,0 +1,254 @@
+"use client";
+
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  CircleCheck,
+  Plus,
+  Repeat,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { getExercise } from "@/lib/domain/training";
+import { formatWeight } from "@/lib/domain/units";
+import { muscleLabel } from "@/lib/training/labels";
+import type { SaveStatus } from "@/lib/training/use-workout-sync";
+import {
+  describeTarget,
+  formatRest,
+  formatSetResult,
+  previousForIndex,
+  repsUnit,
+  tracksEffort,
+  tracksLoad,
+  weightStep,
+} from "@/lib/training/workout";
+import type { PlannedExercise, ProgressionSuggestion, UnitSystem, WorkoutSet } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+import { SetRow } from "./set-row";
+
+export interface ExerciseCardProps {
+  order: number;
+  index: number;
+  exerciseId: string;
+  substitutedFrom: string | null;
+  planned: PlannedExercise | null;
+  sets: WorkoutSet[];
+  /** Previous working sets (undefined while loading). */
+  previous: WorkoutSet[] | undefined;
+  suggestion: ProgressionSuggestion | null;
+  units: UnitSystem;
+  statusOf: (id: string) => SaveStatus | undefined;
+  onChangeSet: (set: WorkoutSet, patch: Partial<WorkoutSet>) => void;
+  onToggleComplete: (set: WorkoutSet) => void;
+  onRemoveSet: (set: WorkoutSet) => void;
+  onAddSet: (order: number) => void;
+  onSwap: (order: number) => void;
+}
+
+function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: "reps" | "min") {
+  const reps = `${s.suggestedRepTarget} ${unit}`;
+  switch (s.action) {
+    case "increase_load":
+      return {
+        icon: TrendingUp,
+        tone: "accent" as const,
+        label: `Progress: ${s.suggestedWeightKg !== null ? formatWeight(s.suggestedWeightKg, units) : "add load"} × ${reps}`,
+      };
+    case "increase_reps":
+      return { icon: TrendingUp, tone: "accent" as const, label: `Progress: aim for ${reps}` };
+    case "hold":
+      return { icon: Repeat, tone: "secondary" as const, label: "Repeat and own it" };
+    case "reduce_load":
+      return {
+        icon: ShieldCheck,
+        tone: "secondary" as const,
+        label: `Reset for quality reps${s.suggestedWeightKg !== null ? `: ${formatWeight(s.suggestedWeightKg, units)}` : ""}`,
+      };
+    case "first_session":
+    default:
+      return { icon: Sparkles, tone: "neutral" as const, label: "First time: find your working weight" };
+  }
+}
+
+const toneClass = {
+  accent: "border-accent/30 bg-accent-soft text-accent",
+  secondary: "border-secondary/30 bg-secondary-soft text-secondary",
+  neutral: "border-border bg-surface-2 text-muted",
+} as const;
+
+export function ExerciseCard({
+  order,
+  index,
+  exerciseId,
+  substitutedFrom,
+  planned,
+  sets,
+  previous,
+  suggestion,
+  units,
+  statusOf,
+  onChangeSet,
+  onToggleComplete,
+  onRemoveSet,
+  onAddSet,
+  onSwap,
+}: ExerciseCardProps) {
+  const exercise = getExercise(exerciseId);
+  const name = exercise?.name ?? exerciseId;
+  const original = substitutedFrom ? getExercise(substitutedFrom) : undefined;
+  const effort = tracksEffort(exercise);
+  const load = tracksLoad(exercise);
+  const unit = repsUnit(exercise);
+  const target = planned ? describeTarget(planned, exercise) : null;
+  const doneCount = sets.filter((s) => s.completed).length;
+  const allDone = sets.length > 0 && doneCount === sets.length;
+  const anyDone = doneCount > 0;
+  const step = weightStep(exercise, units);
+  const headingId = `exercise-${order}`;
+
+  let workingIndex = 0;
+  const rows = sets.map((s) => {
+    const label = s.isWarmup ? "W" : String(++workingIndex);
+    const prev =
+      previous === undefined
+        ? undefined
+        : s.isWarmup
+          ? null
+          : (() => {
+              const p = previousForIndex(previous, workingIndex - 1);
+              return p ? formatSetResult(p, units, unit) : null;
+            })();
+    return { set: s, label, prev };
+  });
+
+  const chip = suggestion && effort ? suggestionView(suggestion, units, unit) : null;
+  const ChipIcon = chip?.icon;
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        "rounded-2xl border bg-surface p-4 shadow-card sm:p-5",
+        allDone ? "border-accent/30" : "border-border",
+      )}
+    >
+      <header className="flex items-start gap-3">
+        <span
+          className={cn(
+            "tabular mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
+            allDone ? "bg-accent text-accent-foreground" : "bg-surface-3 text-muted",
+          )}
+          aria-hidden="true"
+        >
+          {allDone ? <CircleCheck className="size-4" /> : index + 1}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id={headingId} className="text-lg font-semibold leading-tight tracking-tight">
+            {name}
+            {allDone ? <span className="sr-only"> (all sets done)</span> : null}
+          </h2>
+          <p className="mt-0.5 text-xs text-subtle">
+            {exercise ? exercise.primaryMuscles.map(muscleLabel).join(", ") : "Custom exercise"}
+            {sets.length > 0 ? ` · ${doneCount}/${sets.length} sets` : ""}
+          </p>
+          {original ? (
+            <Badge variant="secondary" className="mt-1.5">
+              <ArrowLeftRight aria-hidden="true" />
+              Swapped from {original.name}
+            </Badge>
+          ) : null}
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-11 shrink-0"
+          onClick={() => onSwap(order)}
+          disabled={anyDone}
+          title={anyDone ? "Swap before you log a set" : undefined}
+        >
+          <ArrowLeftRight aria-hidden="true" />
+          Swap
+        </Button>
+      </header>
+
+      {target ? (
+        <p className="tabular mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          <span>
+            <span className="sr-only">Target: </span>
+            <span className="font-semibold text-foreground">{target.volume}</span>
+            {target.effort ? <span className="text-muted"> @ {target.effort}</span> : null}
+          </span>
+          {planned && planned.restSeconds > 0 ? (
+            <span className="text-muted">Rest {formatRest(planned.restSeconds)}</span>
+          ) : null}
+        </p>
+      ) : null}
+      {planned?.note ? <p className="mt-1 text-xs leading-relaxed text-muted">{planned.note}</p> : null}
+
+      {chip && ChipIcon && suggestion ? (
+        <div className={cn("mt-3 rounded-xl border px-3 py-2", toneClass[chip.tone])}>
+          <p className="flex items-center gap-1.5 text-sm font-semibold">
+            <ChipIcon className="size-4 shrink-0" aria-hidden="true" />
+            {chip.label}
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{suggestion.reason}</p>
+        </div>
+      ) : null}
+
+      {exercise && exercise.cues.length > 0 ? (
+        <details className="group mt-3 rounded-lg bg-surface-2 px-3 text-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-foreground">
+            Technique cues
+            <ChevronDown
+              className="size-4 text-muted motion-safe:transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <ul className="list-disc space-y-1 pb-3 pl-5 text-muted">
+            {exercise.cues.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <ul className="mt-3 flex flex-col gap-2">
+          {rows.map(({ set, label, prev }) => (
+            <SetRow
+              key={set.id}
+              set={set}
+              label={label}
+              previous={prev}
+              units={units}
+              weightStep={step}
+              showLoad={load}
+              showRir={effort}
+              repsUnit={unit}
+              status={statusOf(set.id)}
+              exerciseName={name}
+              onChange={(patch) => onChangeSet(set, patch)}
+              onToggleComplete={() => onToggleComplete(set)}
+              onRemove={() => onRemoveSet(set)}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 rounded-lg border border-dashed border-border-strong px-3 py-4 text-center text-sm text-muted">
+          No sets. Add one to log this exercise, or leave it for today.
+        </p>
+      )}
+
+      <Button variant="ghost" size="md" className="mt-2 w-full" onClick={() => onAddSet(order)}>
+        <Plus aria-hidden="true" />
+        Add set
+      </Button>
+    </section>
+  );
+}

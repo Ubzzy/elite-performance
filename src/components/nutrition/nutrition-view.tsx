@@ -1,0 +1,601 @@
+"use client";
+
+import { Pill, Plus, Settings2, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
+
+import { PageHeader } from "@/components/app/page-header";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Segmented } from "@/components/ui/segmented";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { useDataStore, useStore } from "@/lib/data/provider";
+import { newId, nowIso, toIsoDate } from "@/lib/data/store";
+import {
+  applyOverrides,
+  calculateTargets,
+  remainingMacros,
+  suggestMeals,
+  sumMacros,
+  type MealIdea,
+} from "@/lib/domain/nutrition";
+import { planDayFor } from "@/lib/domain/training";
+import { useAsync } from "@/lib/hooks/use-async";
+import { addWater, updateDailyLog } from "@/lib/nutrition-ui/daily-log";
+import { addDays, parseIsoDate, relativeDayLabel } from "@/lib/nutrition-ui/dates";
+import {
+  buildEntry,
+  copyEntries,
+  defaultSlotForTime,
+  entryFromSavedMeal,
+  grams,
+  groupBySlot,
+  kcal,
+  MEAL_SLOT_LABEL,
+  MEAL_SLOTS,
+  savedMealFromEntry,
+} from "@/lib/nutrition-ui/entries";
+import { toProfileInput } from "@/lib/nutrition-ui/profile";
+import type { FoodEntry, MealSlot, NutritionOverrides, Profile, SavedMeal } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+import { DateSwitcher } from "./date-switcher";
+import { MealList } from "./meal-list";
+import { MealSuggestions } from "./meal-suggestions";
+import { QuickAddDialog, type QuickAddValues } from "./quick-add-dialog";
+import { SavedMealsDialog } from "./saved-meals-dialog";
+import { TargetsEditorDialog } from "./targets-editor-dialog";
+import { TargetsSummary } from "./targets-summary";
+import { WaterCard } from "./water-card";
+import { WorkoutGuidanceCard } from "./workout-guidance-card";
+
+export function NutritionView() {
+  const { profile } = useDataStore();
+  if (!profile) {
+    return (
+      <EmptyState
+        icon={UtensilsCrossed}
+        title="Finish setting up your profile"
+        description="Nutrition estimates use your goal, body measurements and activity level."
+        action={
+          <Link href="/app/onboarding" className={buttonVariants()}>
+            Continue setup
+          </Link>
+        }
+      />
+    );
+  }
+  return <NutritionScreen profile={profile} />;
+}
+
+function NutritionScreen({ profile }: { profile: Profile }) {
+  const store = useStore();
+  const toast = useToast();
+  const [today] = React.useState(() => toIsoDate());
+  const [date, setDate] = React.useState(today);
+  const [slot, setSlot] = React.useState<MealSlot>(() => defaultSlotForTime(new Date()));
+  const [quickAddOpen, setQuickAddOpen] = React.useState(false);
+  const [targetsOpen, setTargetsOpen] = React.useState(false);
+  const [savedOpen, setSavedOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [copying, setCopying] = React.useState<MealSlot | "all" | null>(null);
+  const [enabling, setEnabling] = React.useState(false);
+  const [water, setWater] = React.useState<{ date: string; ml: number } | null>(null);
+  const [waterSaving, setWaterSaving] = React.useState(false);
+
+  const enabled = profile.nutritionEnabled;
+  const yesterday = addDays(date, -1);
+
+  const entriesQ = useAsync(
+    () => (enabled ? store.listFoodEntries({ from: yesterday, to: date }) : Promise.resolve([])),
+    [store, date, enabled],
+  );
+  const savedQ = useAsync(() => (enabled ? store.listSavedMeals() : Promise.resolve([])), [store, enabled]);
+  const logQ = useAsync(() => store.getDailyLog(date), [store, date]);
+  const programQ = useAsync(() => store.getActiveProgram(), [store]);
+
+  const calculated = React.useMemo(() => calculateTargets(profile), [profile]);
+  const targets = React.useMemo(
+    () => applyOverrides(calculated, profile.nutritionOverrides),
+    [calculated, profile.nutritionOverrides],
+  );
+
+  const allEntries = React.useMemo(() => entriesQ.data ?? [], [entriesQ.data]);
+  const dayEntries = React.useMemo(() => allEntries.filter((e) => e.eatenOn === date), [allEntries, date]);
+  const yesterdayEntries = React.useMemo(
+    () => allEntries.filter((e) => e.eatenOn === yesterday),
+    [allEntries, yesterday],
+  );
+  const bySlot = React.useMemo(() => groupBySlot(dayEntries), [dayEntries]);
+  const yesterdayBySlot = React.useMemo(() => groupBySlot(yesterdayEntries), [yesterdayEntries]);
+  const consumed = React.useMemo(() => sumMacros(dayEntries), [dayEntries]);
+  const remaining = React.useMemo(() => remainingMacros(targets, consumed), [targets, consumed]);
+
+  const ideas = React.useMemo(() => {
+    const base = {
+      dietPreferences: profile.dietPreferences,
+      allergies: profile.allergies,
+      limit: 4,
+      ...(enabled ? { remaining } : {}),
+    };
+    const forSlot = suggestMeals({ ...base, slot });
+    return forSlot.length > 0 ? forSlot : suggestMeals(base);
+  }, [profile.dietPreferences, profile.allergies, enabled, remaining, slot]);
+
+  const planDay = programQ.data ? planDayFor(programQ.data.plan, parseIsoDate(date)) : null;
+  const trainingTitle = planDay?.kind === "training" ? planDay.title : null;
+
+  const loggedWater =
+    water?.date === date ? water.ml : logQ.data?.logDate === date && !logQ.loading ? logQ.data.waterMl : null;
+
+  const dayLabel = relativeDayLabel(date, today);
+  const reloadEntries = entriesQ.reload;
+
+  // ---------------------------------------------------------------- actions
+
+  async function saveProfilePatch(patch: Partial<Profile>) {
+    await store.saveProfile({ ...toProfileInput(profile), ...patch });
+  }
+
+  async function enableTracking() {
+    setEnabling(true);
+    try {
+      await saveProfilePatch({ nutritionEnabled: true });
+      toast.success("Nutrition tracking is on", "Log as much or as little as you like.");
+    } catch {
+      toast.error("Couldn't turn on tracking", "Check your connection and try again.");
+    } finally {
+      setEnabling(false);
+    }
+  }
+
+  async function disableTracking() {
+    try {
+      await saveProfilePatch({ nutritionEnabled: false });
+      toast.success("Nutrition tracking is off", "Your logged entries are kept.");
+    } catch {
+      toast.error("Couldn't update your settings");
+    }
+  }
+
+  async function saveOverrides(next: NutritionOverrides) {
+    try {
+      await saveProfilePatch({ nutritionOverrides: next });
+      toast.success(Object.keys(next).length ? "Targets updated" : "Targets reset to calculated");
+    } catch (err) {
+      toast.error("Couldn't save targets", "Check your connection and try again.");
+      throw err;
+    }
+  }
+
+  function ctx(meal: MealSlot) {
+    return { id: newId(), userId: store.userId, eatenOn: date, meal, createdAt: nowIso() };
+  }
+
+  async function logEntry(entry: FoodEntry) {
+    try {
+      await store.saveFoodEntry(entry);
+      reloadEntries();
+      toast.toast({
+        title: `Added to ${MEAL_SLOT_LABEL[entry.meal].toLowerCase()}`,
+        description: `${entry.name} · ${kcal(entry.calories)} kcal`,
+        tone: "success",
+        action: { label: "Undo", onClick: () => void undoAdd(entry) },
+      });
+    } catch (err) {
+      toast.error("Couldn't add that entry", "Check your connection and try again.");
+      throw err;
+    }
+  }
+
+  async function undoAdd(entry: FoodEntry) {
+    try {
+      await store.deleteFoodEntry(entry.id);
+      reloadEntries();
+    } catch {
+      toast.error("Couldn't undo");
+    }
+  }
+
+  async function addQuick(v: QuickAddValues) {
+    await logEntry(buildEntry(ctx(v.meal), { ...v, isEstimate: true }));
+    setSlot(v.meal);
+  }
+
+  async function addSaved(meal: SavedMeal) {
+    setBusy(meal.id);
+    try {
+      await logEntry(entryFromSavedMeal(ctx(slot), meal));
+    } catch {
+      /* toast shown */
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function addIdea(idea: MealIdea) {
+    setBusy(idea.id);
+    try {
+      await logEntry(buildEntry(ctx(slot), { name: idea.name, ...idea.macros, isEstimate: true }));
+    } catch {
+      /* toast shown */
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deleteEntry(entry: FoodEntry) {
+    setBusy(entry.id);
+    try {
+      await store.deleteFoodEntry(entry.id);
+      reloadEntries();
+      toast.toast({
+        title: "Entry removed",
+        description: entry.name,
+        tone: "info",
+        action: {
+          label: "Undo",
+          onClick: () => {
+            store
+              .saveFoodEntry(entry)
+              .then(reloadEntries)
+              .catch(() => toast.error("Couldn't restore the entry"));
+          },
+        },
+      });
+    } catch {
+      toast.error("Couldn't remove that entry");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveAsMeal(entry: FoodEntry) {
+    setBusy(entry.id);
+    try {
+      const meal = savedMealFromEntry(entry, newId());
+      await store.saveSavedMeal(meal);
+      await store.saveFoodEntry({ ...entry, savedMealId: meal.id });
+      savedQ.reload();
+      reloadEntries();
+      toast.success("Saved to your meals", "Add it again with one tap.");
+    } catch {
+      toast.error("Couldn't save that meal");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deleteSaved(meal: SavedMeal) {
+    setBusy(meal.id);
+    try {
+      await store.deleteSavedMeal(meal.id);
+      savedQ.reload();
+    } catch {
+      toast.error("Couldn't remove that saved meal");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function copyFromYesterday(which: MealSlot | "all") {
+    setCopying(which);
+    try {
+      const copies = copyEntries(yesterdayEntries, {
+        toDate: date,
+        slot: which === "all" ? undefined : which,
+        newId,
+        now: nowIso(),
+      });
+      for (const c of copies) await store.saveFoodEntry(c);
+      reloadEntries();
+      toast.success(
+        `Copied ${copies.length} ${copies.length === 1 ? "entry" : "entries"}`,
+        which === "all"
+          ? "From the previous day."
+          : `Previous day's ${MEAL_SLOT_LABEL[which].toLowerCase()}.`,
+      );
+    } catch {
+      toast.error("Couldn't copy everything", "Some entries may not have been added.");
+      reloadEntries();
+    } finally {
+      setCopying(null);
+    }
+  }
+
+  async function changeWater(deltaMl: number) {
+    const base = loggedWater ?? 0;
+    const forDate = date;
+    setWater({ date: forDate, ml: Math.max(0, base + deltaMl) });
+    setWaterSaving(true);
+    try {
+      const saved = await updateDailyLog(store, forDate, (l) => addWater(l, deltaMl));
+      setWater((w) => (w?.date === forDate ? { date: forDate, ml: saved.waterMl } : w));
+    } catch {
+      setWater((w) => (w?.date === forDate ? { date: forDate, ml: Math.max(0, w.ml - deltaMl) } : w));
+      toast.error("Couldn't save water", "Check your connection and try again.");
+    } finally {
+      setWaterSaving(false);
+    }
+  }
+
+  // ----------------------------------------------------------------- render
+
+  const header = (
+    <PageHeader
+      title="Nutrition"
+      description="Estimated targets, quick logging and saved meals. Track as much or as little as helps."
+      actions={
+        <>
+          <Button variant="secondary" onClick={() => setTargetsOpen(true)}>
+            <SlidersHorizontal aria-hidden="true" />
+            Adjust targets
+          </Button>
+          <Link href="/app/supplements" className={buttonVariants({ variant: "ghost" })}>
+            <Pill aria-hidden="true" />
+            Supplements
+          </Link>
+        </>
+      }
+    />
+  );
+
+  const dialogs = (
+    <>
+      <TargetsEditorDialog
+        open={targetsOpen}
+        onOpenChange={setTargetsOpen}
+        calculated={calculated}
+        overrides={profile.nutritionOverrides ?? {}}
+        units={profile.units}
+        onSave={saveOverrides}
+      />
+      <QuickAddDialog
+        open={quickAddOpen}
+        onOpenChange={setQuickAddOpen}
+        defaultSlot={slot}
+        onSubmit={addQuick}
+      />
+      <SavedMealsDialog
+        open={savedOpen}
+        onOpenChange={setSavedOpen}
+        meals={savedQ.data ?? []}
+        deletingId={busy}
+        onDelete={(m) => void deleteSaved(m)}
+      />
+    </>
+  );
+
+  if (!enabled) {
+    return (
+      <>
+        {header}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="flex flex-col gap-6 lg:col-span-2">
+            <Card className="border-accent/30">
+              <CardHeader>
+                <CardTitle>Nutrition tracking is optional</CardTitle>
+                <CardDescription>
+                  You can train with ELITE PERFORMANCE without logging food. If you&apos;d like, turn on
+                  tracking to log meals in seconds with saved meals and quick estimates. Your targets and meal
+                  ideas are below either way.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={() => void enableTracking()} loading={enabling}>
+                  Turn on tracking
+                </Button>
+              </CardContent>
+            </Card>
+            <TargetsSummary
+              targets={targets}
+              consumed={null}
+              overrides={profile.nutritionOverrides ?? {}}
+              units={profile.units}
+            />
+            <MealSuggestions ideas={ideas} title="Meal ideas" />
+          </div>
+          <div className="flex flex-col gap-6">
+            <WaterCard
+              waterMl={loggedWater}
+              targetMl={targets.waterMl}
+              units={profile.units}
+              saving={waterSaving}
+              error={!!logQ.error}
+              onAdd={(ml) => void changeWater(ml)}
+              onRetry={logQ.reload}
+            />
+            <WorkoutGuidanceCard trainingTitle={date === today ? trainingTitle : null} />
+          </div>
+        </div>
+        {dialogs}
+      </>
+    );
+  }
+
+  const savedMeals = savedQ.data ?? [];
+  const dayEmpty = dayEntries.length === 0;
+
+  return (
+    <>
+      {header}
+      <div className="mb-6">
+        <DateSwitcher date={date} today={today} onDateChange={setDate} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <TargetsSummary
+            targets={targets}
+            consumed={entriesQ.data ? consumed : null}
+            overrides={profile.nutritionOverrides ?? {}}
+            units={profile.units}
+          />
+
+          {/* Fast add */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Log food</CardTitle>
+              <CardDescription>Pick a meal, then tap a saved meal or use Quick add.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <Segmented
+                label="Meal to add to"
+                block
+                value={slot}
+                onValueChange={setSlot}
+                options={MEAL_SLOTS.map((s) => ({ value: s, label: MEAL_SLOT_LABEL[s] }))}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setQuickAddOpen(true)}>
+                  <Plus aria-hidden="true" />
+                  Quick add
+                </Button>
+                {savedQ.loading && !savedQ.data ? (
+                  <Skeleton className="h-11 w-40" />
+                ) : (
+                  savedMeals.map((m) => (
+                    <Button
+                      key={m.id}
+                      variant="secondary"
+                      onClick={() => void addSaved(m)}
+                      loading={busy === m.id}
+                      disabled={busy != null}
+                      aria-label={`Add ${m.name} to ${MEAL_SLOT_LABEL[slot].toLowerCase()}, ${kcal(m.calories)} kcal, ${grams(m.proteinG)} grams protein`}
+                      className="max-w-full"
+                    >
+                      <span className="truncate">{m.name}</span>
+                      <span className="tabular text-xs font-normal text-muted">{kcal(m.calories)}</span>
+                    </Button>
+                  ))
+                )}
+              </div>
+              {savedQ.error ? (
+                <p className="text-sm text-danger">
+                  Couldn&apos;t load saved meals.{" "}
+                  <button type="button" className="underline" onClick={savedQ.reload}>
+                    Retry
+                  </button>
+                </p>
+              ) : savedQ.data && savedMeals.length === 0 ? (
+                <p className="text-sm text-muted">
+                  Tip: save anything you eat often with the bookmark icon on an entry, then add it in one tap.
+                </p>
+              ) : savedMeals.length > 0 ? (
+                <div>
+                  <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setSavedOpen(true)}>
+                    <Settings2 aria-hidden="true" />
+                    Manage saved meals
+                  </Button>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          {/* Entries */}
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>{dayLabel === "Today" ? "Today's food" : `Food · ${dayLabel}`}</CardTitle>
+                <CardDescription>Entries marked “Estimate” are rough values, not measured.</CardDescription>
+              </div>
+              {dayEmpty && yesterdayEntries.length > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-11 shrink-0"
+                  onClick={() => void copyFromYesterday("all")}
+                  loading={copying === "all"}
+                  disabled={copying !== null}
+                >
+                  {date === today ? "Copy yesterday" : "Copy previous day"}
+                </Button>
+              ) : null}
+            </CardHeader>
+            <CardContent>
+              {entriesQ.error ? (
+                <div className="flex flex-col items-start gap-2 text-sm">
+                  <p className="text-danger">Couldn&apos;t load your food log.</p>
+                  <Button variant="secondary" size="sm" onClick={entriesQ.reload}>
+                    Try again
+                  </Button>
+                </div>
+              ) : !entriesQ.data ? (
+                <div className="flex flex-col gap-3" aria-busy="true">
+                  <span className="sr-only">Loading food log</span>
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </div>
+              ) : (
+                <div className={cn(entriesQ.loading && "opacity-60 transition-opacity")}>
+                  <MealList
+                    bySlot={bySlot}
+                    yesterdayBySlot={yesterdayBySlot}
+                    busyId={busy}
+                    onDelete={(e) => void deleteEntry(e)}
+                    onSaveAsMeal={(e) => void saveAsMeal(e)}
+                    onCopySlot={(s) => void copyFromYesterday(s)}
+                    copyingSlot={copying}
+                    previousDayLabel={date === today ? "yesterday" : "previous day"}
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <MealSuggestions
+            ideas={ideas}
+            title={`Ideas for ${MEAL_SLOT_LABEL[slot].toLowerCase()}`}
+            description="Ranked by what fits your remaining calories and protein, filtered by your diet and allergies. Adding one logs it as an estimate; check labels for allergens."
+            onAdd={(i) => void addIdea(i)}
+            addingId={busy}
+          />
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <WaterCard
+            waterMl={loggedWater}
+            targetMl={targets.waterMl}
+            units={profile.units}
+            saving={waterSaving}
+            error={!!logQ.error}
+            onAdd={(ml) => void changeWater(ml)}
+            onRetry={logQ.reload}
+          />
+          <WorkoutGuidanceCard trainingTitle={trainingTitle} />
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Pill className="size-5 text-secondary" aria-hidden="true" />
+                Supplements
+              </CardTitle>
+              <CardDescription>
+                Optional. Track protein powder, creatine or electrolytes and read the evidence.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/app/supplements" className={buttonVariants({ variant: "secondary", block: true })}>
+                Open supplements
+              </Link>
+            </CardContent>
+          </Card>
+          <p className="text-xs text-muted">
+            Prefer not to track food?{" "}
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-2"
+              onClick={() => void disableTracking()}
+            >
+              Turn off tracking
+            </button>{" "}
+            Your entries are kept.
+          </p>
+        </div>
+      </div>
+      {dialogs}
+    </>
+  );
+}
