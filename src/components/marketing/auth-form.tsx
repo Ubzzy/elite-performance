@@ -75,6 +75,13 @@ function DemoFallbackCard() {
   );
 }
 
+/**
+ * Magic-link sign-in sends an email. Supabase's built-in sender only delivers
+ * to the project's own team (2 emails an hour), so the button stays hidden
+ * until a custom SMTP sender is set up and NEXT_PUBLIC_AUTH_MAGIC_LINK=on.
+ */
+const MAGIC_LINK_ENABLED = process.env.NEXT_PUBLIC_AUTH_MAGIC_LINK === "on";
+
 export function AuthForm() {
   const router = useRouter();
   // Public env vars are inlined at build time, so this is identical on server and client.
@@ -285,23 +292,27 @@ export function AuthForm() {
           </Button>
         </form>
 
-        <div className="flex items-center gap-3 text-xs text-subtle" aria-hidden="true">
-          <span className="h-px flex-1 bg-border" />
-          or
-          <span className="h-px flex-1 bg-border" />
-        </div>
+        {MAGIC_LINK_ENABLED ? (
+          <>
+            <div className="flex items-center gap-3 text-xs text-subtle" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
 
-        <Button
-          variant="secondary"
-          size="lg"
-          block
-          onClick={() => void onMagicLink()}
-          loading={pending === "magic"}
-          disabled={busy}
-        >
-          <Mail aria-hidden="true" />
-          Email me a magic link
-        </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              block
+              onClick={() => void onMagicLink()}
+              loading={pending === "magic"}
+              disabled={busy}
+            >
+              <Mail aria-hidden="true" />
+              Email me a magic link
+            </Button>
+          </>
+        ) : null}
 
         <p className="text-center text-sm text-muted">
           Just looking?{" "}

@@ -7,7 +7,7 @@
 
 This guide is for the repository owner. It uses **Supabase** (database, auth, photo storage) and **Vercel** (the Next.js app). Nothing here needs a paid plan.
 
-> **Never commit secrets.** Keys go into Vercel's environment variables and your local `.env.local` (gitignored) only. `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` must never be given a `NEXT_PUBLIC_` prefix or pasted into code.
+> **Never commit secrets.** Keys go into Vercel's environment variables and your local `.env.local` (gitignored) only. The Supabase secret key and `AI_API_KEY` must never be given a `NEXT_PUBLIC_` prefix or pasted into code.
 
 Plan limits change. The limits below were checked on 2026-12-26; confirm them on each provider's pricing page before you start.
 
@@ -26,15 +26,14 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
      supabase link --project-ref <your-project-ref>
      supabase db push        # applies supabase/migrations/* not yet applied
      ```
-   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. Spot-check that `profiles` has `priority_muscles` and `dashboard_order` and that `food_entries` has `source` (migrations 3 and 4). These migrations have been tested on PostgreSQL 16 with a Supabase stub, but not yet on a hosted project, so read any error carefully and stop if something fails.
+   Then check: *Table Editor* shows 13 tables, each marked as RLS enabled; *Storage* shows a private bucket `progress-photos`. Spot-check that `profiles` has `priority_muscles` and `dashboard_order` and that `food_entries` has `source` (migrations 3 and 4). Migrations 1–4 were applied to the hosted demo project (Postgres 17, ca-central-1) on 2026-12-26 without errors. Migration 5 adds explicit table grants: projects created since mid-2026 no longer grant table privileges automatically, and without them every app query fails with "permission denied". If you apply the files in the SQL editor, the CLI's migration history won't know about them, so `supabase db push` would try to run them again (see `supabase/README.md`).
 3. **Auth settings** (*Authentication*):
-   - Make sure the **Email** provider is enabled (the app uses email + password and magic links). Decide whether new users must confirm their email.
+   - Make sure the **Email** provider is enabled (the app uses email + password). Supabase's built-in email sender only delivers to members of the project's team, 2 emails an hour, so with it visitors can't receive confirmation emails or magic links. For a public demo, either turn off **Confirm email** (sign-up then signs the user in at once) or set up a custom SMTP sender. The magic-link button stays hidden unless `NEXT_PUBLIC_AUTH_MAGIC_LINK=on`.
    - *URL Configuration*: set **Site URL** to your production URL, e.g. `https://<your-app>.vercel.app`. Add **Redirect URLs** for `https://<your-app>.vercel.app/app` (sign-up confirmation and magic links redirect there) and `http://localhost:3000/app` for local development. If you want preview deployments to sign in, add a wildcard for your Vercel preview domain as well.
-   - The built-in email sender has low rate limits; for anything beyond testing, configure custom SMTP (optional).
 4. **Copy the keys** (*Project Settings → API*, or *API Keys*):
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
-   - `anon` public key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (**server only**; it bypasses RLS)
+   - publishable key (`sb_publishable_…`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the legacy `anon` key also works as `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+   - secret key (`sb_secret_…`) → `SUPABASE_SECRET_KEY`, or the legacy `service_role` key as `SUPABASE_SERVICE_ROLE_KEY` (**server only**; it bypasses RLS). Only the AI coach needs it, so it can wait until AI is turned on
 
    The code was written for the `anon` and `service_role` keys (newer dashboards may list them as legacy API keys). The newer publishable/secret key format has not been tested with this app.
 
@@ -46,8 +45,8 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
    | Variable | Value | Notes |
    | --- | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL | Public. Inlined at build time |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key | Public. Inlined at build time |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key | Server only. Mark as sensitive |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | publishable (or legacy anon) key | Public. Inlined at build time, so redeploy after changing it |
+   | `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) | secret (or legacy service_role) key | Server only. Mark as sensitive. Only needed for the AI coach |
    | `AI_PROVIDER` | `none` | Leave AI off for the first deploy (see (c)) |
 
    Because `NEXT_PUBLIC_*` values are compiled into the client bundle, **redeploy after changing them**.

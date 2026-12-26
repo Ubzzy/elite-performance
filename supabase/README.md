@@ -8,9 +8,16 @@ It targets a Supabase project (PostgreSQL 15+, Supabase Auth, Supabase Storage).
 | `migrations/20261226000001_init.sql`                       | Tables, constraints, indexes, `updated_at` triggers, row-level security, new-user trigger, `activate_program()` and `delete_my_account()`                                                             |
 | `migrations/20261226000002_storage.sql`                    | Private `progress-photos` bucket and its storage policies                                                                                                                                             |
 | `migrations/20261226000003_dashboard_order.sql`            | `profiles.dashboard_order` and the muscle-map and weekly-summary dashboard modules                                                                                                                    |
+| `migrations/20261226000005_explicit_grants.sql`            | Explicit table privileges for `authenticated` and `service_role`. New Supabase projects no longer grant them automatically                                                                            |
 | `migrations/20261226000004_profile_program_extensions.sql` | Strength and general-fitness goals, priority muscles, program pause and customized flags, per-exercise session notes, hip measurement, food provenance, caffeine and vitamin/mineral supplement kinds |
 
 ## Applying the migrations
+
+If the migrations were applied through the SQL editor or the dashboard, the
+project's migration history uses its own timestamps, not these filenames, so
+`supabase db push` would try to run every file again. In that case keep
+applying new files by hand (in filename order), or first mark the existing
+ones as applied with `supabase migration repair --status applied <version>`.
 
 **Option A: SQL editor (no tooling).** Open your project → SQL Editor and run each
 file in filename order. Run each one once.
@@ -24,9 +31,9 @@ supabase db push          # applies supabase/migrations/* that have not run yet
 
 Then put the project URL and keys in `.env.local` (see `.env.example`):
 
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: used in the browser. They're safe
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`): used in the browser. They're safe
   to expose because RLS is the gate.
-- `SUPABASE_SERVICE_ROLE_KEY`: **server only.** It bypasses RLS. It's used only for the AI
+- `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`): **server only.** It bypasses RLS. It's used only for the AI
   usage ledger/cache and to validate access tokens (`src/lib/supabase/admin.ts`).
 
 Without these variables the app runs in demo mode (browser `localStorage`) and never contacts

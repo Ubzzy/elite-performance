@@ -9,13 +9,19 @@ import "server-only";
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { safeServerKey } from "./keys";
+
 let adminClient: SupabaseClient | null | undefined;
 
-/** Service-role client, or null when SUPABASE_SERVICE_ROLE_KEY / the URL is not configured. */
+/**
+ * Elevated client, or null when the URL or server key is not configured.
+ * The key is SUPABASE_SECRET_KEY (`sb_secret_…`) or the legacy
+ * SUPABASE_SERVICE_ROLE_KEY; a publishable or anon key is refused here.
+ */
 export function getAdminSupabase(): SupabaseClient | null {
   if (adminClient !== undefined) return adminClient;
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = safeServerKey(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!url || !serviceKey) {
     adminClient = null;
     return null;

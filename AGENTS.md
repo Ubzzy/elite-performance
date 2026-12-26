@@ -21,5 +21,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Shared domain types live in `src/lib/types.ts`; persistence goes through the `DataStore` interface in `src/lib/data/store.ts`. Do not query Supabase directly from UI components.
 - Pure, framework-free business logic lives in `src/lib/domain/**` and must have unit tests next to it (`*.test.ts`).
 - Stored values are metric (kg, cm, ml); convert only for display.
-- Never commit secrets. Server-only keys (`SUPABASE_SERVICE_ROLE_KEY`, AI provider keys) must never be imported into client components.
+- Never commit secrets. Server-only keys (`SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, AI provider keys) must never be imported into client components.
 - Health-adjacent copy: estimates are labelled as estimates; never diagnose, prescribe, or encourage training through pain.

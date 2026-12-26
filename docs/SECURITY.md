@@ -19,7 +19,7 @@ This document describes what ELITE PERFORMANCE stores, where it goes, and how it
 | AI usage ledger (provider, model, token counts, estimated cost, cached flag) | `ai_usage` | The owner can read own rows; only the service role writes |
 | Cached AI replies | `ai_cache` | Service role only |
 
-The "service role" means server code holding `SUPABASE_SERVICE_ROLE_KEY`. In this codebase it is used only by the coach route handlers, to verify tokens, read `profiles.ai_consent` and read and write `ai_usage` and `ai_cache`.
+The "service role" means server code holding the Supabase secret key (`SUPABASE_SECRET_KEY`, or the legacy `SUPABASE_SERVICE_ROLE_KEY`). In this codebase it is used only by the coach route handlers, to verify tokens, read `profiles.ai_consent` and read and write `ai_usage` and `ai_cache`.
 
 ### In the browser
 
@@ -65,8 +65,8 @@ The system prompt tells the model to treat the summary as data, not instructions
 ## Secrets handling
 
 - `.env.example` contains placeholders only; `.env*` is gitignored except `.env.example`.
-- `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` are read only in `src/lib/supabase/admin.ts`, `src/lib/ai/providers.ts` and `src/lib/ai/deps.ts`, all of which `import "server-only"`, so the Next.js build fails if a client component imports them.
-- Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` reach the browser. The anon key is designed to be public; RLS is what protects data.
+- The Supabase secret key and `AI_API_KEY` are read only in `src/lib/supabase/admin.ts`, `src/lib/ai/providers.ts` and `src/lib/ai/deps.ts`, all of which `import "server-only"`, so the Next.js build fails if a client component imports them.
+- Only `NEXT_PUBLIC_SUPABASE_URL` and the publishable (or legacy anon) key reach the browser. That key is designed to be public; RLS is what protects data. `src/lib/supabase/keys.ts` refuses a secret or service-role key placed in the public variable, and refuses a publishable or anon key where the server needs elevated access.
 - **Bundle check (2026-12-26):** after `npx next build`, `grep` over `.next/static` found no occurrence of `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `service_role`, `x-api-key` or `api.anthropic.com`. This is a manual check, not an automated CI step.
 - `AI_BASE_URL` must be `https` (plain `http` only for localhost) and may not contain credentials, so a typo can't send the key in clear text.
 

@@ -9,7 +9,7 @@
 --   * roles anon / authenticated / service_role (service_role BYPASSRLS)
 --   * auth.users, auth.uid(), auth.role(), auth.jwt()
 --   * storage.buckets, storage.objects (RLS enabled), storage.foldername()
---   * Supabase-style default privileges on schema public
+--   * current Supabase privileges on schema public (no automatic table grants)
 --
 -- It does NOT emulate GoTrue, PostgREST, the Storage API server, JWT
 -- signature verification or Supabase's internal triggers. Never run this file
@@ -128,11 +128,12 @@ grant usage on schema storage to anon, authenticated, service_role;
 grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
 grant execute on function storage.foldername(text) to anon, authenticated, service_role;
 
--- public schema: Supabase-style default privileges ----------------------------
--- Supabase grants table privileges to anon/authenticated/service_role and
--- relies on RLS as the gate. Mirror that so the migrations' own revokes are
--- actually exercised.
+-- public schema privileges ----------------------------------------------------
+-- Current Supabase behaviour: new tables in `public` get NO automatic grants
+-- (the "tables not exposed automatically" change, default for new projects
+-- since mid-2026 and for all projects' new tables since 2026-10-30), so the
+-- migrations must grant what the app needs. The stub mirrors that, which
+-- makes the RLS tests fail if a migration forgets a grant.
+-- Postgres itself still grants EXECUTE on new functions to PUBLIC; the
+-- migrations revoke that explicitly.
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
