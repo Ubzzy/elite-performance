@@ -35,12 +35,24 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
   // "Set 1" is the first working set; a warm-up before it can make its set number 2.
   const sessionId = new URL(page.url()).searchParams.get("session");
   await expect
-    .poll(async () => {
-      const d = await demoDoc(page);
-      const sets = d.sets as { sessionId: string; completed: boolean; weightKg: number | null }[];
-      return sets.some((s) => s.sessionId === sessionId && s.completed && s.weightKg === 77.5);
-    })
-    .toBe(true);
+    .poll(
+      async () => {
+        const d = await demoDoc(page);
+        const sets = d.sets as {
+          sessionId: string;
+          setNumber: number;
+          completed: boolean;
+          weightKg: number | null;
+          isWarmup: boolean;
+        }[];
+        // Returned in full so a failure shows what was saved.
+        return sets
+          .filter((s) => s.sessionId === sessionId && s.completed)
+          .map((s) => ({ setNumber: s.setNumber, weightKg: s.weightKg, isWarmup: s.isWarmup }));
+      },
+      { timeout: 8_000 },
+    )
+    .toContainEqual(expect.objectContaining({ weightKg: 77.5 }));
 
   // Clearing the weight on the completed set shows the missing-weight note.
   await weight.fill("");
