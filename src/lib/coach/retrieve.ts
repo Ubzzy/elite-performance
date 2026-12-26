@@ -16,7 +16,7 @@ export const MAX_EVIDENCE_NOTES = 5;
  * the server from the registry (never from the request), so it is capped
  * separately from the client-supplied data summary (MAX_CONTEXT_CHARS).
  */
-export const MAX_EVIDENCE_CHARS = 4000;
+export const MAX_EVIDENCE_CHARS = 4500;
 
 const TOPIC_PATTERNS: Record<EvidenceTopic, RegExp> = {
   weekly_volume:
@@ -72,7 +72,9 @@ function formatNote(n: EvidenceNote): string {
     .map((id) => getSource(id))
     .filter((s) => !!s)
     .map((s) => `  [src:${s!.id}] ${shortCitation(s!)}: ${shortTitle(s!.title)}`);
-  return `Topic: ${n.label}\nSummary: ${n.summary}\nSources:\n${sources.join("\n")}`;
+  // Grades are the project's own; the system prompt says so once.
+  const grade = `Evidence grade: ${n.grade ?? "not graded"}`;
+  return `Topic: ${n.label}\nSummary: ${n.summary}\n${grade}\nSources:\n${sources.join("\n")}`;
 }
 
 /**

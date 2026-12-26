@@ -3,7 +3,13 @@
  * Pure function so a unit test can check the committed doc is current.
  * Relative imports only: scripts/build-research-doc.mjs loads this through tsx.
  */
-import { EVIDENCE_NOTES } from "./evidence";
+import {
+  EVIDENCE_GRADE_LABEL,
+  EVIDENCE_GRADE_MEANING,
+  EVIDENCE_GRADES,
+  EVIDENCE_NOTES,
+  GRADING_STATEMENT,
+} from "./evidence";
 import { RESEARCH_SOURCES, RESEARCH_TOPICS, type ResearchSource, type ResearchSourceType } from "./sources";
 
 const TYPE_LABEL: Record<ResearchSourceType, string> = {
@@ -65,11 +71,35 @@ export function renderResearchDoc(): string {
     "",
     PREFACE,
     "",
+    "## Evidence grades",
+    "",
+    `${GRADING_STATEMENT} Each topic below states the graded claim, who the evidence comes from, whether the sources agree, and the main limitations.`,
+    "",
+    ...EVIDENCE_GRADES.map((g) => `- **${EVIDENCE_GRADE_LABEL[g]}:** ${EVIDENCE_GRADE_MEANING[g]}`),
+    "",
+    "| Topic | Claim | Grade |",
+    "| --- | --- | --- |",
+    ...RESEARCH_TOPICS.map((t) => {
+      const n = EVIDENCE_NOTES[t.id];
+      return `| ${t.label} | ${n.claim} | ${n.grade ? EVIDENCE_GRADE_LABEL[n.grade] : "Not graded (not a research claim)"} |`;
+    }),
+    "",
     "## Topics",
   ];
   for (const t of RESEARCH_TOPICS) {
     const note = EVIDENCE_NOTES[t.id];
-    out.push("", `### ${t.label}`, "", `**Evidence note** (\`${t.id}\`): ${note.summary}`);
+    out.push(
+      "",
+      `### ${t.label}`,
+      "",
+      `**Evidence note** (\`${t.id}\`): ${note.summary}`,
+      "",
+      `- **Claim:** ${note.claim}`,
+      `- **Evidence grade:** ${note.grade ? EVIDENCE_GRADE_LABEL[note.grade] : "Not graded (not a research claim)"}`,
+      `- **Population:** ${note.population}`,
+      `- **Agreement between sources:** ${note.agreement}`,
+      `- **Limitations:** ${note.limitations}`,
+    );
     const primary = RESEARCH_SOURCES.filter((s) => primaryTopic.get(s.id) === t.id);
     const related = RESEARCH_SOURCES.filter((s) => s.topics.includes(t.id) && primaryTopic.get(s.id) !== t.id);
     for (const s of primary) out.push("", renderSource(s));

@@ -16,11 +16,46 @@ The app shows five kinds of information. They are kept apart on purpose:
 
 This is a curated registry assembled by the author's review of the literature, not a formal systematic review. Sources were chosen to back the specific recommendations the app makes; they are not an exhaustive summary of each topic, and newer evidence may change the picture.
 
+## Evidence grades
+
+Evidence grades are this project's own judgement of the sources it cites. They are not a formally validated grading system. Each topic below states the graded claim, who the evidence comes from, whether the sources agree, and the main limitations.
+
+- **Strong:** Several good-quality studies or reviews agree, in people similar to most users.
+- **Moderate:** Reviews point the same way, but with gaps in who was studied, study length or exact amounts.
+- **Limited:** Few or small studies, or mostly expert guidance, pointing one way.
+- **Conflicting:** Studies disagree, so the effect is uncertain.
+- **Insufficient:** Too little direct evidence to judge; any advice is a rule of thumb.
+
+| Topic | Claim | Grade |
+| --- | --- | --- |
+| Weekly training volume | More weekly hard sets per muscle lead to more muscle growth, with diminishing returns. | Moderate |
+| Training frequency | With weekly sets equal, splitting them over more sessions makes little difference to muscle growth. | Moderate |
+| Proximity to failure (reps in reserve) | Sets need to be reasonably hard, but training to failure is not clearly better than stopping a few reps short. | Moderate |
+| Rest between sets | Muscle growth happens across a wide range of rest periods, with a possible small benefit from resting more than 60 seconds. | Limited |
+| Progressive overload and resistance-training guidelines | Gradually adding load or reps over time (progressive overload) supports continued gains in strength and muscle. | Moderate |
+| Protein intake | With resistance training, extra protein stops adding measurable muscle gain at about 1.6 g per kg of body weight a day on average. | Strong |
+| Calorie deficits and rate of weight loss | Slower weight loss, roughly 0.5–1% of body weight a week, helps lean, trained people keep more muscle. | Limited |
+| Resting energy (BMR) estimate | The Mifflin–St Jeor equation is more likely than other common equations to estimate resting energy within 10%. | Moderate |
+| Creatine | Creatine monohydrate modestly supports strength and high-intensity training and is safe in healthy people at studied doses. | Strong |
+| Caffeine | Caffeine at about 3–6 mg per kg of body weight can modestly improve exercise performance, most consistently for endurance. | Moderate |
+| Fluids and electrolytes | Drinks with electrolytes and carbohydrate can help more than water in long or hot sessions. | Limited |
+| Vitamin D and vitamin/mineral supplements | Vitamin D supplements improve muscle strength. | Conflicting |
+| Supplement regulation in Canada | Licensed natural health products in Canada carry an eight-digit NPN. | Not graded (not a research claim) |
+| Sleep and recovery | Getting more sleep, or napping after a short night, improves athletic performance measures. | Limited |
+| Deloads | Planned lighter weeks, about every 4–8 weeks, improve training results. | Insufficient |
+| Exercise library licensing | The exercise library is original to this project and not copied from wger. | Not graded (not a research claim) |
+
 ## Topics
 
 ### Weekly training volume
 
 **Evidence note** (`weekly_volume`): More weekly hard sets per muscle are associated with more muscle growth, with diminishing returns as volume rises (more so for strength). The app's weekly ranges (about 6–12 sets for beginners up to 12–20 for advanced lifters) are practical starting points informed by this research, not limits the studies established. Counting a secondary muscle's sets as half a set matches the best-supported counting method in a recent meta-regression.
+
+- **Claim:** More weekly hard sets per muscle lead to more muscle growth, with diminishing returns.
+- **Evidence grade:** Moderate
+- **Population:** Healthy adults in resistance-training studies; the single trial cited was in 34 resistance-trained men.
+- **Agreement between sources:** All three sources agree on the direction. None sets an upper limit.
+- **Limitations:** The meta-regressions are exploratory and counting sets involves judgement. The app's weekly ranges are practical starting points, not study findings.
 
 <a id="src-schoenfeld-2017-volume"></a>
 #### Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis
@@ -65,6 +100,12 @@ This is a curated registry assembled by the author's review of the literature, n
 
 **Evidence note** (`frequency`): When weekly sets are equal, how many sessions they are split into seems to matter little for muscle growth, although an earlier meta-analysis favoured training each muscle at least twice a week over once. Higher frequency was linked to better strength gains, with diminishing returns. Spreading a muscle's sets over two or more sessions is mainly a practical way to fit the volume in.
 
+- **Claim:** With weekly sets equal, splitting them over more sessions makes little difference to muscle growth.
+- **Evidence grade:** Moderate
+- **Population:** Healthy adults in mostly short training studies.
+- **Agreement between sources:** Partly. A 2016 meta-analysis favoured twice a week over once; later analyses (2019, 2026) found little difference once volume is equal. Higher frequency was linked to better strength gains.
+- **Limitations:** Most studies are short, and the newest analysis is exploratory.
+
 <a id="src-schoenfeld-2016-frequency"></a>
 #### Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy: A Systematic Review and Meta-Analysis
 
@@ -98,6 +139,12 @@ Also relevant:
 
 **Evidence note** (`rir`): Sets need to be reasonably hard to drive muscle growth, and growth tended to increase as sets ended closer to failure, but training to complete failure has not been shown to be clearly better than stopping a little short. Strength gains looked similar across a wide range of reps in reserve. The app's targets of about 1–3 reps in reserve are a conservative middle ground; the best exact value is uncertain.
 
+- **Claim:** Sets need to be reasonably hard, but training to failure is not clearly better than stopping a few reps short.
+- **Evidence grade:** Moderate
+- **Population:** Healthy adults in resistance-training studies.
+- **Agreement between sources:** Both meta-analyses agree that failure is not clearly better. Neither pins down the best number of reps in reserve.
+- **Limitations:** How close to failure sets ended was often estimated from study descriptions, so the app's 1–3 RIR targets are a middle ground, not a tested value.
+
 <a id="src-refalo-2023-failure"></a>
 #### Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis
 
@@ -128,6 +175,12 @@ Also relevant:
 
 **Evidence note** (`rest`): Muscle growth happens across a wide range of rest periods; a Bayesian meta-analysis found a possible small benefit from resting more than 60 seconds and no clear differences beyond about 90 seconds. ACSM suggests at least 2–3 minutes between sets of heavy compound lifts and 1–2 minutes for assistance work. The evidence is limited, so the app's rest times (1–3.5 minutes) are guides, not rules.
 
+- **Claim:** Muscle growth happens across a wide range of rest periods, with a possible small benefit from resting more than 60 seconds.
+- **Evidence grade:** Limited
+- **Population:** 9 short studies, mostly in untrained participants.
+- **Agreement between sources:** The meta-analysis and ACSM's advice point the same way, but ACSM's longer rests for heavy lifts rest on lower evidence grades.
+- **Limitations:** Wide uncertainty, and strength outcomes were not analysed.
+
 <a id="src-singer-2024-rest"></a>
 #### Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy
 
@@ -148,6 +201,12 @@ Also relevant:
 ### Progressive overload and resistance-training guidelines
 
 **Evidence note** (`progression`): Gradually adding load or reps as you get stronger (progressive overload) is a core principle of ACSM's resistance-training position stand, which suggests adding about 2–10% load once you can do one or two reps more than the target on two consecutive sessions. WHO recommends muscle-strengthening work for all major muscle groups on two or more days a week. The app's double-progression rules apply these principles; they are not a separately tested protocol.
+
+- **Claim:** Gradually adding load or reps over time (progressive overload) supports continued gains in strength and muscle.
+- **Evidence grade:** Moderate
+- **Population:** ACSM summarises studies of healthy adults; WHO's guidance is for general health.
+- **Agreement between sources:** Both endorse regular, progressive strength training.
+- **Limitations:** ACSM's position stand is from 2009 and some of its advice rests on lower evidence grades. The app's double-progression rules apply the principle; they are not a separately tested protocol.
 
 <a id="src-acsm-2009-progression"></a>
 #### American College of Sports Medicine position stand. Progression models in resistance training for healthy adults
@@ -179,6 +238,12 @@ Also relevant:
 ### Protein intake
 
 **Evidence note** (`protein`): With resistance training, a meta-analysis found extra protein stopped adding measurable muscle gains at about 1.6 g per kg of body weight per day on average, with an upper confidence limit near 2.2 g/kg. The ISSN considers 1.4–2.0 g/kg a day sufficient for most exercising people, in meals of roughly 20–40 g, and notes higher intakes may help lean, trained people keep muscle during a calorie deficit. Individual needs vary, so targets are estimates.
+
+- **Claim:** With resistance training, extra protein stops adding measurable muscle gain at about 1.6 g per kg of body weight a day on average.
+- **Evidence grade:** Strong
+- **Population:** Healthy adults doing resistance training.
+- **Agreement between sources:** The meta-analysis and the ISSN position stands agree (ISSN: 1.4–2.0 g/kg a day for most exercising people).
+- **Limitations:** The breakpoint has a wide confidence interval (upper limit near 2.2 g/kg), and needs may be higher in a calorie deficit.
 
 <a id="src-morton-2018-protein"></a>
 #### A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults
@@ -215,6 +280,12 @@ Also relevant:
 
 **Evidence note** (`energy_deficit`): Slower weight loss helps leaner, trained people keep more muscle; contest-preparation guidance suggests losing roughly 0.5–1% of body weight per week, and leaner people should use smaller deficits. The app's default 20% deficit with a calorie floor is a moderate starting point, and the bodyweight trend over a few weeks is the better guide for adjusting it. These sources are mostly about athletes, so they are a cautious guide for everyone else.
 
+- **Claim:** Slower weight loss, roughly 0.5–1% of body weight a week, helps lean, trained people keep more muscle.
+- **Evidence grade:** Limited
+- **Population:** Mostly athletes, lean natural bodybuilders and people with obesity.
+- **Agreement between sources:** Both sources point the same way. Neither tested the app's default 20% deficit.
+- **Limitations:** Expert reviews of studies of varied quality; other people may lose weight faster or slower safely.
+
 <a id="src-aragon-2017-issn-diets"></a>
 #### International society of sports nutrition position stand: diets and body composition
 
@@ -243,6 +314,12 @@ Also relevant:
 ### Resting energy (BMR) estimate
 
 **Evidence note** (`bmr`): The app estimates resting energy with the Mifflin–St Jeor equation, developed in 498 healthy adults. A systematic review found it more likely than other common equations to land within 10% of measured resting metabolic rate, but individual errors can still be large. Calorie targets built on it, and the activity multipliers added on top, are estimates to adjust against real weight change.
+
+- **Claim:** The Mifflin–St Jeor equation is more likely than other common equations to estimate resting energy within 10%.
+- **Evidence grade:** Moderate
+- **Population:** Developed in 498 healthy US adults aged 19–78.
+- **Agreement between sources:** The systematic review supports it over the other equations it compared.
+- **Limitations:** Individual errors can be large, and may be larger in some age and ethnic groups. The activity multipliers added on top are not validated by these sources.
 
 <a id="src-mifflin-1990-ree"></a>
 #### A new predictive equation for resting energy expenditure in healthy individuals
@@ -273,6 +350,12 @@ Also relevant:
 
 **Evidence note** (`creatine`): Creatine monohydrate is the most studied form and is considered safe and well tolerated in healthy people at studied doses. A common approach is 3–5 g a day, which saturates muscle in about 3–4 weeks; an optional loading phase (about 0.3 g/kg a day for 5–7 days) gets there faster. A small early weight gain, mostly water, is the most consistently reported side effect, and people with kidney disease are advised to check with a doctor first.
 
+- **Claim:** Creatine monohydrate modestly supports strength and high-intensity training and is safe in healthy people at studied doses.
+- **Evidence grade:** Strong
+- **Population:** Healthy adults; safety evidence is strongest at studied doses.
+- **Agreement between sources:** Graded from one position stand that summarises a large body of trials.
+- **Limitations:** Some authors are industry consultants. People with kidney disease are advised to check with a doctor first.
+
 <a id="src-kreider-2017-issn-creatine"></a>
 #### International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine
 
@@ -291,6 +374,12 @@ Also relevant:
 ### Caffeine
 
 **Evidence note** (`caffeine`): Health Canada advises healthy adults to stay within 400 mg of caffeine a day (300 mg when pregnant, planning pregnancy or breastfeeding; 2.5 mg per kg for children and teens). The ISSN reports small-to-moderate performance benefits at about 3–6 mg/kg, most consistently for endurance, with wide individual differences and possible effects on sleep and anxiety. The app always defers to Health Canada's daily limit, even where research doses are higher.
+
+- **Claim:** Caffeine at about 3–6 mg per kg of body weight can modestly improve exercise performance, most consistently for endurance.
+- **Evidence grade:** Moderate
+- **Population:** Adults in exercise studies; responses vary widely between people.
+- **Agreement between sources:** The ISSN reports benefits. Health Canada's 400 mg daily limit is a safety limit, not performance advice, and the app always keeps to it.
+- **Limitations:** Research doses can exceed Health Canada's limit for heavier people, and caffeine can affect sleep and anxiety.
 
 <a id="src-guest-2021-issn-caffeine"></a>
 #### International society of sports nutrition position stand: caffeine and exercise performance
@@ -324,6 +413,12 @@ Also relevant:
 
 **Evidence note** (`electrolytes`): Sweat rates and sweat sodium vary widely, so ACSM recommends individual fluid plans that aim to avoid losing more than about 2% of body weight from water during exercise. Drinks with electrolytes and carbohydrate can help more than water in some conditions, such as long or hot sessions. The app's suggestion that most shorter gym sessions need only water and normal meals is general guidance rather than a finding of this source.
 
+- **Claim:** Drinks with electrolytes and carbohydrate can help more than water in long or hot sessions.
+- **Evidence grade:** Limited
+- **Population:** Mainly endurance and hot-weather exercise.
+- **Agreement between sources:** One position stand. The app's advice that shorter gym sessions usually need only water and meals is general guidance, not a finding of this source.
+- **Limitations:** Sweat rates and sweat sodium vary widely, so plans need to be individual.
+
 <a id="src-acsm-2007-fluid"></a>
 #### American College of Sports Medicine position stand. Exercise and fluid replacement
 
@@ -341,6 +436,12 @@ Also relevant:
 ### Vitamin D and vitamin/mineral supplements
 
 **Evidence note** (`vitamin_d`): Because season, sunscreen, age and skin pigmentation limit how much vitamin D people in Canada make from sunlight, Health Canada recommends a daily source: vitamin D foods or a 400 IU (10 µg) supplement for ages 2–50, and a daily 400 IU supplement from age 51. The adult upper limit is 4,000 IU (100 µg) a day, and too much from supplements can be harmful. Evidence that vitamin D supplements improve muscle strength is inconsistent.
+
+- **Claim:** Vitamin D supplements improve muscle strength.
+- **Evidence grade:** Conflicting
+- **Population:** General adult population; Health Canada's advice covers everyone in Canada by age group.
+- **Agreement between sources:** Evidence on strength is inconsistent. Health Canada's daily intake advice (400 IU from a supplement or food) is a public-health guideline, not graded here.
+- **Limitations:** The intake guidance does not address athletic performance. Too much vitamin D from supplements can be harmful (adult upper limit 4,000 IU a day).
 
 <a id="src-health-canada-vitamin-d"></a>
 #### Vitamin D
@@ -386,6 +487,12 @@ Also relevant:
 
 **Evidence note** (`supplement_quality`): In Canada, licensed natural health products carry an eight-digit NPN on the label, which means Health Canada reviewed the product for safety and efficacy. Health Canada also notes that most people do not need vitamin or mineral supplements if they eat a varied diet, apart from specific life stages.
 
+- **Claim:** Licensed natural health products in Canada carry an eight-digit NPN.
+- **Evidence grade:** Not graded (not a research claim)
+- **Population:** Not applicable: a regulatory fact.
+- **Agreement between sources:** Health Canada pages.
+- **Limitations:** An NPN does not mean a product suits a particular person.
+
 <a id="src-health-canada-npn"></a>
 #### Product Licensing (natural health products)
 
@@ -405,6 +512,12 @@ Also relevant:
 ### Sleep and recovery
 
 **Evidence note** (`sleep`): Adults are advised to sleep 7 or more hours a night on a regular basis. In athletes, extending sleep generally improved performance measures such as reaction time and sport skills, and naps helped after short nights, but the studies are few, small and of low to moderate quality. The app's readiness score uses sleep as one self-reported input; it is an estimate, not a measure of recovery.
+
+- **Claim:** Getting more sleep, or napping after a short night, improves athletic performance measures.
+- **Evidence grade:** Limited
+- **Population:** Studies of 9–31 athletes each; the general 7-hour advice is for adults aged 18–60.
+- **Agreement between sources:** The athlete studies point the same way, but there are few of them.
+- **Limitations:** Small studies of low to moderate quality, several at high risk of bias. The readiness score's use of sleep is the app's own estimate.
 
 <a id="src-watson-2015-sleep"></a>
 #### Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society
@@ -436,6 +549,12 @@ Also relevant:
 
 **Evidence note** (`deload`): A deload is a planned period of reduced training stress, usually fewer sets and sometimes lighter loads or stopping further from failure, meant to manage fatigue. Coaches commonly use about a week every 4–8 weeks, but this comes from an expert consensus (Delphi) study rather than controlled trials. The app's deload triggers (stalled lifts, low readiness, weeks since a lighter week) are its own rules of thumb.
 
+- **Claim:** Planned lighter weeks, about every 4–8 weeks, improve training results.
+- **Evidence grade:** Insufficient
+- **Population:** Expert coaches in a Delphi panel, not trial participants.
+- **Agreement between sources:** Expert consensus only; no controlled trials are in the registry.
+- **Limitations:** The app's deload triggers are its own rules of thumb.
+
 <a id="src-bell-2023-deload"></a>
 #### Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach
 
@@ -453,6 +572,12 @@ Also relevant:
 ### Exercise library licensing
 
 **Evidence note** (`exercise_library`): The app's exercise library was written for this project rather than imported from wger, whose code is licensed AGPL-3.0-or-later and whose exercise data carries per-entry Creative Commons licences. Writing original entries avoids share-alike and attribution obligations.
+
+- **Claim:** The exercise library is original to this project and not copied from wger.
+- **Evidence grade:** Not graded (not a research claim)
+- **Population:** Not applicable: a licensing fact.
+- **Agreement between sources:** The wger repository's licence terms.
+- **Limitations:** Licence terms are those stated on the access date.
 
 <a id="src-wger-licence"></a>
 #### wger: self-hosted fitness, nutrition and weight tracker (repository README, licence section)

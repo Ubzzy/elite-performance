@@ -3,7 +3,14 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EVIDENCE_NOTES, EVIDENCE_TOPICS, sourcesByIds, sourcesForTopic } from "./evidence";
+import {
+  EVIDENCE_GRADES,
+  EVIDENCE_NOTES,
+  EVIDENCE_TOPICS,
+  GRADING_STATEMENT,
+  sourcesByIds,
+  sourcesForTopic,
+} from "./evidence";
 import { renderResearchDoc } from "./render-doc";
 import { getSource, isKnownSourceId, RESEARCH_SOURCES, RESEARCH_TOPICS, shortCitation } from "./sources";
 
@@ -61,6 +68,20 @@ describe("evidence notes", () => {
       for (const id of n.sourceIds) expect(isKnownSourceId(id)).toBe(true);
       expect(sourcesForTopic(t).map((s) => s.id)).toEqual(n.sourceIds);
     }
+  });
+
+  it("grade every research claim and record population, agreement and limitations", () => {
+    const ungraded = EVIDENCE_TOPICS.filter((t) => EVIDENCE_NOTES[t].grade === null);
+    // Only rules and licences go ungraded; everything else is a research claim.
+    expect(ungraded.sort()).toEqual(["exercise_library", "supplement_quality"]);
+    for (const t of EVIDENCE_TOPICS) {
+      const n = EVIDENCE_NOTES[t];
+      if (n.grade !== null) expect(EVIDENCE_GRADES).toContain(n.grade);
+      for (const field of [n.claim, n.population, n.agreement, n.limitations]) {
+        expect(field.trim().length, `${t}`).toBeGreaterThan(10);
+      }
+    }
+    expect(GRADING_STATEMENT).toMatch(/project's own/);
   });
 
   it("every registry source is used by at least one note", () => {

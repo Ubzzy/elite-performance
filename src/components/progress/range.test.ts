@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { previousCovered, resolveRange, rollingWeeks, shiftBucket } from "./range";
+import { previousCovered, resolveRange, rollingWeeks, shiftBucket, trackedSpan } from "./range";
 
 describe("rollingWeeks", () => {
   it("splits an equal-length range into full weeks ending today", () => {
@@ -35,5 +35,24 @@ describe("previousCovered", () => {
     expect(previousCovered(r, r.previous!.from)).toBe(true);
     expect(previousCovered(r, "2026-11-20")).toBe(false);
     expect(previousCovered(resolveRange("all", "2026-12-26", "2026-01-01"), "2026-01-01")).toBe(false);
+  });
+});
+
+describe("trackedSpan", () => {
+  const r = resolveRange("12w", "2026-12-26", null);
+
+  it("uses the whole range when tracking started before it", () => {
+    expect(trackedSpan(r, "2026-01-01")).toEqual({ from: r.from, days: 84, weeks: 12, partial: false });
+    expect(trackedSpan(r, null)).toEqual({ from: r.from, days: 84, weeks: 12, partial: false });
+  });
+
+  it("starts at the first session when that's inside the range", () => {
+    // Six weeks of history in a 12-week view: averages cover six weeks, not twelve.
+    const s = trackedSpan(r, "2026-11-15");
+    expect(s).toEqual({ from: "2026-11-15", days: 42, weeks: 6, partial: true });
+  });
+
+  it("never divides by less than one week", () => {
+    expect(trackedSpan(r, "2026-12-25").weeks).toBe(1);
   });
 });

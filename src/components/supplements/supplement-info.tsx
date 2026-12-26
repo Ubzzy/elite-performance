@@ -3,10 +3,17 @@
 import { AlertTriangle } from "lucide-react";
 
 import { SourceList } from "@/components/research/source-list";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GENERAL_SUPPLEMENT_DISCLAIMER, SUPPLEMENT_INFO } from "@/lib/domain/supplements";
-import { sourcesByIds } from "@/lib/research/evidence";
+import {
+  EVIDENCE_GRADE_LABEL,
+  EVIDENCE_GRADE_MEANING,
+  EVIDENCE_NOTES,
+  GRADING_STATEMENT,
+  sourcesByIds,
+} from "@/lib/research/evidence";
 
 import { SUPPLEMENT_KINDS } from "./supplement-dialog";
 
@@ -51,6 +58,7 @@ export function SupplementInfo() {
                     ))}
                   </ul>
                 </div>
+                <EvidenceGradeBlock topic={info.evidenceTopic} />
                 <div>
                   <h4 className="mb-1.5 font-semibold">Evidence notes</h4>
                   <ul className="flex list-disc flex-col gap-1 pl-5 text-muted marker:text-subtle">
@@ -77,5 +85,30 @@ export function SupplementInfo() {
         </Tabs>
       </CardContent>
     </Card>
+  );
+}
+
+function EvidenceGradeBlock({ topic }: { topic: keyof typeof EVIDENCE_NOTES | null }) {
+  const note = topic ? EVIDENCE_NOTES[topic] : null;
+  return (
+    <div className="rounded-lg border border-border bg-surface-2/60 p-3">
+      <h4 className="mb-1.5 flex flex-wrap items-center gap-2 font-semibold">
+        Evidence grade
+        <Badge variant={note?.grade === "strong" ? "success" : "neutral"}>
+          {note?.grade ? EVIDENCE_GRADE_LABEL[note.grade] : "Not graded"}
+        </Badge>
+      </h4>
+      {note?.grade ? (
+        <p className="leading-relaxed text-muted">
+          <span className="text-foreground">Claim graded:</span> {note.claim}{" "}
+          {EVIDENCE_GRADE_MEANING[note.grade]}
+        </p>
+      ) : (
+        <p className="leading-relaxed text-muted">
+          Products in this group vary too much for one grade. Check the evidence for the specific product.
+        </p>
+      )}
+      <p className="mt-1.5 text-xs text-muted">{GRADING_STATEMENT}</p>
+    </div>
   );
 }

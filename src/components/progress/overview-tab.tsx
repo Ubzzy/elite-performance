@@ -7,6 +7,7 @@ import { CalendarHeatmap, type HeatmapDay } from "@/components/charts/calendar-h
 import { compactNumber, shortDate } from "@/components/charts/theme";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Stat } from "@/components/ui/stat";
+import { toIsoDate } from "@/lib/data/store";
 import { addDaysIso, parseIsoDate, sessionLocalDate } from "@/lib/domain/coach/context";
 import { plannedSessionsPerWeek } from "@/lib/domain/coach/insights";
 import { sessionVolumeKg, workingSets } from "@/lib/domain/training";
@@ -21,6 +22,7 @@ import {
   previousCovered,
   rollingWeeks,
   shiftBucket,
+  trackedSpan,
   type ResolvedRange,
 } from "./range";
 import { Panel, signed, StatCard } from "./shared";
@@ -50,9 +52,13 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
   const covered = previousCovered(range, earliestSession);
   const prev =
     covered && range.previous ? sessions.filter((s) => inRange(sessionLocalDate(s), range.previous!)) : null;
-  const weeks = range.days / 7;
-  const perWeek = inR.length / weeks;
-  const prevPerWeek = prev ? prev.length / weeks : null;
+  // Averages start when the user started (first session or program start), so
+  // weeks before they ever trained don't count as missed.
+  const programStart = program ? toIsoDate(new Date(program.createdAt)) : null;
+  const startedOn = [earliestSession, programStart].filter((d): d is string => d !== null).sort()[0] ?? null;
+  const span = trackedSpan(range, startedOn);
+  const perWeek = inR.length / span.weeks;
+  const prevPerWeek = prev ? prev.length / (range.days / 7) : null;
   const volume = inR.reduce((v, s) => v + sessionVolumeKg(s.sets), 0);
   const prevVolume = prev ? prev.reduce((v, s) => v + sessionVolumeKg(s.sets), 0) : null;
 
@@ -123,7 +129,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
   const days: HeatmapDay[] = [];
   for (let d = range.from; d <= range.to; d = addDaysIso(d, 1)) {
     const sets = setsByDay.get(d) ?? 0;
-    const planned = trainingWeekdays.has(parseIsoDate(d).getDay() as Weekday);
+    const planned = d >= span.from && trainingWeekdays.has(parseIsoDate(d).getDay() as Weekday);
     days.push({
       date: d,
       value: sets,
@@ -197,7 +203,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
                   ? "positive"
                   : "negative"
             }
-            hint={`${inR.length} sessions in ${RANGE_LABEL[range.key].toLowerCase()}${plannedText ? ` · ${plannedText}/wk` : ""}${perWeekDelta === null && noComparison ? `. ${noComparison}.` : ""}`}
+            hint={`${inR.length} sessions ${span.partial ? `since you started on ${shortDate(span.from)}` : `in ${RANGE_LABEL[range.key].toLowerCase()}`}${plannedText ? ` · ${plannedText}/wk` : ""}${perWeekDelta === null && noComparison ? `. ${noComparison}.` : ""}`}
           />
         </StatCard>
         <StatCard>

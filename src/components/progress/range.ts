@@ -103,3 +103,19 @@ export function rollingWeeks(from: string, to: string): WeekBucket[] {
 export function shiftBucket(b: WeekBucket, days: number): WeekBucket {
   return { from: addDaysIso(b.from, -days), to: addDaysIso(b.to, -days), days: b.days };
 }
+
+/**
+ * The part of a range since the user started tracking (first session or
+ * program start, whichever is earlier). Averages and "planned, not logged"
+ * days use this, so weeks before the user ever trained don't count as missed.
+ * `weeks` is never below one week, so a few days of data don't read as a
+ * huge weekly rate.
+ */
+export function trackedSpan(
+  range: { from: string; to: string },
+  startedOn: string | null,
+): { from: string; days: number; weeks: number; partial: boolean } {
+  const from = startedOn && startedOn > range.from ? (startedOn > range.to ? range.to : startedOn) : range.from;
+  const days = daysBetweenIso(from, range.to) + 1;
+  return { from, days, weeks: Math.max(days, 7) / 7, partial: from > range.from };
+}

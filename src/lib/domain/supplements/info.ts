@@ -7,6 +7,7 @@
  * (src/lib/research/sources.ts) that back each entry's evidence-based
  * statements; the UI lists them as "Sources".
  */
+import type { ResearchTopic } from "@/lib/research/sources";
 import type { SupplementKind } from "@/lib/types";
 
 export interface SupplementInfo {
@@ -17,6 +18,11 @@ export interface SupplementInfo {
   cautions: string[];
   /** Registry source ids backing this entry (see docs/RESEARCH_SOURCES.md). */
   sourceIds: string[];
+  /**
+   * Evidence topic whose graded claim applies (src/lib/research/evidence.ts).
+   * Null when there is no single claim to grade.
+   */
+  evidenceTopic: ResearchTopic | null;
 }
 
 export const GENERAL_SUPPLEMENT_DISCLAIMER =
@@ -43,6 +49,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "If you have kidney disease or have been told to limit protein, check with your doctor before increasing intake.",
     ],
     sourceIds: ["morton-2018-protein", "jager-2017-issn-protein"],
+    evidenceTopic: "protein",
   },
   creatine: {
     title: "Creatine monohydrate",
@@ -65,6 +72,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Choose a third-party tested product.",
     ],
     sourceIds: ["kreider-2017-issn-creatine"],
+    evidenceTopic: "creatine",
   },
   electrolytes: {
     title: "Electrolytes",
@@ -86,6 +94,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Seek medical help for dizziness, confusion or cramping that does not settle with rest.",
     ],
     sourceIds: ["acsm-2007-fluid"],
+    evidenceTopic: "electrolytes",
   },
   caffeine: {
     title: "Caffeine",
@@ -108,6 +117,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Check labels: pre-workouts and energy drinks can contain a lot of caffeine per serving. Don't combine several sources or take more than labelled.",
     ],
     sourceIds: ["health-canada-caffeine", "guest-2021-issn-caffeine"],
+    evidenceTopic: "caffeine",
   },
   vitamin_mineral: {
     title: "Vitamins & minerals",
@@ -130,6 +140,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Talk to a healthcare provider before starting if you are pregnant, take medication, or have a medical condition.",
     ],
     sourceIds: ["health-canada-supplement-advice", "health-canada-vitamin-d", "nih-ods-vitamin-d", "health-canada-npn"],
+    evidenceTopic: "vitamin_d",
   },
   other: {
     title: "Other supplements",
@@ -151,6 +162,7 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Stop and seek medical advice if you notice side effects.",
     ],
     sourceIds: ["health-canada-npn"],
+    evidenceTopic: null,
   },
 };
 
