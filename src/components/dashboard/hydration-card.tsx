@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Droplets, Pill, Plus } from "lucide-react";
-import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -57,7 +56,13 @@ export function HydrationCard({
   const reminders = supplements.filter((s) => s.reminder && !log.supplementsTaken.includes(s.id));
 
   return (
-    <ModuleCard title="Water & supplements" icon={Droplets} tone="secondary" className={className}>
+    <ModuleCard
+      title="Water & supplements"
+      icon={Droplets}
+      tone="secondary"
+      link={{ href: "/app/supplements", label: "Manage", srLabel: "Manage supplements" }}
+      className={className}
+    >
       <div className="flex flex-1 flex-col gap-5">
         <div className="flex flex-col gap-2.5">
           <div className="flex items-end justify-between gap-3">
@@ -92,12 +97,7 @@ export function HydrationCard({
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-muted">Supplements</p>
-            <Link href="/app/supplements" className="text-xs font-semibold text-muted hover:text-foreground">
-              Manage
-            </Link>
-          </div>
+          <h3 className="text-xs font-medium text-muted">Supplements</h3>
           {supplements.length === 0 ? (
             <p className="text-sm text-muted">
               None set up. Supplements are optional; food and sleep come first.

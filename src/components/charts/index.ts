@@ -6,3 +6,4 @@ export { Sparkline } from "./sparkline";
 export { MiniBars, type MiniBar } from "./mini-bars";
 export { CalendarHeatmap, type HeatmapDay } from "./calendar-heatmap";
 export { CHART, compactNumber, shortDate, toneColor, type ChartTone } from "./theme";
+export { DayColumns, type DayColumn, type DayColumnsProps } from "./day-columns";

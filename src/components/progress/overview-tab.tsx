@@ -1,19 +1,28 @@
 "use client";
 
+import { BarChart3 } from "lucide-react";
 import * as React from "react";
 
 import { CalendarHeatmap, type HeatmapDay } from "@/components/charts/calendar-heatmap";
-import { ColumnChart } from "@/components/charts/column-chart";
 import { compactNumber, shortDate } from "@/components/charts/theme";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Stat } from "@/components/ui/stat";
 import { addDaysIso, parseIsoDate, sessionLocalDate } from "@/lib/domain/coach/context";
+import { plannedSessionsPerWeek } from "@/lib/domain/coach/insights";
 import { sessionVolumeKg, workingSets } from "@/lib/domain/training";
 import { formatLength, formatWeight, fromKg, unitLabels } from "@/lib/domain/units";
+import { groupThousands } from "@/lib/training/workout";
 import type { BodyMetric, Profile, Program, SessionWithSets, Weekday } from "@/lib/types";
-import { BarChart3 } from "lucide-react";
 
-import { RANGE_LABEL, inRange, weekStart, weeksBetween, type ResolvedRange } from "./range";
+import { ComparisonBarChart } from "./charts";
+import {
+  RANGE_LABEL,
+  inRange,
+  previousCovered,
+  rollingWeeks,
+  shiftBucket,
+  type ResolvedRange,
+} from "./range";
 import { Panel, signed, StatCard } from "./shared";
 
 export interface OverviewTabProps {
@@ -36,7 +45,11 @@ function firstLast(metrics: BodyMetric[], key: "weightKg" | "waistCm", r: { from
 export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: OverviewTabProps) {
   const units = profile.units;
   const inR = sessions.filter((s) => inRange(sessionLocalDate(s), range));
-  const prev = range.previous ? sessions.filter((s) => inRange(sessionLocalDate(s), range.previous!)) : null;
+  const earliestSession = sessions.map(sessionLocalDate).sort()[0] ?? null;
+  // Compare with the previous period only when training history reaches back that far.
+  const covered = previousCovered(range, earliestSession);
+  const prev =
+    covered && range.previous ? sessions.filter((s) => inRange(sessionLocalDate(s), range.previous!)) : null;
   const weeks = range.days / 7;
   const perWeek = inR.length / weeks;
   const prevPerWeek = prev ? prev.length / weeks : null;
@@ -66,17 +79,37 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
   const volPct = pctChange(volume, prevVolume);
   const perWeekDelta = prevPerWeek === null ? null : Math.round((perWeek - prevPerWeek) * 10) / 10;
 
-  // Weekly volume (Monday weeks).
-  const weekly = weeksBetween(range.from, range.to).map((w) => {
-    const ss = inR.filter((s) => weekStart(sessionLocalDate(s)) === w);
+  // Weekly volume and sessions in 7-day buckets ending today, so the previous
+  // period lines up bucket for bucket.
+  const inBucket = (s: SessionWithSets, b: { from: string; to: string }) => inRange(sessionLocalDate(s), b);
+  const planned = plannedSessionsPerWeek(program?.plan);
+  const weekly = rollingWeeks(range.from, range.to).map((b) => {
+    const ss = inR.filter((s) => inBucket(s, b));
     const kg = ss.reduce((v, s) => v + sessionVolumeKg(s.sets), 0);
+    let previous: number | null = null;
+    if (prev) {
+      const pb = shiftBucket(b, range.days);
+      const ps = prev.filter((s) => inBucket(s, pb));
+      previous = Math.round(
+        fromKg(
+          ps.reduce((v, s) => v + sessionVolumeKg(s.sets), 0),
+          units,
+        ),
+      );
+    }
     return {
-      week: w,
+      week: b.to,
+      from: b.from,
+      days: b.days,
       volume: Math.round(fromKg(kg, units)),
+      previous,
       sets: ss.reduce((n, s) => n + workingSets(s.sets).length, 0),
       sessions: ss.length,
     };
   });
+  const weekText = (row: Record<string, unknown>) =>
+    `${shortDate(String(row.from))} – ${shortDate(String(row.week))}${(row.days as number) < 7 ? ` (${row.days as number} days)` : ""}`;
+  const plannedText = planned > 0 ? `${planned} planned` : null;
 
   // Consistency calendar.
   const setsByDay = new Map<string, number>();
@@ -100,6 +133,9 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
   }
   const trainedDays = days.filter((d) => d.value > 0).length;
   const wl = unitLabels(units).weight;
+  const noComparison = range.previous
+    ? `Comparison needs ${RANGE_LABEL[range.key].toLowerCase()} of earlier history`
+    : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -115,7 +151,13 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
             }
             trend={weight && weight.count > 1 ? trend(weight.last - weight.first) : undefined}
             tone={weight ? weightTone(Math.round((weight.last - weight.first) * 10) / 10) : "neutral"}
-            hint={!weight ? "No weigh-ins in range" : undefined}
+            hint={
+              !weight
+                ? "No weigh-ins in range"
+                : weight.count < 2
+                  ? "Log 2+ weigh-ins to see the change"
+                  : undefined
+            }
           />
         </StatCard>
         <StatCard>
@@ -129,7 +171,13 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
             }
             trend={waist && waist.count > 1 ? trend(waist.last - waist.first) : undefined}
             tone={waist ? waistTone(Math.round((waist.last - waist.first) * 10) / 10) : "neutral"}
-            hint={!waist ? "No measurements in range" : undefined}
+            hint={
+              !waist
+                ? "No measurements in range"
+                : waist.count < 2
+                  ? "Log 2+ measurements to see the change"
+                  : undefined
+            }
           />
         </StatCard>
         <StatCard>
@@ -149,13 +197,17 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
                   ? "positive"
                   : "negative"
             }
-            hint={`${inR.length} sessions in ${RANGE_LABEL[range.key].toLowerCase()}`}
+            hint={`${inR.length} sessions in ${RANGE_LABEL[range.key].toLowerCase()}${plannedText ? ` · ${plannedText}/wk` : ""}${perWeekDelta === null && noComparison ? `. ${noComparison}.` : ""}`}
           />
         </StatCard>
         <StatCard>
           <Stat
             label="Total volume"
-            value={compactNumber(Math.round(fromKg(volume, units)))}
+            value={
+              Math.round(fromKg(volume, units)) >= 100_000
+                ? compactNumber(Math.round(fromKg(volume, units)))
+                : groupThousands(Math.round(fromKg(volume, units)))
+            }
             unit={wl}
             delta={
               volPct !== null
@@ -164,7 +216,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
             }
             trend={volPct !== null ? trend(volPct) : undefined}
             tone={volPct === null || volPct === 0 ? "neutral" : volPct > 0 ? "positive" : "negative"}
-            hint="Weight × reps, working sets"
+            hint={`Weight × reps, working sets${volPct === null && noComparison ? `. ${noComparison}.` : ""}`}
           />
         </StatCard>
       </div>
@@ -176,25 +228,72 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
           description="Completed workouts show up here as weekly volume and a consistency calendar."
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-5">
+        <>
+          <div className="grid gap-4 lg:grid-cols-5">
+            <Panel
+              className="lg:col-span-3"
+              title={`Weekly volume (${wl})`}
+              description={
+                prev
+                  ? `Weight × reps across working sets per 7 days. Dashed line: the same week in the previous ${RANGE_LABEL[range.key].toLowerCase()}.`
+                  : `Weight × reps across working sets per 7 days.${noComparison ? ` ${noComparison} for a previous-period line.` : ""}`
+              }
+            >
+              <ComparisonBarChart
+                data={weekly}
+                categoryKey="week"
+                series={{ key: "volume", label: "This period" }}
+                comparison={prev ? { key: "previous", label: "Previous period" } : undefined}
+                axisTitle={`${wl} per week`}
+                valueFormatter={(v) => `${groupThousands(Math.round(v))} ${wl}`}
+                categoryFormatter={(w) => shortDate(w)}
+                label={`Weekly training volume in ${wl}, ${shortDate(range.from)} to ${shortDate(range.to)}${prev ? ", with the previous period for comparison" : ""}`}
+                footer={(row) => (
+                  <>
+                    <span className="block">{weekText(row)}</span>
+                    <span className="block">
+                      {row.sets as number} working sets · {row.sessions as number} sessions
+                    </span>
+                  </>
+                )}
+                height={250}
+              />
+            </Panel>
+            <Panel
+              className="lg:col-span-2"
+              title="Sessions per week"
+              description={
+                planned > 0
+                  ? `Completed workouts per 7 days against your plan of ${planned} per week.`
+                  : "Completed workouts per 7 days. Activate a plan to compare with a weekly target."
+              }
+            >
+              <ComparisonBarChart
+                data={weekly}
+                categoryKey="week"
+                series={{ key: "sessions", label: "Sessions", tone: "secondary" }}
+                target={planned > 0 ? { value: planned, label: "Plan" } : undefined}
+                axisTitle="sessions per week"
+                valueFormatter={(v, k) =>
+                  k === "target" ? `${v}/wk` : `${v} ${v === 1 ? "session" : "sessions"}`
+                }
+                categoryFormatter={(w) => shortDate(w)}
+                label={`Completed sessions per week${planned > 0 ? ` against a plan of ${planned} per week` : ""}`}
+                footer={(row) => (
+                  <>
+                    <span className="block">{weekText(row)}</span>
+                    {planned > 0 ? (
+                      <span className="block">
+                        {Math.min(row.sessions as number, planned)} of {planned} planned
+                      </span>
+                    ) : null}
+                  </>
+                )}
+                height={250}
+              />
+            </Panel>
+          </div>
           <Panel
-            className="lg:col-span-3"
-            title="Weekly volume"
-            description={`Weight × reps across working sets, in ${wl}. Hover a week for sets and sessions.`}
-          >
-            <ColumnChart
-              data={weekly}
-              categoryKey="week"
-              series={[{ key: "volume", label: "Volume" }]}
-              categoryFormatter={(w) => shortDate(w)}
-              valueFormatter={(v) => `${compactNumber(v)}${wl === "kg" ? " kg" : " lb"}`}
-              label={`Weekly training volume in ${wl} from ${shortDate(range.from)} to ${shortDate(range.to)}`}
-              footer={(row) => `${row.sets as number} sets · ${row.sessions as number} sessions`}
-              height={260}
-            />
-          </Panel>
-          <Panel
-            className="lg:col-span-2"
             title="Consistency"
             description={`${trainedDays} training days in ${RANGE_LABEL[range.key].toLowerCase()}. Darker means more working sets.`}
           >
@@ -205,7 +304,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
               legend={{ low: "Less", high: "More" }}
             />
           </Panel>
-        </div>
+        </>
       )}
     </div>
   );

@@ -1,7 +1,8 @@
-import { AlertCircle, ArrowRight, Lightbulb, Sparkles } from "lucide-react";
+import { AlertCircle, Lightbulb, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import type { CoachInsight } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,11 @@ export function InsightCard({ insights, className }: { insights: CoachInsight[];
     <ModuleCard
       title="Coaching insight"
       icon={Lightbulb}
-      link={{ href: "/app/coach", label: "Coach" }}
+      link={{
+        href: "/app/coach",
+        label: insights.length > 1 ? `All ${insights.length}` : "Coach",
+        srLabel: insights.length > 1 ? `All ${insights.length} insights in Coach` : "Coach: open AI coach",
+      }}
       className={className}
     >
       {top ? (
@@ -41,24 +46,23 @@ export function InsightCard({ insights, className }: { insights: CoachInsight[];
               {SEVERITY[top.severity].label}
             </Badge>
             <p className="text-base font-semibold leading-snug tracking-tight">{top.title}</p>
-            <p className="text-sm leading-relaxed text-muted">{top.body}</p>
+            <p className="max-w-prose text-sm leading-relaxed text-muted">{top.body}</p>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] text-subtle">Rule-based, from your logged data</span>
-            <Link
-              href="/app/coach"
-              className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-accent hover:bg-accent-soft"
-            >
-              {insights.length > 1 ? `See all ${insights.length} in Coach` : "See all in Coach"}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
+          <p className="text-xs text-subtle">
+            {insights.length > 1 ? `1 of ${insights.length} insights. ` : ""}Rule-based, from your logged
+            data.
+          </p>
         </div>
       ) : (
-        <p className="text-sm text-muted">
-          Insights appear once there&apos;s a little history to learn from: a few sessions, check-ins or
-          weigh-ins. Nothing is guessed.
-        </p>
+        <div className="flex flex-1 flex-col items-start gap-3">
+          <p className="text-sm text-muted">
+            Insights appear once there&apos;s a little history to learn from: a few sessions, check-ins or
+            weigh-ins. Nothing is guessed.
+          </p>
+          <Link href="/app/recovery" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            Do a 30-second check-in
+          </Link>
+        </div>
       )}
     </ModuleCard>
   );

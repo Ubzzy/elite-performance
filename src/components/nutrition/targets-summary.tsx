@@ -12,6 +12,8 @@ import { formatVolume, formatWeight } from "@/lib/domain/units";
 import { grams, kcal } from "@/lib/nutrition-ui/entries";
 import type { Macros, NutritionOverrides, UnitSystem } from "@/lib/types";
 
+import { MacroDonut } from "./macro-donut";
+
 const OVERRIDE_LABEL: Record<keyof NutritionOverrides, string> = {
   calories: "calories",
   proteinG: "protein",
@@ -137,28 +139,31 @@ export function TargetsSummary({ targets, consumed, overrides, units, actions }:
           </div>
         </div>
 
-        <ul className="flex flex-col gap-3">
-          {bars.map((b) => (
-            <li key={b.key} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="font-medium">{b.label}</span>
-                <span className="tabular text-muted">
-                  {consumed ? `${grams(b.eaten)} / ` : ""}
-                  {grams(b.target)} g
-                </span>
-              </div>
-              {consumed ? (
-                <Progress
-                  value={b.eaten}
-                  max={b.target}
-                  tone={b.tone}
-                  label={b.label}
-                  valueText={`${grams(b.eaten)} of ${grams(b.target)} g`}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-5 sm:grid-cols-2 sm:items-center">
+          <MacroDonut macros={consumed ?? targets} caption={consumed ? "Eaten" : "Target"} />
+          <ul className="flex flex-col gap-3">
+            {bars.map((b) => (
+              <li key={b.key} className="flex flex-col gap-1.5">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="font-medium">{b.label}</span>
+                  <span className="tabular text-muted">
+                    {consumed ? `${grams(b.eaten)} / ` : ""}
+                    {grams(b.target)} g
+                  </span>
+                </div>
+                {consumed ? (
+                  <Progress
+                    value={b.eaten}
+                    max={b.target}
+                    tone={b.tone}
+                    label={b.label}
+                    valueText={`${grams(b.eaten)} of ${grams(b.target)} g`}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <details className="group rounded-lg border border-border bg-surface-2/60 px-4 py-3 text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-foreground marker:text-muted">

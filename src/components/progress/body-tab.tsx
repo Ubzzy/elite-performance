@@ -3,7 +3,6 @@
 import { Pencil, Ruler, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { TrendLineChart } from "@/components/charts/trend-line-chart";
 import { shortDate } from "@/components/charts/theme";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -17,6 +16,9 @@ import { newId } from "@/lib/data/store";
 import { formatLength, formatWeight, fromCm, fromKg, toCm, toKg, unitLabels } from "@/lib/domain/units";
 import type { BodyMetric, Profile, UnitSystem } from "@/lib/types";
 
+import { daysBetweenIso } from "@/lib/domain/coach/context";
+
+import { NotEnoughData, TrendChart } from "./charts";
 import { RANGE_LABEL, inRange, type ResolvedRange } from "./range";
 import { Panel, signed } from "./shared";
 
@@ -197,6 +199,12 @@ export function BodyTab({ profile, range, today, bodyMetrics, onChanged }: BodyT
   const startValue = chartData[0]?.value;
   const unitText = (kind: Kind) =>
     kind === "weight" ? ` ${labels.weight}` : kind === "length" ? ` ${labels.length}` : "%";
+  const unitName = (kind: Kind) =>
+    kind === "weight" ? labels.weight : kind === "length" ? labels.length : "%";
+  // A trend needs at least two readings at least a week apart.
+  const spanDays =
+    chartData.length > 1 ? daysBetweenIso(chartData[0].date, chartData[chartData.length - 1].date) : 0;
+  const enoughForTrend = chartData.length > 1 && spanDays >= 7;
 
   const existingForDate = byDate.get(date);
 
@@ -271,8 +279,8 @@ export function BodyTab({ profile, range, today, bodyMetrics, onChanged }: BodyT
 
         <Panel
           className="lg:col-span-3"
-          title="Trend"
-          description={`Compared with the start of the last ${RANGE_LABEL[range.key].toLowerCase()}.`}
+          title={selected ? `${selected.label} trend (${unitName(selected.kind)})` : "Trend"}
+          description={`Compared with the first reading in the last ${RANGE_LABEL[range.key].toLowerCase()}.`}
           actions={
             available.length > 0 && selected ? (
               <div className="w-40">
@@ -288,19 +296,33 @@ export function BodyTab({ profile, range, today, bodyMetrics, onChanged }: BodyT
         >
           {selected && chartData.length > 0 ? (
             <div className="flex flex-col gap-4">
-              <TrendLineChart
-                data={chartData}
-                xKey="date"
-                series={[{ key: "value", label: selected.label, tone: "secondary" }]}
-                valueFormatter={(v) => `${Math.round(v * 10) / 10}${unitText(selected.kind)}`}
-                reference={
-                  chartData.length > 1 && startValue !== undefined
-                    ? { value: startValue, label: "Start" }
-                    : undefined
-                }
-                label={`${selected.label} from ${shortDate(chartData[0].date)} to ${shortDate(chartData[chartData.length - 1].date)}`}
-                height={250}
-              />
+              {enoughForTrend ? (
+                <TrendChart
+                  data={chartData}
+                  xKey="date"
+                  series={{ key: "value", label: selected.label, tone: "secondary" }}
+                  axisTitle={`${selected.label.toLowerCase()}, ${unitName(selected.kind)}${selected.kind === "pct" ? " (estimate)" : ""}`}
+                  valueFormatter={(v) => `${Math.round(v * 10) / 10}${unitText(selected.kind)}`}
+                  reference={startValue !== undefined ? { value: startValue, label: "Start" } : undefined}
+                  label={`${selected.label} from ${shortDate(chartData[0].date)} to ${shortDate(chartData[chartData.length - 1].date)}`}
+                  height={240}
+                />
+              ) : (
+                <NotEnoughData
+                  need={
+                    selected.kind === "weight"
+                      ? "Log 2+ weigh-ins over a week to see a trend."
+                      : `Log 2+ ${selected.label.toLowerCase()} measurements over a week to see a trend.`
+                  }
+                  height={180}
+                >
+                  <p className="tabular mt-1 text-xs text-subtle">
+                    {chartData.length === 1
+                      ? `1 reading so far: ${Math.round(chartData[0].value * 10) / 10}${unitText(selected.kind)} on ${shortDate(chartData[0].date)}.`
+                      : `${chartData.length} readings over ${spanDays} ${spanDays === 1 ? "day" : "days"} so far.`}
+                  </p>
+                </NotEnoughData>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[22rem] text-sm">
                   <caption className="sr-only">Change in each measurement over the selected range</caption>

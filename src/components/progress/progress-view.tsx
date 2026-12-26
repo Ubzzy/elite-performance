@@ -14,17 +14,19 @@ import { BodyTab } from "./body-tab";
 import { NutritionTab } from "./nutrition-tab";
 import { OverviewTab } from "./overview-tab";
 import { PhotosTab } from "./photos-tab";
+import { RecordsTab } from "./records-tab";
 import { RANGE_SHORT, RANGES, isRangeKey, resolveRange, type RangeKey } from "./range";
 import { LoadError, TabSkeleton } from "./shared";
 import { StrengthTab } from "./strength-tab";
 import { VolumeTab } from "./volume-tab";
 
-const TABS = ["overview", "body", "strength", "volume", "photos", "nutrition"] as const;
+const TABS = ["overview", "body", "strength", "records", "volume", "photos", "nutrition"] as const;
 type TabKey = (typeof TABS)[number];
 const TAB_LABEL: Record<TabKey, string> = {
   overview: "Overview",
   body: "Body",
   strength: "Strength",
+  records: "Records",
   volume: "Volume",
   photos: "Photos",
   nutrition: "Nutrition",
@@ -100,6 +102,9 @@ export function ProgressView() {
         </TabsContent>
         <TabsContent value="strength">
           <StrengthTab {...common} sessions={data.sessions} />
+        </TabsContent>
+        <TabsContent value="records">
+          <RecordsTab {...common} sessions={data.sessions} />
         </TabsContent>
         <TabsContent value="volume">
           <VolumeTab {...common} sessions={data.sessions} program={data.program} />

@@ -11,6 +11,7 @@ import { MealList } from "@/components/nutrition/meal-list";
 import { MealSuggestions } from "@/components/nutrition/meal-suggestions";
 import { TargetsSummary } from "@/components/nutrition/targets-summary";
 import { WaterCard } from "@/components/nutrition/water-card";
+import { WeekTrendsCard } from "@/components/nutrition/week-trends-card";
 import { WorkoutGuidanceCard } from "@/components/nutrition/workout-guidance-card";
 import { CheckinForm } from "@/components/recovery/checkin-form";
 import { CheckinHistory } from "@/components/recovery/checkin-history";
@@ -23,6 +24,7 @@ import type { FoodEntry, RecoveryCheckin } from "@/lib/types";
 
 import { draftFrom } from "./recovery";
 import { groupBySlot } from "./entries";
+import { dailyTotals } from "./trends";
 
 const profile = {
   sex: "male" as const,
@@ -113,6 +115,24 @@ describe("render smoke", () => {
     expect(html).toContain("Copy yesterday");
     expect(html).toContain("Training day: Upper A");
     expect(html).toContain("750 ml");
+    expect(html).toContain("Eaten · % of kcal");
+  });
+
+  it("renders the weekly trends card without inventing data", () => {
+    const targets = calculateTargets(profile);
+    const days = dailyTotals(
+      [entry, { ...entry, id: "e2", eatenOn: "2026-12-24" }],
+      "2026-12-20",
+      "2026-12-26",
+    );
+    const html = renderToStaticMarkup(h(WeekTrendsCard, { days, targets, today: "2026-12-26" }));
+    expect(html).toContain("This week");
+    expect(html).toContain("Target hit 0/1 days");
+    expect(html).not.toMatch(/NaN|undefined/);
+    const empty = renderToStaticMarkup(
+      h(WeekTrendsCard, { days: dailyTotals([], "2026-12-20", "2026-12-26"), targets, today: "2026-12-26" }),
+    );
+    expect(empty).toContain("Not enough data yet");
   });
 
   it("renders recovery and supplement components", () => {

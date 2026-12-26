@@ -13,10 +13,13 @@
  *   load is not tracked (`bodyweight: true`: bodyweight drills, bands,
  *   conditioning and mobility).
  * - `avoidWith` tags are movement preferences, not medical advice.
+ * - `level` is relative technical difficulty and `mistakes` lists 1–3 common
+ *   technique errors; both feed the library's technique guide.
  */
 import type { Equipment, Exercise, Limitation, MovementPattern, MuscleGroup } from "@/lib/types";
 
 type Kind = Exercise["kind"];
+type Difficulty = NonNullable<Exercise["difficulty"]>;
 
 interface Def {
   id: string;
@@ -30,6 +33,10 @@ interface Def {
   avoid?: Limitation[];
   subs: string[];
   inc?: number;
+  /** Relative technical difficulty (library filter). */
+  level: Difficulty;
+  /** 1–3 common technique mistakes, written for this project. */
+  mistakes: string[];
 }
 
 function defaultIncrement(equipment: Equipment[]): number {
@@ -54,6 +61,8 @@ function ex(d: Def): Exercise {
     avoidWith: d.avoid ?? [],
     substitutes: d.subs,
     loadIncrementKg: inc,
+    difficulty: d.level,
+    commonMistakes: d.mistakes,
   };
   if (inc === 0) out.bodyweight = true;
   return out;
@@ -76,6 +85,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["shoulder_sensitive"],
     subs: ["dumbbell-bench-press", "machine-chest-press", "push-up"],
+    level: "intermediate",
+    mistakes: [
+      "Bouncing the bar off the chest instead of touching under control",
+      "Letting the shoulder blades drift apart so the shoulders roll forward",
+      "Flaring the elbows straight out to the sides",
+    ],
   }),
   ex({
     id: "dumbbell-bench-press",
@@ -91,6 +106,12 @@ export const EXERCISES: Exercise[] = [
       "Press up and slightly in without clanking the weights",
     ],
     subs: ["machine-chest-press", "barbell-bench-press", "push-up"],
+    level: "beginner",
+    mistakes: [
+      "Stopping halfway down instead of using the full range",
+      "Flaring the elbows straight out to the sides",
+      "Letting the dumbbells drift apart and wobble at the bottom",
+    ],
   }),
   ex({
     id: "machine-chest-press",
@@ -106,6 +127,12 @@ export const EXERCISES: Exercise[] = [
       "Control the return for two seconds",
     ],
     subs: ["dumbbell-bench-press", "barbell-bench-press", "push-up"],
+    level: "beginner",
+    mistakes: [
+      "Seat set so the handles sit at the neck or belly instead of mid-chest",
+      "Letting the shoulders roll forward off the pad at the end of each press",
+      "Letting the weight stack slam between reps",
+    ],
   }),
   ex({
     id: "push-up",
@@ -122,6 +149,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["wrist_sensitive"],
     subs: ["dumbbell-bench-press", "machine-chest-press", "feet-elevated-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Letting the hips sag or pike up",
+      "Flaring the elbows straight out to the sides",
+      "Cutting the range short at the bottom",
+    ],
   }),
 
   // ---------------------------------------------------------- Upper chest
@@ -140,6 +173,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["shoulder_sensitive"],
     subs: ["incline-dumbbell-press", "low-to-high-cable-fly", "feet-elevated-push-up"],
+    level: "intermediate",
+    mistakes: [
+      "Setting the bench so steep it turns into a shoulder press",
+      "Bouncing the bar off the upper chest",
+      "Losing the shoulder-blade squeeze as the set gets hard",
+    ],
   }),
   ex({
     id: "incline-dumbbell-press",
@@ -155,6 +194,12 @@ export const EXERCISES: Exercise[] = [
       "Press up in a gentle arc toward each other",
     ],
     subs: ["incline-barbell-press", "low-to-high-cable-fly", "feet-elevated-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Setting the bench too steep",
+      "Letting the dumbbells drift wide past the shoulders at the bottom",
+      "Arching the lower back off the bench to finish reps",
+    ],
   }),
   ex({
     id: "low-to-high-cable-fly",
@@ -170,6 +215,12 @@ export const EXERCISES: Exercise[] = [
       "Feel the stretch at the bottom without letting the shoulders roll forward",
     ],
     subs: ["incline-dumbbell-press", "feet-elevated-push-up", "incline-barbell-press"],
+    level: "beginner",
+    mistakes: [
+      "Bending and straightening the elbows so it becomes a press",
+      "Going too heavy and shortening the stretch at the bottom",
+      "Shrugging the shoulders up as the hands meet",
+    ],
   }),
   ex({
     id: "feet-elevated-push-up",
@@ -186,6 +237,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["wrist_sensitive"],
     subs: ["incline-dumbbell-press", "push-up", "low-to-high-cable-fly"],
+    level: "intermediate",
+    mistakes: [
+      "Letting the hips sag as the set gets hard",
+      "Poking the head forward instead of lowering the chest",
+      "Raising the feet so high the shoulders take over",
+    ],
   }),
 
   // ---------------------------------------------------------- Front delts
@@ -204,6 +261,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_overhead_pressing", "shoulder_sensitive"],
     subs: ["seated-dumbbell-shoulder-press", "landmine-press", "incline-dumbbell-press"],
+    level: "intermediate",
+    mistakes: [
+      "Leaning back and arching the lower back to finish the press",
+      "Pressing the bar out in front of the face instead of straight up",
+      "Losing the glute and trunk brace between reps",
+    ],
   }),
   ex({
     id: "seated-dumbbell-shoulder-press",
@@ -220,6 +283,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_overhead_pressing", "shoulder_sensitive"],
     subs: ["barbell-overhead-press", "landmine-press", "incline-dumbbell-press", "pike-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Arching the lower back away from the pad",
+      "Lowering only a few inches instead of to ear height",
+      "Clanking the dumbbells together at the top",
+    ],
   }),
   ex({
     id: "landmine-press",
@@ -235,6 +304,12 @@ export const EXERCISES: Exercise[] = [
       "Let the shoulder blade glide around the ribs at the top",
     ],
     subs: ["seated-dumbbell-shoulder-press", "incline-dumbbell-press", "pike-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Shrugging the shoulder up toward the ear",
+      "Twisting the torso to move the bar",
+      "Pressing straight up instead of along the bar's arc",
+    ],
   }),
   ex({
     id: "pike-push-up",
@@ -251,6 +326,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_overhead_pressing", "wrist_sensitive", "shoulder_sensitive"],
     subs: ["seated-dumbbell-shoulder-press", "landmine-press", "feet-elevated-push-up"],
+    level: "intermediate",
+    mistakes: [
+      "Letting the hips drop so it turns into a regular push-up",
+      "Flaring the elbows wide",
+      "Lowering the face instead of the top of the head",
+    ],
   }),
 
   // ----------------------------------------------------------- Side delts
@@ -267,6 +348,12 @@ export const EXERCISES: Exercise[] = [
       "Lower slowly; no swinging",
     ],
     subs: ["cable-lateral-raise", "band-lateral-raise"],
+    level: "beginner",
+    mistakes: [
+      "Swinging the weights up with the hips and knees",
+      "Shrugging the traps as the arms rise",
+      "Choosing a load so heavy the range shrinks",
+    ],
   }),
   ex({
     id: "cable-lateral-raise",
@@ -281,6 +368,12 @@ export const EXERCISES: Exercise[] = [
       "Keep tension at the bottom instead of resting",
     ],
     subs: ["dumbbell-lateral-raise", "band-lateral-raise"],
+    level: "beginner",
+    mistakes: [
+      "Leaning away from the stack to sling the handle up",
+      "Shrugging toward the ear at the top",
+      "Letting the stack rest between reps",
+    ],
   }),
   ex({
     id: "band-lateral-raise",
@@ -295,6 +388,11 @@ export const EXERCISES: Exercise[] = [
       "Pause briefly at the top and lower under control",
     ],
     subs: ["dumbbell-lateral-raise", "cable-lateral-raise"],
+    level: "beginner",
+    mistakes: [
+      "Using a band so strong you have to shrug to finish",
+      "Letting the band snap the arms back down",
+    ],
   }),
 
   // ----------------------------------------------------------- Rear delts
@@ -312,6 +410,12 @@ export const EXERCISES: Exercise[] = [
       "Finish with elbows high and knuckles pointing back",
     ],
     subs: ["dumbbell-reverse-fly", "band-pull-apart", "prone-y-t-raise"],
+    level: "beginner",
+    mistakes: [
+      "Pulling to the chest with low elbows, turning it into a row",
+      "Leaning back to move more weight",
+      "Shrugging the shoulders up toward the ears",
+    ],
   }),
   ex({
     id: "dumbbell-reverse-fly",
@@ -327,6 +431,12 @@ export const EXERCISES: Exercise[] = [
       "Avoid shrugging; keep the neck long",
     ],
     subs: ["cable-face-pull", "band-pull-apart", "prone-y-t-raise"],
+    level: "beginner",
+    mistakes: [
+      "Standing up taller as the set goes on",
+      "Bending the elbows more and more so it becomes a row",
+      "Shrugging the shoulders toward the ears",
+    ],
   }),
   ex({
     id: "band-pull-apart",
@@ -342,6 +452,12 @@ export const EXERCISES: Exercise[] = [
       "Return slowly, keeping the ribs down",
     ],
     subs: ["cable-face-pull", "dumbbell-reverse-fly", "prone-y-t-raise"],
+    level: "beginner",
+    mistakes: [
+      "Bending the elbows to make it easier",
+      "Arching the lower back and flaring the ribs",
+      "Letting the band snap back instead of returning slowly",
+    ],
   }),
   ex({
     id: "prone-y-t-raise",
@@ -357,6 +473,12 @@ export const EXERCISES: Exercise[] = [
       "Move from the shoulder blades, not the lower back",
     ],
     subs: ["band-pull-apart", "dumbbell-reverse-fly", "cable-face-pull"],
+    level: "beginner",
+    mistakes: [
+      "Arching the lower back to lift the arms higher",
+      "Shrugging the shoulders up toward the ears",
+      "Rushing between positions without a pause",
+    ],
   }),
 
   // ------------------------------------------------------- Lats & back
@@ -374,6 +496,12 @@ export const EXERCISES: Exercise[] = [
       "Chin over the bar, then lower all the way under control",
     ],
     subs: ["lat-pulldown", "band-lat-pulldown", "single-arm-dumbbell-row"],
+    level: "intermediate",
+    mistakes: [
+      "Stopping short of a full hang at the bottom",
+      "Kicking or swinging to get the chin over",
+      "Craning the neck to reach the bar",
+    ],
   }),
   ex({
     id: "lat-pulldown",
@@ -389,6 +517,12 @@ export const EXERCISES: Exercise[] = [
       "Let the arms fully straighten at the top for a lat stretch",
     ],
     subs: ["pull-up", "band-lat-pulldown", "single-arm-dumbbell-row"],
+    level: "beginner",
+    mistakes: [
+      "Leaning far back so it turns into a row",
+      "Rocking the torso to yank the bar down",
+      "Not letting the arms straighten at the top",
+    ],
   }),
   ex({
     id: "band-lat-pulldown",
@@ -404,6 +538,12 @@ export const EXERCISES: Exercise[] = [
       "Squeeze the lats for a beat before returning",
     ],
     subs: ["lat-pulldown", "pull-up", "doorframe-row"],
+    level: "beginner",
+    mistakes: [
+      "Letting the band pull the arms up too fast",
+      "Shrugging the shoulders up at the top",
+      "Pulling with the hands instead of driving the elbows down",
+    ],
   }),
   ex({
     id: "single-arm-dumbbell-row",
@@ -419,6 +559,12 @@ export const EXERCISES: Exercise[] = [
       "Lower to a full stretch without twisting the torso",
     ],
     subs: ["seated-cable-row", "chest-supported-row", "doorframe-row"],
+    level: "beginner",
+    mistakes: [
+      "Twisting the torso to heave the weight up",
+      "Rowing toward the chest with the elbow flared out",
+      "Rounding the back to reach the stretch",
+    ],
   }),
   ex({
     id: "seated-cable-row",
@@ -434,6 +580,12 @@ export const EXERCISES: Exercise[] = [
       "Reach forward at the end of each rep without rounding",
     ],
     subs: ["chest-supported-row", "single-arm-dumbbell-row", "doorframe-row"],
+    level: "beginner",
+    mistakes: [
+      "Rocking back and forth to move the weight",
+      "Shrugging the shoulders up toward the ears",
+      "Rounding the lower back at the reach",
+    ],
   }),
   ex({
     id: "barbell-row",
@@ -450,6 +602,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_heavy_spinal_loading"],
     subs: ["chest-supported-row", "seated-cable-row", "single-arm-dumbbell-row"],
+    level: "intermediate",
+    mistakes: [
+      "Standing more upright as the set goes on",
+      "Jerking the bar up with the lower back",
+      "Letting the back round under the load",
+    ],
   }),
   ex({
     id: "chest-supported-row",
@@ -465,6 +623,12 @@ export const EXERCISES: Exercise[] = [
       "Keep your chest on the pad the whole set",
     ],
     subs: ["seated-cable-row", "single-arm-dumbbell-row", "doorframe-row"],
+    level: "beginner",
+    mistakes: [
+      "Lifting the chest off the pad to finish reps",
+      "Shrugging instead of pulling the elbows back",
+      "Cutting the stretch short at the bottom",
+    ],
   }),
   ex({
     id: "doorframe-row",
@@ -480,6 +644,12 @@ export const EXERCISES: Exercise[] = [
       "Pull your chest to the frame; walk feet closer to make it harder",
     ],
     subs: ["single-arm-dumbbell-row", "seated-cable-row", "band-lat-pulldown"],
+    level: "beginner",
+    mistakes: [
+      "Using a door or frame that can move or isn't sturdy",
+      "Letting the hips sag on the way up",
+      "Pulling with the arms while the shoulders round forward",
+    ],
   }),
 
   // ---------------------------------------------------------------- Traps
@@ -497,6 +667,12 @@ export const EXERCISES: Exercise[] = [
       "Pause at the top; no rolling",
     ],
     subs: ["farmer-carry", "prone-y-t-raise"],
+    level: "beginner",
+    mistakes: [
+      "Rolling the shoulders in circles",
+      "Bending the elbows to help lift",
+      "Bouncing through short reps with a heavy load",
+    ],
   }),
   ex({
     id: "farmer-carry",
@@ -512,6 +688,12 @@ export const EXERCISES: Exercise[] = [
       "Crush the handles; do not let the shoulders slump",
     ],
     subs: ["suitcase-carry", "dumbbell-shrug", "dead-hang"],
+    level: "beginner",
+    mistakes: [
+      "Leaning or swaying from side to side",
+      "Letting the shoulders round forward",
+      "Taking long, slow strides",
+    ],
   }),
 
   // --------------------------------------------------------------- Biceps
@@ -526,6 +708,12 @@ export const EXERCISES: Exercise[] = [
     cues: ["Elbows stay pinned at your sides", "Curl without leaning back", "Lower for a slow two count"],
     avoid: ["wrist_sensitive"],
     subs: ["dumbbell-curl", "hammer-curl", "band-curl"],
+    level: "beginner",
+    mistakes: [
+      "Leaning back and swinging the bar up",
+      "Letting the elbows drift forward",
+      "Dropping the bar on the way down",
+    ],
   }),
   ex({
     id: "dumbbell-curl",
@@ -537,6 +725,12 @@ export const EXERCISES: Exercise[] = [
     kind: "isolation",
     cues: ["Rotate palms up as you curl", "Keep upper arms still", "Straighten fully at the bottom"],
     subs: ["barbell-curl", "hammer-curl", "band-curl"],
+    level: "beginner",
+    mistakes: [
+      "Swinging the dumbbells with the hips",
+      "Letting the elbows drift forward at the top",
+      "Stopping before the arms straighten at the bottom",
+    ],
   }),
   ex({
     id: "hammer-curl",
@@ -551,6 +745,12 @@ export const EXERCISES: Exercise[] = [
       "No swinging; control the way down",
     ],
     subs: ["dumbbell-curl", "band-curl", "barbell-curl"],
+    level: "beginner",
+    mistakes: [
+      "Swinging the body to start each rep",
+      "Letting the elbows travel forward",
+      "Rushing the lowering phase",
+    ],
   }),
   ex({
     id: "band-curl",
@@ -566,6 +766,12 @@ export const EXERCISES: Exercise[] = [
       "Resist the band on the way down",
     ],
     subs: ["dumbbell-curl", "hammer-curl", "barbell-curl"],
+    level: "beginner",
+    mistakes: [
+      "Letting the band snap the hands back down",
+      "Letting the elbows drift forward",
+      "Standing on too little band so tension disappears",
+    ],
   }),
 
   // -------------------------------------------------------------- Triceps
@@ -582,6 +788,12 @@ export const EXERCISES: Exercise[] = [
       "Only the forearms move",
     ],
     subs: ["overhead-cable-triceps-extension", "dumbbell-overhead-triceps-extension", "close-grip-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Letting the elbows drift forward or flare out",
+      "Leaning over the bar to push with bodyweight",
+      "Stopping before the arms are fully straight",
+    ],
   }),
   ex({
     id: "overhead-cable-triceps-extension",
@@ -597,6 +809,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["shoulder_sensitive"],
     subs: ["cable-triceps-pushdown", "dumbbell-overhead-triceps-extension", "close-grip-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Letting the elbows flare wide",
+      "Arching the lower back as the rope travels",
+      "Cutting the stretch short behind the head",
+    ],
   }),
   ex({
     id: "dumbbell-overhead-triceps-extension",
@@ -612,6 +830,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["shoulder_sensitive"],
     subs: ["overhead-cable-triceps-extension", "cable-triceps-pushdown", "close-grip-push-up"],
+    level: "beginner",
+    mistakes: [
+      "Letting the elbows flare wide",
+      "Flaring the ribs and arching the lower back",
+      "Lowering only a short distance",
+    ],
   }),
   ex({
     id: "close-grip-push-up",
@@ -628,6 +852,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["wrist_sensitive"],
     subs: ["cable-triceps-pushdown", "dumbbell-overhead-triceps-extension", "push-up"],
+    level: "intermediate",
+    mistakes: [
+      "Placing the hands so close the wrists bend uncomfortably",
+      "Letting the elbows flare away from the ribs",
+      "Letting the hips sag",
+    ],
   }),
 
   // ------------------------------------------------------------- Forearms
@@ -645,6 +875,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["wrist_sensitive"],
     subs: ["farmer-carry", "dead-hang", "hammer-curl"],
+    level: "beginner",
+    mistakes: [
+      "Using a load so heavy the range gets tiny",
+      "Lifting the forearms off the thighs",
+      "Bouncing the dumbbell at the bottom",
+    ],
   }),
   ex({
     id: "dead-hang",
@@ -660,6 +896,11 @@ export const EXERCISES: Exercise[] = [
       "Breathe steadily and stop before your grip fails abruptly",
     ],
     subs: ["farmer-carry", "dumbbell-wrist-curl"],
+    level: "beginner",
+    mistakes: [
+      "Holding the breath during the hang",
+      "Letting go suddenly instead of stepping down before the grip fails",
+    ],
   }),
 
   // ------------------------------------------------------------------ Core
@@ -677,6 +918,12 @@ export const EXERCISES: Exercise[] = [
       "Exhale fully as you extend; stop if the back arches",
     ],
     subs: ["plank", "bird-dog", "cable-crunch"],
+    level: "beginner",
+    mistakes: [
+      "Letting the lower back arch off the floor",
+      "Moving the arm and leg too fast",
+      "Holding the breath instead of exhaling",
+    ],
   }),
   ex({
     id: "plank",
@@ -692,6 +939,12 @@ export const EXERCISES: Exercise[] = [
       "End the set when the hips start to sag",
     ],
     subs: ["dead-bug", "side-plank", "pallof-press"],
+    level: "beginner",
+    mistakes: [
+      "Letting the hips sag toward the floor",
+      "Piking the hips high to make it easier",
+      "Holding the breath",
+    ],
   }),
   ex({
     id: "hanging-knee-raise",
@@ -707,6 +960,12 @@ export const EXERCISES: Exercise[] = [
       "Lower slowly to stop any swinging",
     ],
     subs: ["cable-crunch", "dead-bug", "plank"],
+    level: "intermediate",
+    mistakes: [
+      "Swinging the legs for momentum",
+      "Lifting only the knees without curling the pelvis",
+      "Dropping the legs quickly on the way down",
+    ],
   }),
   ex({
     id: "cable-crunch",
@@ -721,6 +980,12 @@ export const EXERCISES: Exercise[] = [
       "Pause in the crunch, then return slowly",
     ],
     subs: ["hanging-knee-raise", "dead-bug", "plank"],
+    level: "beginner",
+    mistakes: [
+      "Pulling the rope down with the arms",
+      "Sitting the hips back so it becomes a hip hinge",
+      "Rushing the return instead of controlling it",
+    ],
   }),
   ex({
     id: "pallof-press",
@@ -736,6 +1001,12 @@ export const EXERCISES: Exercise[] = [
       "Hold two seconds, bring it back, repeat",
     ],
     subs: ["side-plank", "suitcase-carry", "dead-bug"],
+    level: "beginner",
+    mistakes: [
+      "Letting the torso rotate toward the pulley",
+      "Standing so close to the stack there is little tension",
+      "Shrugging the shoulders as the arms extend",
+    ],
   }),
   ex({
     id: "side-plank",
@@ -751,6 +1022,12 @@ export const EXERCISES: Exercise[] = [
       "Bend the bottom knee to make it easier",
     ],
     subs: ["pallof-press", "suitcase-carry", "copenhagen-plank"],
+    level: "beginner",
+    mistakes: [
+      "Letting the hips drop toward the floor",
+      "Rolling the chest forward or back",
+      "Placing the elbow away from under the shoulder",
+    ],
   }),
   ex({
     id: "suitcase-carry",
@@ -766,6 +1043,12 @@ export const EXERCISES: Exercise[] = [
       "Switch hands each set",
     ],
     subs: ["farmer-carry", "side-plank", "pallof-press"],
+    level: "beginner",
+    mistakes: [
+      "Leaning toward or away from the weight",
+      "Hiking the free shoulder up",
+      "Rushing so the steps get sloppy",
+    ],
   }),
   ex({
     id: "copenhagen-plank",
@@ -781,6 +1064,12 @@ export const EXERCISES: Exercise[] = [
       "Start with the knee on the support; progress to the ankle",
     ],
     subs: ["machine-hip-adduction", "side-plank"],
+    level: "advanced",
+    mistakes: [
+      "Starting with the support at the ankle before the knee version is easy",
+      "Letting the hips sag or rotate",
+      "Holding past the point where form breaks down",
+    ],
   }),
   ex({
     id: "bird-dog",
@@ -796,6 +1085,12 @@ export const EXERCISES: Exercise[] = [
       "Pause, return slowly, alternate sides",
     ],
     subs: ["dead-bug", "plank"],
+    level: "beginner",
+    mistakes: [
+      "Letting the hips rotate open as the leg lifts",
+      "Lifting the leg so high the lower back arches",
+      "Rushing from side to side",
+    ],
   }),
 
   // ----------------------------------------------------------------- Quads
@@ -814,6 +1109,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_heavy_spinal_loading", "avoid_deep_knee_flexion"],
     subs: ["goblet-squat", "leg-press", "bulgarian-split-squat"],
+    level: "advanced",
+    mistakes: [
+      "Letting the knees cave inward",
+      "Shifting onto the toes so the heels lift",
+      "Losing the brace so the hips rise faster than the chest",
+    ],
   }),
   ex({
     id: "goblet-squat",
@@ -830,6 +1131,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_deep_knee_flexion"],
     subs: ["leg-press", "bodyweight-box-squat", "bulgarian-split-squat"],
+    level: "beginner",
+    mistakes: [
+      "Letting the heels lift off the floor",
+      "Letting the knees cave inward",
+      "Rounding the back to reach extra depth",
+    ],
   }),
   ex({
     id: "leg-press",
@@ -846,6 +1153,12 @@ export const EXERCISES: Exercise[] = [
     ],
     subs: ["goblet-squat", "barbell-back-squat", "bodyweight-box-squat"],
     inc: 5,
+    level: "beginner",
+    mistakes: [
+      "Lowering so deep the hips curl off the pad",
+      "Locking the knees hard at the top",
+      "Pressing through the toes so the heels lift",
+    ],
   }),
   ex({
     id: "bulgarian-split-squat",
@@ -862,6 +1175,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_deep_knee_flexion"],
     subs: ["reverse-lunge", "goblet-squat", "leg-press"],
+    level: "intermediate",
+    mistakes: [
+      "Setting the front foot so close the heel lifts",
+      "Pushing off with the back foot",
+      "Letting the front knee cave inward",
+    ],
   }),
   ex({
     id: "reverse-lunge",
@@ -878,6 +1197,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_deep_knee_flexion"],
     subs: ["bulgarian-split-squat", "bodyweight-box-squat", "goblet-squat"],
+    level: "beginner",
+    mistakes: [
+      "Dropping the back knee hard into the floor",
+      "Pushing up mostly with the back leg",
+      "Letting the front knee cave inward",
+    ],
   }),
   ex({
     id: "leg-extension",
@@ -892,6 +1217,12 @@ export const EXERCISES: Exercise[] = [
       "Lower slowly; avoid kicking the weight up",
     ],
     subs: ["leg-press", "bodyweight-box-squat"],
+    level: "beginner",
+    mistakes: [
+      "Kicking the weight up with momentum",
+      "Letting the hips lift off the seat",
+      "Dropping the weight quickly on the way down",
+    ],
   }),
   ex({
     id: "bodyweight-box-squat",
@@ -906,6 +1237,12 @@ export const EXERCISES: Exercise[] = [
       "Use a lower box or slower tempo to progress",
     ],
     subs: ["goblet-squat", "leg-press", "reverse-lunge"],
+    level: "beginner",
+    mistakes: [
+      "Dropping onto the box instead of touching lightly",
+      "Rocking forward to stand up",
+      "Letting the knees cave inward",
+    ],
   }),
 
   // ------------------------------------------------------------ Hamstrings
@@ -924,6 +1261,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_heavy_spinal_loading"],
     subs: ["dumbbell-romanian-deadlift", "seated-leg-curl", "barbell-hip-thrust"],
+    level: "intermediate",
+    mistakes: [
+      "Rounding the back to reach lower",
+      "Bending the knees so much it becomes a squat",
+      "Letting the bar drift away from the legs",
+    ],
   }),
   ex({
     id: "dumbbell-romanian-deadlift",
@@ -939,6 +1282,12 @@ export const EXERCISES: Exercise[] = [
       "Stand up by driving the hips forward",
     ],
     subs: ["romanian-deadlift", "seated-leg-curl", "sliding-leg-curl"],
+    level: "beginner",
+    mistakes: [
+      "Rounding the back to reach lower",
+      "Bending the knees so much it becomes a squat",
+      "Letting the dumbbells drift forward away from the legs",
+    ],
   }),
   ex({
     id: "conventional-deadlift",
@@ -955,6 +1304,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_heavy_spinal_loading"],
     subs: ["romanian-deadlift", "dumbbell-romanian-deadlift", "barbell-hip-thrust"],
+    level: "advanced",
+    mistakes: [
+      "Letting the hips shoot up before the bar moves",
+      "Rounding the lower back off the floor",
+      "Leaning back past upright at lockout",
+    ],
   }),
   ex({
     id: "seated-leg-curl",
@@ -969,6 +1324,12 @@ export const EXERCISES: Exercise[] = [
       "Return slowly to a full stretch",
     ],
     subs: ["sliding-leg-curl", "dumbbell-romanian-deadlift"],
+    level: "beginner",
+    mistakes: [
+      "Leaving the thigh pad loose so the hips lift",
+      "Letting the weight snap back up",
+      "Cutting the stretch short at the top",
+    ],
   }),
   ex({
     id: "sliding-leg-curl",
@@ -984,6 +1345,12 @@ export const EXERCISES: Exercise[] = [
       "Slide out slowly while keeping the hips lifted",
     ],
     subs: ["seated-leg-curl", "dumbbell-romanian-deadlift", "glute-bridge"],
+    level: "intermediate",
+    mistakes: [
+      "Letting the hips drop as the heels slide out",
+      "Sliding out too fast with no control",
+      "Pushing through the toes instead of the heels",
+    ],
   }),
 
   // ---------------------------------------------------------------- Glutes
@@ -1001,6 +1368,12 @@ export const EXERCISES: Exercise[] = [
       "Finish with shins vertical and glutes squeezed, not with an arched back",
     ],
     subs: ["glute-bridge", "dumbbell-romanian-deadlift"],
+    level: "intermediate",
+    mistakes: [
+      "Arching the lower back to finish the rep",
+      "Placing the feet too far out or too close",
+      "Pushing through the toes instead of the heels",
+    ],
   }),
   ex({
     id: "glute-bridge",
@@ -1016,6 +1389,12 @@ export const EXERCISES: Exercise[] = [
       "Pause two seconds at the top; go single-leg to progress",
     ],
     subs: ["barbell-hip-thrust", "sliding-leg-curl"],
+    level: "beginner",
+    mistakes: [
+      "Arching the lower back instead of squeezing the glutes",
+      "Placing the feet so far away the hamstrings cramp",
+      "Dropping the hips without a pause at the top",
+    ],
   }),
 
   // ---------------------------------------------------------------- Calves
@@ -1032,6 +1411,12 @@ export const EXERCISES: Exercise[] = [
       "Rise as high as you can and hold for a beat",
     ],
     subs: ["single-leg-calf-raise"],
+    level: "beginner",
+    mistakes: [
+      "Bouncing out of the bottom",
+      "Bending the knees to help lift",
+      "Cutting the range short at the top and bottom",
+    ],
   }),
   ex({
     id: "single-leg-calf-raise",
@@ -1046,6 +1431,12 @@ export const EXERCISES: Exercise[] = [
       "Hold a dumbbell when reps get easy",
     ],
     subs: ["standing-calf-raise"],
+    level: "beginner",
+    mistakes: [
+      "Bouncing out of the bottom",
+      "Leaning heavily on the support for help",
+      "Rushing through partial reps",
+    ],
   }),
 
   // ----------------------------------------------- Abductors & adductors
@@ -1063,6 +1454,12 @@ export const EXERCISES: Exercise[] = [
       "Control the pads back together",
     ],
     subs: ["banded-lateral-walk", "side-lying-hip-abduction"],
+    level: "beginner",
+    mistakes: [
+      "Using momentum to fling the pads open",
+      "Letting the pads slam back together",
+      "Shortening the range as the weight goes up",
+    ],
   }),
   ex({
     id: "banded-lateral-walk",
@@ -1077,6 +1474,12 @@ export const EXERCISES: Exercise[] = [
       "Keep toes forward and the torso still",
     ],
     subs: ["machine-hip-abduction", "side-lying-hip-abduction"],
+    level: "beginner",
+    mistakes: [
+      "Letting the feet snap together between steps",
+      "Swaying the torso side to side",
+      "Letting the knees cave inward",
+    ],
   }),
   ex({
     id: "side-lying-hip-abduction",
@@ -1092,6 +1495,12 @@ export const EXERCISES: Exercise[] = [
       "Lower slowly; do not roll the hips back",
     ],
     subs: ["banded-lateral-walk", "machine-hip-abduction"],
+    level: "beginner",
+    mistakes: [
+      "Rolling the hips back so the leg swings forward",
+      "Lifting so high the side hikes up",
+      "Pointing the toes toward the ceiling",
+    ],
   }),
   ex({
     id: "machine-hip-adduction",
@@ -1106,6 +1515,12 @@ export const EXERCISES: Exercise[] = [
       "Open slowly; widen the range over the weeks",
     ],
     subs: ["copenhagen-plank"],
+    level: "beginner",
+    mistakes: [
+      "Starting with a range wider than feels comfortable",
+      "Letting the pads fly open between reps",
+      "Using momentum instead of a squeeze and pause",
+    ],
   }),
 
   // ---------------------------------------------------------- Conditioning
@@ -1124,6 +1539,11 @@ export const EXERCISES: Exercise[] = [
     ],
     subs: ["brisk-walk", "kettlebell-swing"],
     inc: 0,
+    level: "beginner",
+    mistakes: [
+      "Riding so hard you can no longer talk in sentences",
+      "Setting the seat so low the knees stay very bent",
+    ],
   }),
   ex({
     id: "brisk-walk",
@@ -1139,6 +1559,11 @@ export const EXERCISES: Exercise[] = [
       "Stand tall and let the arms swing naturally",
     ],
     subs: ["zone2-bike"],
+    level: "beginner",
+    mistakes: [
+      "Strolling too slowly to raise your breathing",
+      "Leaning on the treadmill handrails at a steep incline",
+    ],
   }),
   ex({
     id: "kettlebell-swing",
@@ -1154,6 +1579,12 @@ export const EXERCISES: Exercise[] = [
       "Arms are ropes; the hips do the work",
     ],
     subs: ["zone2-bike", "brisk-walk"],
+    level: "intermediate",
+    mistakes: [
+      "Squatting the bell instead of hinging",
+      "Lifting the bell with the arms and shoulders",
+      "Leaning back at the top of the swing",
+    ],
   }),
   ex({
     id: "box-jump",
@@ -1170,6 +1601,12 @@ export const EXERCISES: Exercise[] = [
     ],
     avoid: ["avoid_jumping"],
     subs: ["kettlebell-swing", "bodyweight-box-squat"],
+    level: "intermediate",
+    mistakes: [
+      "Choosing a box so high you land in a deep squat",
+      "Jumping back down instead of stepping",
+      "Landing stiff-legged or with the knees caving in",
+    ],
   }),
 
   // -------------------------------------------------------------- Mobility
@@ -1187,6 +1624,8 @@ export const EXERCISES: Exercise[] = [
       "Breathe out as you rotate; keep the knees together",
     ],
     subs: ["doorway-pec-stretch", "hip-90-90"],
+    level: "beginner",
+    mistakes: ["Letting the knees separate so the lower back twists", "Forcing the top arm to the floor"],
   }),
   ex({
     id: "hip-90-90",
@@ -1202,6 +1641,8 @@ export const EXERCISES: Exercise[] = [
       "Use your hands for support at first",
     ],
     subs: ["hip-flexor-stretch", "hamstring-floss"],
+    level: "beginner",
+    mistakes: ["Slumping and rounding the back", "Forcing the knees down to the floor"],
   }),
   ex({
     id: "ankle-rock",
@@ -1216,6 +1657,8 @@ export const EXERCISES: Exercise[] = [
       "Move the foot back as the range improves",
     ],
     subs: ["hip-90-90", "hamstring-floss"],
+    level: "beginner",
+    mistakes: ["Letting the heel lift off the floor", "Letting the knee cave inward"],
   }),
   ex({
     id: "hip-flexor-stretch",
@@ -1231,6 +1674,11 @@ export const EXERCISES: Exercise[] = [
       "Reach the same-side arm overhead for more stretch",
     ],
     subs: ["hip-90-90", "hamstring-floss"],
+    level: "beginner",
+    mistakes: [
+      "Arching the lower back instead of tucking the pelvis",
+      "Lunging so far forward the stretch shifts to the knee",
+    ],
   }),
   ex({
     id: "doorway-pec-stretch",
@@ -1246,6 +1694,11 @@ export const EXERCISES: Exercise[] = [
       "Keep it mild; back off if you feel any pinching",
     ],
     subs: ["thoracic-rotation"],
+    level: "beginner",
+    mistakes: [
+      "Pushing through pinching or tingling in the shoulder",
+      "Placing the elbow well above shoulder height",
+    ],
   }),
   ex({
     id: "hamstring-floss",
@@ -1260,6 +1713,8 @@ export const EXERCISES: Exercise[] = [
       "Stay in a comfortable range; no forcing",
     ],
     subs: ["hip-90-90", "hip-flexor-stretch"],
+    level: "beginner",
+    mistakes: ["Yanking into a hard stretch", "Moving so fast it becomes a kick"],
   }),
 ];
 

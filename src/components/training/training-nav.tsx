@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, History } from "lucide-react";
+import { BookOpen, CalendarDays, History, PersonStanding } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/app/training", label: "Plan", icon: CalendarDays },
   { href: "/app/training/library", label: "Library", icon: BookOpen },
+  { href: "/app/training/muscles", label: "Muscles", icon: PersonStanding },
   { href: "/app/training/history", label: "History", icon: History },
 ] as const;
 

@@ -45,6 +45,27 @@ describe("exercise library", () => {
     }
   });
 
+  it("gives every exercise a difficulty and 1–3 concise common mistakes", () => {
+    const levels = new Set<string>();
+    for (const e of EXERCISES) {
+      expect(["beginner", "intermediate", "advanced"], e.id).toContain(e.difficulty);
+      levels.add(e.difficulty ?? "");
+      const mistakes = e.commonMistakes ?? [];
+      expect(mistakes.length, e.id).toBeGreaterThanOrEqual(1);
+      expect(mistakes.length, e.id).toBeLessThanOrEqual(3);
+      expect(new Set(mistakes).size, e.id).toBe(mistakes.length);
+      for (const m of mistakes) {
+        expect(m.trim(), e.id).toBe(m);
+        expect(m.length, `${e.id}: ${m}`).toBeGreaterThanOrEqual(12);
+        expect(m.length, `${e.id}: ${m}`).toBeLessThanOrEqual(90);
+        // A mistake should not just repeat one of the technique cues.
+        expect(e.cues, e.id).not.toContain(m);
+      }
+    }
+    // The filter is only useful if all three levels are represented.
+    expect([...levels].sort()).toEqual(["advanced", "beginner", "intermediate"]);
+  });
+
   it("covers every equipment type", () => {
     for (const item of EQUIPMENT) {
       if (item === "bodyweight") {

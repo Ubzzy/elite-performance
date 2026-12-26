@@ -4,32 +4,53 @@ import { AlertTriangle, RotateCcw, SlidersHorizontal } from "lucide-react";
 import * as React from "react";
 
 import { PageHeader } from "@/components/app/page-header";
+import { MuscleMapCard } from "@/components/muscle-map/muscle-map-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useDataStore, useStore } from "@/lib/data/provider";
-import { addDaysIso, targetsForProfile, type CoachContextData } from "@/lib/domain/coach/context";
+import {
+  addDaysIso,
+  sessionLocalDate,
+  targetsForProfile,
+  type CoachContextData,
+} from "@/lib/domain/coach/context";
 import { generateInsights, plannedSessionsPerWeek, recentPersonalRecords } from "@/lib/domain/coach/insights";
 import { applyOverrides, calculateTargets } from "@/lib/domain/nutrition";
 import { assessReadiness, readinessTrend } from "@/lib/domain/recovery";
 import { useAsync } from "@/lib/hooks/use-async";
-import type { DashboardModule, Profile } from "@/lib/types";
+import { orderDashboardModules, type DashboardModule, type Profile } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 import { CustomizeDialog } from "./customize-dialog";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { greeting, longDate } from "./format";
 import { HydrationCard } from "./hydration-card";
 import { InsightCard } from "./insight-card";
+import { DASHBOARD_GRID, moduleSpans } from "./layout";
 import { loadDashboard, type DashboardData } from "./load-dashboard";
 import { NutritionCard } from "./nutrition-card";
 import { ReadinessCard } from "./readiness-card";
 import { StrengthCard } from "./strength-card";
 import { TodayWorkoutCard } from "./today-workout-card";
 import { TrendCard } from "./trend-card";
+import { WeeklySummaryCard } from "./weekly-summary-card";
+import { compareWeeks } from "./weekly-stats";
+
+/** Modules the profile allows, in the saved order (nutrition needs tracking turned on). */
+export function visibleModules(profile: Profile): DashboardModule[] {
+  const hidden = new Set<DashboardModule>(profile.hiddenModules ?? []);
+  return orderDashboardModules(profile.dashboardOrder).filter(
+    (m) => !hidden.has(m) && (m !== "nutrition" || profile.nutritionEnabled),
+  );
+}
 
 export function DashboardView() {
   const store = useStore();
   const { profile } = useDataStore();
   const [customizing, setCustomizing] = React.useState(false);
+  // The header shows the date and greeting before data arrives (this component
+  // only renders on the client once the store is ready, so this can't mismatch).
+  const [mountedAt] = React.useState(() => new Date());
   const profileId = profile?.id;
   // Reload data only when the account changes; profile edits re-derive from the live profile.
   const { data, error, loading, reload } = useAsync(
@@ -39,11 +60,12 @@ export function DashboardView() {
 
   if (!profile) return null;
 
+  const now = data?.loadedAt ?? mountedAt;
   const name = profile.displayName?.trim().split(/\s+/)[0];
   const header = (
     <PageHeader
-      eyebrow={data ? longDate(data.loadedAt) : "Today"}
-      title={data ? `${greeting(data.loadedAt)}${name ? `, ${name}` : ""}` : "Dashboard"}
+      eyebrow={longDate(now)}
+      title={`${greeting(now)}${name ? `, ${name}` : ""}`}
       description="Here's what matters today."
       actions={
         <Button variant="secondary" size="sm" onClick={() => setCustomizing(true)} disabled={!data}>
@@ -70,9 +92,9 @@ export function DashboardView() {
       />
     );
   } else if (!data) {
-    content = <DashboardSkeleton />;
+    content = <DashboardSkeleton modules={visibleModules(profile)} />;
   } else {
-    content = <DashboardModules data={data} profile={profile} />;
+    content = <DashboardModules data={data} profile={profile} onCustomize={() => setCustomizing(true)} />;
   }
 
   return (
@@ -84,17 +106,23 @@ export function DashboardView() {
   );
 }
 
-function DashboardModules({ data, profile }: { data: DashboardData; profile: Profile }) {
+export function DashboardModules({
+  data,
+  profile,
+  onCustomize,
+}: {
+  data: DashboardData;
+  profile: Profile;
+  onCustomize?: () => void;
+}) {
   const ctx: CoachContextData = React.useMemo(
     () => ({ ...data.context, profile, targets: targetsForProfile(profile) }),
     [data, profile],
   );
   const insights = React.useMemo(() => generateInsights(ctx, data.loadedAt), [ctx, data.loadedAt]);
+  const week = React.useMemo(() => compareWeeks(ctx), [ctx]);
   const { today } = ctx;
   const now = data.loadedAt;
-  const hidden = new Set<DashboardModule>(profile.hiddenModules);
-  const show = (m: DashboardModule) =>
-    !hidden.has(m) && (m !== "nutrition" || (profile.nutritionEnabled && ctx.targets));
 
   const todaysCheckin = ctx.checkins.find((c) => c.checkinDate === today) ?? null;
   const earlier = ctx.checkins.filter((c) => c.checkinDate < today);
@@ -104,104 +132,110 @@ function DashboardModules({ data, profile }: { data: DashboardData; profile: Pro
   const waterTarget =
     ctx.targets?.waterMl ?? applyOverrides(calculateTargets(profile), profile.nutritionOverrides).waterMl;
   const plan = ctx.program?.plan ?? null;
+  const weekFrom = addDaysIso(today, -6);
+  const lastWeekSessions = ctx.sessions.filter((s) => {
+    const d = sessionLocalDate(s);
+    return d >= weekFrom && d <= today;
+  });
+  const hasHistory = ctx.sessions.some((s) => s.session.completedAt);
 
-  const visible = (
-    [
-      "today_workout",
-      "readiness",
-      "nutrition",
-      "hydration_supplements",
-      "insight",
-      "trend",
-      "strength",
-    ] as DashboardModule[]
-  ).filter(show);
+  const visible = visibleModules(profile).filter((m) => m !== "nutrition" || ctx.targets);
 
   if (visible.length === 0) {
     return (
       <EmptyState
         icon={SlidersHorizontal}
         title="Every module is hidden"
-        description="Use Customize to bring back the parts of the dashboard you want to see."
+        description="Bring back the parts of the dashboard you want to see."
+        action={
+          onCustomize ? (
+            <Button onClick={onCustomize}>
+              <SlidersHorizontal aria-hidden="true" />
+              Customize
+            </Button>
+          ) : null
+        }
       />
     );
   }
 
-  const wide = (m: DashboardModule) => m === "today_workout" || m === "trend";
+  const spans = moduleSpans(visible);
+
+  function render(m: DashboardModule): React.ReactNode {
+    switch (m) {
+      case "today_workout":
+        return (
+          <TodayWorkoutCard
+            plan={plan}
+            sessions={ctx.sessions}
+            now={now}
+            readiness={readiness}
+            soreness={todaysCheckin?.soreness ?? null}
+            units={profile.units}
+          />
+        );
+      case "readiness":
+        return (
+          <ReadinessCard
+            today={today}
+            readiness={readiness}
+            sleepHours={todaysCheckin?.sleepHours ?? null}
+            trend={trend}
+          />
+        );
+      case "weekly_summary":
+        return <WeeklySummaryCard week={week} units={profile.units} hasHistory={hasHistory} />;
+      case "muscle_map":
+        return <MuscleMapCard sessions={lastWeekSessions} profile={profile} plan={plan} className="h-full" />;
+      case "nutrition":
+        return ctx.targets ? (
+          <NutritionCard entries={ctx.foodEntries.filter((e) => e.eatenOn === today)} targets={ctx.targets} />
+        ) : null;
+      case "hydration_supplements":
+        return (
+          <HydrationCard
+            key={data.loadedAt.getTime()}
+            initialLog={data.todayLog}
+            supplements={data.supplements}
+            waterTargetMl={waterTarget}
+            units={profile.units}
+          />
+        );
+      case "strength":
+        return <StrengthCard records={records} hasHistory={hasHistory} units={profile.units} />;
+      case "trend":
+        return (
+          <TrendCard
+            today={today}
+            bodyMetrics={ctx.bodyMetrics}
+            sessions={ctx.sessions}
+            plannedPerWeek={plannedSessionsPerWeek(plan)}
+            units={profile.units}
+          />
+        );
+      case "insight":
+        return <InsightCard insights={insights} />;
+      default:
+        return null;
+    }
+  }
 
   return (
-    <div className="grid grid-flow-row-dense gap-4 lg:grid-cols-3">
-      {visible.map((m) => {
-        const className = wide(m) ? "lg:col-span-2" : undefined;
-        switch (m) {
-          case "today_workout":
-            return (
-              <TodayWorkoutCard
-                key={m}
-                className={className}
-                plan={plan}
-                sessions={ctx.sessions}
-                now={now}
-                readiness={readiness}
-                soreness={todaysCheckin?.soreness ?? null}
-                units={profile.units}
-              />
-            );
-          case "readiness":
-            return (
-              <ReadinessCard
-                key={m}
-                today={today}
-                readiness={readiness}
-                sleepHours={todaysCheckin?.sleepHours ?? null}
-                trend={trend}
-              />
-            );
-          case "nutrition":
-            return ctx.targets ? (
-              <NutritionCard
-                key={m}
-                entries={ctx.foodEntries.filter((e) => e.eatenOn === today)}
-                targets={ctx.targets}
-              />
-            ) : null;
-          case "hydration_supplements":
-            return (
-              <HydrationCard
-                key={`${m}-${data.loadedAt.getTime()}`}
-                initialLog={data.todayLog}
-                supplements={data.supplements}
-                waterTargetMl={waterTarget}
-                units={profile.units}
-              />
-            );
-          case "strength":
-            return (
-              <StrengthCard
-                key={m}
-                records={records}
-                hasHistory={ctx.sessions.some((s) => s.session.completedAt)}
-                units={profile.units}
-              />
-            );
-          case "trend":
-            return (
-              <TrendCard
-                key={m}
-                className={className}
-                today={today}
-                bodyMetrics={ctx.bodyMetrics}
-                sessions={ctx.sessions}
-                plannedPerWeek={plannedSessionsPerWeek(plan)}
-                units={profile.units}
-              />
-            );
-          case "insight":
-            return <InsightCard key={m} insights={insights} />;
-          default:
-            return null;
-        }
-      })}
+    <div className={DASHBOARD_GRID}>
+      {visible.map((m, i) => (
+        <div
+          key={m}
+          data-module={m}
+          // Staggered rise on first paint; motion-safe only, so reduced-motion users see it at once.
+          className={cn(
+            "grid min-w-0 motion-safe:animate-rise motion-safe:[animation-delay:var(--stagger)]",
+            spans.get(m),
+          )}
+          style={{ "--stagger": `${Math.min(i, 6) * 45}ms` } as React.CSSProperties}
+        >
+          {render(m)}
+        </div>
+      ))}
     </div>
   );
 }

@@ -76,7 +76,7 @@ export function VolumeTab({ profile, range, today, sessions, program }: VolumeTa
   return (
     <div className="flex flex-col gap-4">
       <Panel
-        title="Weekly sets per muscle"
+        title="Weekly sets per muscle (sets / week)"
         description={`Average hard sets per week over the last ${RANGE_LABEL[range.key].toLowerCase()} (${roundTo(weeks, 1)} weeks of data). A set counts fully for the main muscles and half for helpers.`}
       >
         <ColumnChart

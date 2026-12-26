@@ -59,3 +59,47 @@ export function weeksBetween(from: string, to: string): string[] {
 }
 
 export const inRange = (date: string, r: { from: string; to: string }) => date >= r.from && date <= r.to;
+
+/**
+ * True when history reaches back to the start of the previous equal-length
+ * period, so a "vs previous period" comparison isn't made against days
+ * before the user started logging. `earliest` is the earliest date of the
+ * data being compared (e.g. the first session for training comparisons).
+ */
+export function previousCovered(range: ResolvedRange, earliest: string | null): boolean {
+  return range.previous !== null && earliest !== null && earliest <= range.previous.from;
+}
+
+export interface WeekBucket {
+  /** First day of the bucket (inclusive). */
+  from: string;
+  /** Last day of the bucket (inclusive). */
+  to: string;
+  /** Number of days in the bucket (7 except possibly the first one of an "all" range). */
+  days: number;
+}
+
+/**
+ * Consecutive 7-day buckets that end on `to` and cover [from, to]. Counting
+ * back from the end keeps every bucket a full week (only the first one can be
+ * shorter), and lets a previous period of equal length line up bucket for
+ * bucket: bucket i of the previous period is bucket i shifted by `range.days`.
+ */
+export function rollingWeeks(from: string, to: string): WeekBucket[] {
+  const total = daysBetweenIso(from, to) + 1;
+  if (!(total > 0)) return [];
+  const count = Math.ceil(total / 7);
+  const out: WeekBucket[] = [];
+  for (let i = 0; i < count; i++) {
+    const end = addDaysIso(to, -7 * (count - 1 - i));
+    const start0 = addDaysIso(end, -6);
+    const start = start0 < from ? from : start0;
+    out.push({ from: start, to: end, days: daysBetweenIso(start, end) + 1 });
+  }
+  return out;
+}
+
+/** The same bucket shifted back by `days` (for previous-period overlays). */
+export function shiftBucket(b: WeekBucket, days: number): WeekBucket {
+  return { from: addDaysIso(b.from, -days), to: addDaysIso(b.to, -days), days: b.days };
+}

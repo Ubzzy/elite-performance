@@ -1,209 +1,210 @@
 "use client";
 
-import { Search, SearchX, X } from "lucide-react";
+import { SearchX, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { PageHeader } from "@/components/app/page-header";
-import { Badge } from "@/components/ui/badge";
+import { ExerciseTile } from "@/components/exercise-library/exercise-tile";
+import { ExerciseUrlDialog, EXERCISE_PARAM } from "@/components/exercise-library/exercise-url-dialog";
+import {
+  DEFAULT_FILTERS,
+  filterExercises,
+  hasActiveFilters,
+  matchesFilters,
+  planUsage,
+  type LibraryFilters,
+} from "@/components/exercise-library/filter";
+import { FilterPanel } from "@/components/exercise-library/filter-panel";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { useDataStore } from "@/lib/data/provider";
-import { EXERCISES, isExerciseAllowed } from "@/lib/domain/training";
-import { EQUIPMENT, MUSCLE_GROUPS, type Equipment, type MuscleGroup } from "@/lib/types";
-import {
-  EQUIPMENT_LABELS,
-  EXERCISE_KIND_LABELS,
-  MUSCLE_LABELS,
-  equipmentLabel,
-  muscleLabel,
-} from "@/lib/training/labels";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDataStore, useStore } from "@/lib/data/provider";
+import { EXERCISES, getExercise, isExerciseAllowed, type AvailabilityOptions } from "@/lib/domain/training";
+import { useAsync } from "@/lib/hooks/use-async";
+import type { Exercise } from "@/lib/types";
 
-import { ExerciseDetailDialog } from "./exercise-detail-dialog";
+import { ErrorBlock } from "./page-state";
 import { TrainingNav } from "./training-nav";
 
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9 ]/g, " ");
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 export function ExerciseLibrary() {
+  const store = useStore();
   const { profile } = useDataStore();
-  const [query, setQuery] = React.useState("");
-  const [muscle, setMuscle] = React.useState<MuscleGroup | "">("");
-  const [equipment, setEquipment] = React.useState<Equipment | "">("");
-  const [onlyMine, setOnlyMine] = React.useState(false);
-  const [detailId, setDetailId] = React.useState<string | null>(null);
-  const deferredQuery = React.useDeferredValue(query);
+  const router = useRouter();
+  const program = useAsync(() => store.getActiveProgram(), [store]);
 
-  const opts = React.useMemo(
-    () => ({ equipment: profile?.equipment ?? [], limitations: profile?.limitations ?? [] }),
+  const [filters, setFilters] = React.useState<LibraryFilters>(DEFAULT_FILTERS);
+  const deferred = React.useDeferredValue(filters);
+
+  // Optimistic dialog state while router.replace() updates ?exercise=.
+  const [pendingId, setPendingId] = React.useOptimistic<string | null | undefined>(undefined);
+  const showExercise = React.useCallback(
+    (id: string | null) => {
+      React.startTransition(() => {
+        setPendingId(id);
+        const params = new URLSearchParams(window.location.search);
+        if (id) params.set(EXERCISE_PARAM, id);
+        else params.delete(EXERCISE_PARAM);
+        const qs = params.toString();
+        router.replace(`${window.location.pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+      });
+    },
+    [router, setPendingId],
+  );
+
+  const availability = React.useMemo<AvailabilityOptions | null>(
+    () => (profile ? { equipment: profile.equipment, limitations: profile.limitations } : null),
     [profile],
   );
 
-  const results = React.useMemo(() => {
-    const terms = normalize(deferredQuery).split(/\s+/).filter(Boolean);
-    return EXERCISES.filter((e) => {
-      if (muscle && !e.primaryMuscles.includes(muscle) && !e.secondaryMuscles.includes(muscle)) return false;
-      if (
-        equipment &&
-        !e.equipment.includes(equipment) &&
-        !(equipment === "bodyweight" && e.equipment.length === 0)
-      )
-        return false;
-      if (onlyMine && !isExerciseAllowed(e, opts)) return false;
-      if (terms.length === 0) return true;
-      const hay = normalize(
-        [
-          e.name,
-          ...e.primaryMuscles.map(muscleLabel),
-          ...e.secondaryMuscles.map(muscleLabel),
-          e.pattern.replace(/_/g, " "),
-        ].join(" "),
-      );
-      return terms.every((t) => hay.includes(t));
-    }).sort((a, b) => {
-      // Primary-muscle matches first when filtering by muscle.
-      if (muscle) {
-        const pa = a.primaryMuscles.includes(muscle) ? 0 : 1;
-        const pb = b.primaryMuscles.includes(muscle) ? 0 : 1;
-        if (pa !== pb) return pa - pb;
-      }
-      return a.name.localeCompare(b.name);
-    });
-  }, [deferredQuery, muscle, equipment, onlyMine, opts]);
+  const usage = React.useMemo(() => planUsage(program.data?.plan), [program.data]);
 
-  const filtered = query !== "" || muscle !== "" || equipment !== "" || onlyMine;
-  const reset = () => {
-    setQuery("");
-    setMuscle("");
-    setEquipment("");
-    setOnlyMine(false);
-  };
+  const planResults = React.useMemo(
+    () =>
+      [...usage.keys()]
+        .map((id) => getExercise(id))
+        .filter((e): e is Exercise => !!e && matchesFilters(e, deferred, availability)),
+    [usage, deferred, availability],
+  );
+  const results = React.useMemo(
+    () => filterExercises(EXERCISES, deferred, availability),
+    [deferred, availability],
+  );
+
+  const active = hasActiveFilters(filters);
+  const reset = () => setFilters(DEFAULT_FILTERS);
+  const hasPlan = usage.size > 0;
+  const stale = deferred !== filters;
+
+  const fits = (e: Exercise) => !availability || isExerciseAllowed(e, availability);
 
   return (
     <>
       <TrainingNav />
       <PageHeader
         title="Exercise library"
-        description="Technique cues, target muscles and substitutes for every exercise your plan can use."
+        description="Technique guides, target muscles, common mistakes and substitutes for every exercise your plan can use."
       />
 
-      <div className="mb-5 grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
-          <Label htmlFor="library-search">Search</Label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle"
-              aria-hidden="true"
-            />
-            <Input
-              id="library-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. row, glutes, press"
-              className="pl-9"
-              autoComplete="off"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="library-muscle">Muscle group</Label>
-          <Select
-            id="library-muscle"
-            value={muscle}
-            onChange={(e) => setMuscle(e.target.value as MuscleGroup | "")}
-            options={[
-              { value: "", label: "All muscles" },
-              ...MUSCLE_GROUPS.map((m) => ({ value: m, label: MUSCLE_LABELS[m] })),
-            ]}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="library-equipment">Equipment</Label>
-          <Select
-            id="library-equipment"
-            value={equipment}
-            onChange={(e) => setEquipment(e.target.value as Equipment | "")}
-            options={[
-              { value: "", label: "Any equipment" },
-              ...EQUIPMENT.map((q) => ({ value: q, label: EQUIPMENT_LABELS[q] })),
-            ]}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
-          <label htmlFor="library-mine" className="flex min-h-11 items-center gap-3 text-sm text-muted">
-            <Switch id="library-mine" checked={onlyMine} onCheckedChange={setOnlyMine} disabled={!profile} />
-            Only exercises that fit my equipment and preferences
-          </label>
-          {filtered ? (
-            <Button variant="ghost" size="sm" onClick={reset}>
-              <X aria-hidden="true" />
-              Clear
-            </Button>
-          ) : null}
-        </div>
+      <FilterPanel filters={filters} onChange={setFilters} canFitMine={!!profile} />
+
+      <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted" role="status" aria-live="polite" aria-atomic="true">
+          {results.length === 0
+            ? "No exercises match"
+            : `${plural(results.length, "exercise", "exercises")}${
+                hasPlan ? ` · ${planResults.length} in your plan` : ""
+              }`}
+        </p>
+        {active ? (
+          <Button variant="ghost" size="sm" onClick={reset}>
+            <X aria-hidden="true" />
+            Clear filters
+          </Button>
+        ) : null}
       </div>
 
-      <p className="mb-3 text-sm text-muted" role="status" aria-live="polite">
-        {results.length} {results.length === 1 ? "exercise" : "exercises"}
-      </p>
+      <div className={stale ? "opacity-70 transition-opacity" : "transition-opacity"}>
+        {results.length === 0 ? (
+          <EmptyState
+            icon={SearchX}
+            title="No exercises match"
+            description={
+              filters.fitsMine && profile
+                ? "Try a different word, fewer chips, or turn off “Fits my equipment”."
+                : "Try a different word or fewer chips."
+            }
+            action={
+              <Button variant="secondary" onClick={reset}>
+                Clear filters
+              </Button>
+            }
+            compact
+          />
+        ) : (
+          <div className="flex flex-col gap-8">
+            {program.loading && !program.data ? (
+              <section aria-busy="true" aria-label="In your plan">
+                <span className="sr-only">Loading your plan</span>
+                <Skeleton className="mb-3 h-5 w-32" />
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  <Skeleton className="h-32 rounded-xl" />
+                  <Skeleton className="h-32 rounded-xl" />
+                </div>
+              </section>
+            ) : program.error ? (
+              <ErrorBlock title="Couldn't load your plan" error={program.error} onRetry={program.reload} />
+            ) : planResults.length > 0 ? (
+              <LibrarySection
+                id="library-plan"
+                title="In your plan"
+                subtitle={`${program.data?.plan.name ?? "Active plan"} · in plan order`}
+              >
+                {planResults.map((e) => (
+                  <li key={e.id}>
+                    <ExerciseTile
+                      exercise={e}
+                      onOpen={showExercise}
+                      appearances={usage.get(e.id)}
+                      showDays
+                      fits={fits(e)}
+                    />
+                  </li>
+                ))}
+              </LibrarySection>
+            ) : null}
 
-      {results.length === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title="No exercises match"
-          description="Try a different word or clear the filters."
-          action={
-            <Button variant="secondary" onClick={reset}>
-              Clear filters
-            </Button>
-          }
-          compact
-        />
-      ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {results.map((e) => {
-            const allowed = isExerciseAllowed(e, opts);
-            return (
-              <li key={e.id}>
-                <button
-                  type="button"
-                  onClick={() => setDetailId(e.id)}
-                  className="flex h-full min-h-20 w-full flex-col items-start gap-2 rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  aria-haspopup="dialog"
-                >
-                  <span className="flex w-full items-start justify-between gap-2">
-                    <span className="font-semibold text-foreground">{e.name}</span>
-                    <span className="shrink-0 text-xs text-subtle">{EXERCISE_KIND_LABELS[e.kind]}</span>
-                  </span>
-                  <span className="text-sm text-muted">{e.primaryMuscles.map(muscleLabel).join(", ")}</span>
-                  <span className="flex flex-wrap gap-1">
-                    {(e.equipment.length > 0 ? e.equipment : (["bodyweight"] as Equipment[])).map((q) => (
-                      <Badge key={q} variant="neutral">
-                        {equipmentLabel(q)}
-                      </Badge>
-                    ))}
-                    {profile && !allowed ? <Badge variant="warning">Not in your setup</Badge> : null}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+            <LibrarySection
+              id="library-all"
+              title="All exercises"
+              subtitle={plural(results.length, "exercise", "exercises")}
+            >
+              {results.map((e) => (
+                <li key={e.id}>
+                  <ExerciseTile
+                    exercise={e}
+                    onOpen={showExercise}
+                    appearances={usage.get(e.id)}
+                    fits={fits(e)}
+                  />
+                </li>
+              ))}
+            </LibrarySection>
+          </div>
+        )}
+      </div>
 
-      <ExerciseDetailDialog
-        exerciseId={detailId}
-        onOpenChange={(o) => !o && setDetailId(null)}
-        onSelectExercise={setDetailId}
-      />
+      <React.Suspense fallback={null}>
+        <ExerciseUrlDialog pendingId={pendingId} onShow={showExercise} usage={usage} />
+      </React.Suspense>
     </>
+  );
+}
+
+function LibrarySection({
+  id,
+  title,
+  subtitle,
+  children,
+}: {
+  id: string;
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id={id} className="text-lg font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        {subtitle ? <span className="text-sm text-subtle">{subtitle}</span> : null}
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>
+    </section>
   );
 }

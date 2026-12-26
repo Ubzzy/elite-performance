@@ -14,6 +14,7 @@ import { useDataStore, useStore } from "@/lib/data/provider";
 import { newId, nowIso } from "@/lib/data/store";
 import { getExercise, suggestNext } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
+import { liveRecords } from "@/lib/training/live-pr";
 import { dropSession, mergePending, pendingFor } from "@/lib/training/pending-queue";
 import { clearPrimedSession, takePrimedSession } from "@/lib/training/session-cache";
 import { useNow } from "@/lib/training/use-now";
@@ -25,6 +26,7 @@ import {
   formatClock,
   historyExcluding,
   newPersonalRecords,
+  nextIncompleteSet,
   prefillValues,
   previousSets,
   renumber,
@@ -44,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { ExerciseCard } from "./exercise-card";
 import { ErrorBlock, LoadingBlock, PainNote } from "./page-state";
 import { RestTimerBar } from "./rest-timer-bar";
+import { liveRecordText } from "./set-row";
 import { SwapDialog, type SwapTarget } from "./swap-dialog";
 import { WorkoutSummary } from "./workout-summary";
 
@@ -152,6 +155,11 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   const [justFinished, setJustFinished] = React.useState(false);
   const [prs, setPrs] = React.useState<PersonalRecord[] | undefined>(undefined);
   const prRequested = React.useRef(false);
+  /** Exercises that already got a "new best" toast this session (one toast per exercise). */
+  const prToasted = React.useRef(new Set<string>());
+  /** Set to bring into view after the next render (the next set to do). */
+  const scrollTarget = React.useRef<string | null>(null);
+  const barRef = React.useRef<HTMLDivElement>(null);
 
   const planned = React.useMemo(() => plannedFor(initial.program, initial.session), [initial]);
 
@@ -200,6 +208,25 @@ function LoggerInner({ initial }: { initial: Loaded }) {
     return out;
   }, [slots, histories]);
 
+  const records = React.useMemo(() => liveRecords(sets, histories), [sets, histories]);
+  const nextSet = React.useMemo(() => nextIncompleteSet(sets), [sets]);
+
+  // After completing a set, bring the next one into view if it isn't already
+  // comfortably visible (below the sticky bar, above the rest timer).
+  React.useEffect(() => {
+    const id = scrollTarget.current;
+    if (!id) return;
+    scrollTarget.current = null;
+    const el = document.getElementById(`set-${id}`);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const top = (barRef.current?.getBoundingClientRect().bottom ?? 0) + 8;
+    const bottom = window.innerHeight - 190; // rest timer + tab bar
+    if (rect.top >= top && rect.bottom <= bottom) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }, [sets]);
+
   const totalSets = sets.length;
   const doneSets = sets.filter((s) => s.completed).length;
   const elapsed = now > 0 ? (now - Date.parse(session.startedAt)) / 1000 : 0;
@@ -229,9 +256,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   };
 
   const nextUpLabel = (after: WorkoutSet[]): string | undefined => {
-    const nextSet = [...after]
-      .sort((a, b) => a.exerciseOrder - b.exerciseOrder || a.setNumber - b.setNumber)
-      .find((s) => !s.completed);
+    const nextSet = nextIncompleteSet(after);
     if (!nextSet) return undefined;
     const name = getExercise(nextSet.exerciseId)?.name ?? "next exercise";
     return `${name}, set ${nextSet.setNumber}`;
@@ -254,6 +279,18 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       ? afterComplete.map((s) => carried.find((c) => c.id === s.id) ?? s)
       : afterComplete;
     commit(next, [updated, ...carried], true);
+    const upNext = nextIncompleteSet(next);
+    scrollTarget.current = upNext?.id ?? null;
+    const record = liveRecords(next, histories).get(updated.id);
+    if (record && !prToasted.current.has(updated.exerciseId)) {
+      prToasted.current.add(updated.exerciseId);
+      toast.toast({
+        title: `New best: ${getExercise(updated.exerciseId)?.name ?? "this exercise"}`,
+        description: `${liveRecordText(record, units)}. Estimates from this set, not a tested max.`,
+        tone: "success",
+        duration: 5000,
+      });
+    }
     const slot = slots.find((s) => s.order === updated.exerciseOrder);
     const rest = slot?.effective.restSeconds ?? 90;
     const label = nextUpLabel(next);
@@ -423,6 +460,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       <WorkoutSummary
         session={session}
         summary={summarizeSession(session, sets)}
+        sets={sets}
         prs={prs}
         units={units}
         justFinished={justFinished}
@@ -440,49 +478,50 @@ function LoggerInner({ initial }: { initial: Loaded }) {
 
   return (
     <div className="pb-32">
-      <header className="mb-5 flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Workout in progress</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{session.title}</h1>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setDiscardOpen(true)}
-              aria-label="Discard workout"
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
-            <Button onClick={() => setFinishOpen(true)}>
-              <Flag aria-hidden="true" />
-              Finish
-            </Button>
-          </div>
+      <header className="mb-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-accent">Workout in progress</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{session.title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          <span className="tabular inline-flex items-center gap-1.5 font-semibold">
-            <Timer className="size-4 text-muted" aria-hidden="true" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="shrink-0"
+          onClick={() => setDiscardOpen(true)}
+          aria-label="Discard workout"
+        >
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </header>
+
+      {/* Slim sticky session bar: elapsed time, sets done, progress, finish. */}
+      <div
+        ref={barRef}
+        className="sticky top-[calc(3.5rem+var(--safe-top))] z-20 -mx-4 mb-4 border-b border-border bg-background/90 px-4 pb-2.5 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
+      >
+        <div className="flex items-center gap-3">
+          <span className="tabular inline-flex items-center gap-1.5 text-base font-bold">
+            <Timer className="size-4 text-accent" aria-hidden="true" />
             <span className="sr-only">Elapsed time </span>
             {formatClock(elapsed)}
           </span>
-          <span className="tabular text-muted">
-            {doneSets}/{totalSets} sets
+          <span className="tabular text-sm text-muted">
+            <span className="font-semibold text-foreground">{doneSets}</span>/{totalSets} sets
           </span>
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 text-xs",
+              "inline-flex min-w-0 items-center gap-1.5 text-xs",
               !sync.online || sync.failedCount > 0 ? "text-warning" : "text-subtle",
             )}
             role="status"
           >
             {!sync.online ? (
-              <CloudOff className="size-3.5" aria-hidden="true" />
+              <CloudOff className="size-3.5 shrink-0" aria-hidden="true" />
             ) : sync.pendingCount > 0 ? (
-              <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+              <Loader2 className="size-3.5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
             ) : null}
-            {syncText}
+            <span className="hidden truncate sm:inline">{syncText}</span>
+            <span className="sr-only sm:hidden">{syncText}</span>
           </span>
           {sync.failedCount > 0 && sync.online ? (
             <button
@@ -490,18 +529,23 @@ function LoggerInner({ initial }: { initial: Loaded }) {
               onClick={() => void sync.flush()}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline"
             >
-              Retry now
+              Retry
             </button>
           ) : null}
+          <Button size="sm" className="ml-auto h-10 shrink-0" onClick={() => setFinishOpen(true)}>
+            <Flag aria-hidden="true" />
+            Finish
+          </Button>
         </div>
         <Progress
+          className="mt-2"
           value={doneSets}
           max={Math.max(1, totalSets)}
           label="Sets completed"
           valueText={`${doneSets} of ${totalSets} sets`}
           size="sm"
         />
-      </header>
+      </div>
 
       {slots.length === 0 ? (
         <EmptyState
@@ -526,6 +570,9 @@ function LoggerInner({ initial }: { initial: Loaded }) {
                 suggestion={suggestions.get(slot.order) ?? null}
                 units={units}
                 statusOf={sync.statusOf}
+                active={nextSet?.exerciseOrder === slot.order}
+                activeSetId={nextSet?.id ?? null}
+                records={records}
                 onChangeSet={onChangeSet}
                 onToggleComplete={onToggleComplete}
                 onRemoveSet={onRemoveSet}

@@ -370,3 +370,15 @@ export function exerciseStats(
     last: last ? { session: last.session, sets: workingSets(last.sets, exerciseId) } : null,
   };
 }
+
+/**
+ * The set to do next: the first incomplete set in workout order (exercise
+ * order, then set number), or null when everything is done.
+ */
+export function nextIncompleteSet(sets: readonly WorkoutSet[]): WorkoutSet | null {
+  return (
+    [...sets]
+      .sort((a, b) => a.exerciseOrder - b.exerciseOrder || a.setNumber - b.setNumber)
+      .find((s) => !s.completed) ?? null
+  );
+}

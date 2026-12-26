@@ -1,21 +1,22 @@
 "use client";
 
-import { CalendarCheck, Dumbbell, Footprints, Play, RotateCcw, StretchHorizontal } from "lucide-react";
+import {
+  CalendarCheck,
+  Clock,
+  Dumbbell,
+  Footprints,
+  ListChecks,
+  Play,
+  RotateCcw,
+  StretchHorizontal,
+} from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Progress } from "@/components/ui/progress";
-import {
-  addDaysIso,
-  daysBetweenIso,
-  localIsoDate,
-  parseIsoDate,
-  sessionLocalDate,
-} from "@/lib/domain/coach/context";
-import { plannedSessionsPerWeek } from "@/lib/domain/coach/insights";
+import { daysBetweenIso, localIsoDate, sessionLocalDate } from "@/lib/domain/coach/context";
 import { suggestMobility } from "@/lib/domain/recovery";
 import {
   findInProgressSession,
@@ -23,11 +24,10 @@ import {
   nextTrainingDay,
   planDayFor,
   sessionVolumeKg,
-  sessionsThisWeek,
   workingSets,
 } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
-import type { Readiness, SessionWithSets, TrainingPlan, UnitSystem, Weekday } from "@/lib/types";
+import type { PlanDay, Readiness, SessionWithSets, TrainingPlan, UnitSystem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { plural, relativeDay } from "./format";
@@ -43,57 +43,64 @@ export interface TodayWorkoutCardProps {
   className?: string;
 }
 
-const DAY_LETTER = ["S", "M", "T", "W", "T", "F", "S"];
+/** Exercises shown before "+N more" (fewer on phones to keep the hero short). */
+const LIST_LIMIT = 6;
+const LIST_LIMIT_MOBILE = 4;
 
-function WeekStrip({ plan, sessions, now }: { plan: TrainingPlan; sessions: SessionWithSets[]; now: Date }) {
-  const today = localIsoDate(now);
-  const doneDates = new Set(sessions.filter((s) => s.session.completedAt).map(sessionLocalDate));
-  const completed = sessionsThisWeek(sessions, now).length;
-  const planned = plannedSessionsPerWeek(plan);
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = addDaysIso(today, i - 6);
-    const weekday = parseIsoDate(date).getDay() as Weekday;
-    const isPlanned = plan.days.some((d) => d.weekday === weekday && d.kind === "training");
-    return { date, weekday, isPlanned, done: doneDates.has(date), isToday: date === today };
-  });
+function repRange(min: number, max: number) {
+  return min === max ? `${min}` : `${min}–${max}`;
+}
+
+function ExerciseList({ day }: { day: PlanDay }) {
+  const shown = day.exercises.slice(0, LIST_LIMIT);
+  const hiddenOnMobile = Math.max(0, shown.length - LIST_LIMIT_MOBILE);
+  const more = day.exercises.length - shown.length;
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface-2/60 p-3.5">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-muted">Last 7 days</span>
-        <span className="tabular font-semibold text-foreground">
-          {completed} of {planned} sessions
-        </span>
-      </div>
-      <Progress
-        value={completed}
-        max={Math.max(planned, 1)}
-        size="sm"
-        label="Sessions completed in the last 7 days"
-        valueText={`${completed} of ${planned} planned sessions`}
-      />
-      <ol className="grid grid-cols-7 gap-1" aria-label="Training days in the last 7 days">
-        {days.map((d) => (
-          <li key={d.date} className="flex flex-col items-center gap-1">
-            <span
-              className={cn(
-                "flex size-7 items-center justify-center rounded-full text-[11px] font-semibold",
-                d.done
-                  ? "bg-accent text-accent-foreground"
-                  : d.isPlanned
-                    ? "border border-border-strong text-muted"
-                    : "text-subtle",
-                d.isToday && !d.done && "ring-2 ring-accent/60 ring-offset-2 ring-offset-surface",
-              )}
-            >
-              {DAY_LETTER[d.weekday]}
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-xs font-medium text-muted">
+        <ListChecks className="size-3.5" aria-hidden="true" />
+        Session plan
+      </h3>
+      <ol className="flex flex-col gap-1.5">
+        {shown.map((pe, i) => (
+          <li
+            key={`${pe.exerciseId}-${i}`}
+            className={cn(
+              "flex items-center justify-between gap-3 rounded-lg bg-surface-2/60 px-3 py-2 text-sm",
+              i >= LIST_LIMIT_MOBILE && "hidden sm:flex",
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span aria-hidden="true" className="tabular w-4 shrink-0 text-xs text-subtle">
+                {i + 1}
+              </span>
+              <span className="truncate text-foreground">
+                {getExercise(pe.exerciseId)?.name ?? pe.exerciseId}
+              </span>
             </span>
-            <span className="sr-only">
-              {d.date}: {d.done ? "trained" : d.isPlanned ? "planned" : "rest"}
-              {d.isToday ? " (today)" : ""}
+            <span className="tabular shrink-0 text-xs text-muted">
+              <span className="sr-only">
+                {pe.sets} sets of {repRange(pe.repMin, pe.repMax)} reps
+              </span>
+              <span aria-hidden="true">
+                {pe.sets} × {repRange(pe.repMin, pe.repMax)}
+              </span>
             </span>
           </li>
         ))}
       </ol>
+      {more > 0 || hiddenOnMobile > 0 ? (
+        <p className="text-xs text-subtle">
+          {hiddenOnMobile > 0 ? (
+            <span className="sm:hidden">+{more + hiddenOnMobile} more in the session</span>
+          ) : null}
+          {more > 0 ? (
+            <span className={hiddenOnMobile > 0 ? "hidden sm:inline" : undefined}>
+              +{more} more in the session
+            </span>
+          ) : null}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -107,17 +114,21 @@ export function TodayWorkoutCard({
   units,
   className,
 }: TodayWorkoutCardProps) {
+  const link = { href: "/app/training", label: "Plan", srLabel: "Plan: open your training plan" };
+
   if (!plan) {
     return (
       <ModuleCard title="Today's training" icon={Dumbbell} className={className}>
         <EmptyState
           compact
+          className="flex-1"
           icon={Dumbbell}
           title="No training plan yet"
-          description="Build your plan and your daily session will appear here."
+          description="Build your plan in a minute and your daily session will appear here."
           action={
-            <Link href="/app/training" className={buttonVariants({ size: "sm" })}>
-              Open training
+            <Link href="/app/training" className={buttonVariants({ size: "md" })}>
+              <Dumbbell aria-hidden="true" />
+              Build my plan
             </Link>
           }
         />
@@ -142,88 +153,106 @@ export function TodayWorkoutCard({
   let body: React.ReactNode;
   if (inProgress) {
     const logged = workingSets(inProgress.sets).length;
+    const planned = plan.days.find((d) => d.key === inProgress.session.dayKey);
     body = (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <Badge variant="accent" className="w-fit">
-            In progress
-          </Badge>
-          <p className="text-xl font-semibold tracking-tight">{inProgress.session.title}</p>
-          <p className="text-sm text-muted">
-            {plural(logged, "set")} logged so far. Everything is saved as you go.
-          </p>
+      <div className="grid gap-6 @xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Badge variant="accent" className="w-fit">
+              <span
+                className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse"
+                aria-hidden="true"
+              />
+              In progress
+            </Badge>
+            <p className="text-2xl font-bold tracking-tight text-balance">{inProgress.session.title}</p>
+            <p className="text-sm text-muted">
+              {plural(logged, "working set")} logged so far. Everything is saved as you go.
+            </p>
+          </div>
+          <Link
+            href={`/app/training/workout?session=${encodeURIComponent(inProgress.session.id)}`}
+            className={buttonVariants({ size: "touch", className: "w-full @sm:w-fit" })}
+          >
+            <RotateCcw aria-hidden="true" />
+            Resume workout
+          </Link>
         </div>
-        <Link
-          href={`/app/training/workout?session=${encodeURIComponent(inProgress.session.id)}`}
-          className={buttonVariants({ size: "touch", className: "sm:w-fit" })}
-        >
-          <RotateCcw aria-hidden="true" />
-          Resume workout
-        </Link>
+        {planned && planned.exercises.length > 0 ? <ExerciseList day={planned} /> : null}
       </div>
     );
   } else if (doneToday) {
+    const sets = workingSets(doneToday.sets).length;
     body = (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success">
             <CalendarCheck className="size-5" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-lg font-semibold tracking-tight">{doneToday.session.title} done</p>
-            <p className="text-sm text-muted">
-              {plural(workingSets(doneToday.sets).length, "working set")} ·{" "}
-              {formatWeight(sessionVolumeKg(doneToday.sets), units)} volume. Recovery starts now: eat well and
-              sleep.
-            </p>
+          <div className="flex min-w-0 flex-col gap-1">
+            <Badge variant="success" className="w-fit">
+              Done today
+            </Badge>
+            <p className="text-2xl font-bold tracking-tight text-balance">{doneToday.session.title}</p>
           </div>
         </div>
-        {nextLine}
+        <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="rounded-xl bg-surface-2/60 px-3.5 py-3">
+            <dt className="text-xs font-medium text-muted">Working sets</dt>
+            <dd className="tabular text-xl font-semibold">{sets.toLocaleString("en-US")}</dd>
+          </div>
+          <div className="rounded-xl bg-surface-2/60 px-3.5 py-3">
+            <dt className="text-xs font-medium text-muted">Volume</dt>
+            <dd className="tabular text-xl font-semibold">
+              {formatWeight(sessionVolumeKg(doneToday.sets), units)}
+            </dd>
+          </div>
+        </dl>
+        <p className="text-sm text-muted">Recovery starts now: eat well and get a good night&apos;s sleep.</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link
+            href={`/app/training/history?session=${encodeURIComponent(doneToday.session.id)}`}
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            View session
+          </Link>
+          {nextLine}
+        </div>
       </div>
     );
   } else if (day?.kind === "training") {
     const lighter = readiness && readiness.level !== "train";
     body = (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent">Today</Badge>
-            <span className="text-xs text-muted">~{day.estimatedMinutes} min</span>
+      <div className="grid gap-6 @xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Badge variant="accent">Today</Badge>
+              <span className="inline-flex items-center gap-1 text-xs text-muted">
+                <Clock className="size-3.5" aria-hidden="true" />
+                <span className="tabular">~{day.estimatedMinutes} min</span>
+              </span>
+              <span className="text-xs text-muted">{plural(day.exercises.length, "exercise")}</span>
+            </div>
+            <p className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{day.title}</p>
+            <p className="text-sm text-muted">{day.focus}</p>
           </div>
-          <p className="text-2xl font-bold tracking-tight">{day.title}</p>
-          <p className="text-sm text-muted">{day.focus}</p>
+          {lighter ? (
+            <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-foreground">
+              Readiness suggests{" "}
+              {readiness.level === "recover" ? "prioritising recovery" : "a lighter session"} today: fewer
+              sets or a couple more reps in reserve is a good call.
+            </p>
+          ) : null}
+          <Link
+            href={`/app/training/workout?day=${encodeURIComponent(day.key)}`}
+            className={buttonVariants({ size: "touch", className: "mt-auto w-full @sm:w-fit" })}
+          >
+            <Play aria-hidden="true" />
+            Start workout
+          </Link>
         </div>
-        <ul className="grid gap-1.5 sm:grid-cols-2" aria-label="Exercises">
-          {day.exercises.slice(0, 6).map((pe, i) => (
-            <li
-              key={`${pe.exerciseId}-${i}`}
-              className="flex items-baseline justify-between gap-3 rounded-lg bg-surface-2/60 px-3 py-2 text-sm"
-            >
-              <span className="truncate text-foreground">
-                {getExercise(pe.exerciseId)?.name ?? pe.exerciseId}
-              </span>
-              <span className="tabular shrink-0 text-xs text-muted">
-                {pe.sets} × {pe.repMin === pe.repMax ? pe.repMin : `${pe.repMin}–${pe.repMax}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {day.exercises.length > 6 ? (
-          <p className="-mt-2 text-xs text-subtle">+{day.exercises.length - 6} more in the session</p>
-        ) : null}
-        {lighter ? (
-          <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-foreground">
-            Readiness suggests {readiness.level === "recover" ? "prioritising recovery" : "a lighter session"}{" "}
-            today: fewer sets or a couple more reps in reserve is a good call.
-          </p>
-        ) : null}
-        <Link
-          href={`/app/training/workout?day=${encodeURIComponent(day.key)}`}
-          className={buttonVariants({ size: "touch", className: "sm:w-fit" })}
-        >
-          <Play aria-hidden="true" />
-          Start workout
-        </Link>
+        <ExerciseList day={day} />
       </div>
     );
   } else {
@@ -234,51 +263,52 @@ export function TodayWorkoutCard({
       limit: 3,
     });
     body = (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <Badge variant="secondary" className="w-fit">
-            {active ? "Active recovery" : "Rest day"}
-          </Badge>
-          <p className="text-xl font-semibold tracking-tight">
-            {active ? "Easy movement today" : "Recover and recharge"}
-          </p>
-          <p className="text-sm text-muted">
-            {active
-              ? "A 20–30 minute walk or easy cycle plus some mobility keeps you fresh for the next session."
-              : "Rest is when the adaptation happens. A short walk and a few minutes of mobility are plenty."}
-          </p>
-        </div>
-        <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/60 p-3.5">
-          <StretchHorizontal className="mt-0.5 size-5 shrink-0 text-secondary" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">
-              {mobility.title} · {mobility.totalMinutes} min
+      <div className="grid gap-6 @xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Badge variant="secondary" className="w-fit">
+              {active ? "Active recovery" : "Rest day"}
+            </Badge>
+            <p className="text-2xl font-bold tracking-tight">
+              {active ? "Easy movement today" : "Recover and recharge"}
             </p>
-            <p className="text-sm text-muted">{mobility.drills.map((d) => d.name).join(" · ")}</p>
+            <p className="text-sm text-muted">
+              {active
+                ? "A 20–30 minute walk or easy cycle plus some mobility keeps you fresh for the next session."
+                : "Rest is when the adaptation happens. A short walk and a few minutes of mobility are plenty."}
+            </p>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/app/recovery" className={buttonVariants({ variant: "secondary" })}>
+          {nextLine}
+          <Link
+            href="/app/recovery"
+            className={buttonVariants({ variant: "secondary", className: "mt-auto w-full @sm:w-fit" })}
+          >
             <Footprints aria-hidden="true" />
             Open recovery
           </Link>
         </div>
-        {nextLine}
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2/60 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <StretchHorizontal className="size-4 shrink-0 text-secondary" aria-hidden="true" />
+            {mobility.title}
+          </h3>
+          <p className="tabular text-xs text-muted">About {mobility.totalMinutes} min, optional</p>
+          <ul className="flex flex-col gap-1.5 text-sm text-foreground">
+            {mobility.drills.map((d) => (
+              <li key={d.name} className="flex items-center gap-2">
+                <span className="size-1.5 shrink-0 rounded-full bg-secondary" aria-hidden="true" />
+                {d.name}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }
 
   return (
-    <ModuleCard
-      title="Today's training"
-      icon={Dumbbell}
-      link={{ href: "/app/training", label: "Plan" }}
-      className={className}
-    >
-      <div className="grid gap-5 md:grid-cols-[1fr_16rem]">
-        {body}
-        <WeekStrip plan={plan} sessions={sessions} now={now} />
-      </div>
+    <ModuleCard title="Today's training" icon={Dumbbell} link={link} className={className}>
+      {body}
     </ModuleCard>
   );
 }

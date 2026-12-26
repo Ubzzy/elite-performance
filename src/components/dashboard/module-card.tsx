@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 export interface ModuleCardProps {
   title: string;
   icon: LucideIcon;
-  /** Small link in the header, e.g. "Open". */
-  link?: { href: string; label: string };
+  /** The one header action, e.g. "Plan". `srLabel` gives it a fuller accessible name. */
+  link?: { href: string; label: string; srLabel?: string };
   /** Accent colour for the icon chip. */
   tone?: "accent" | "secondary" | "warning" | "success";
   className?: string;
@@ -34,27 +34,29 @@ export function ModuleCard({
 }: ModuleCardProps) {
   const headingId = React.useId();
   return (
-    <Card className={cn("flex flex-col animate-rise", className)}>
+    <Card className={cn("flex h-full min-w-0 flex-col", className)}>
       <section aria-labelledby={headingId} className="flex flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-          <div className="flex items-center gap-2.5">
-            <span className={cn("flex size-8 items-center justify-center rounded-lg", chip[tone])}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", chip[tone])}>
               <Icon className="size-4" aria-hidden="true" />
             </span>
-            <h2 id={headingId} className="text-sm font-semibold tracking-tight text-foreground">
+            <h2 id={headingId} className="truncate text-sm font-semibold tracking-tight text-foreground">
               {title}
             </h2>
           </div>
           {link ? (
             <Link
               href={link.href}
-              className="-mr-2 inline-flex h-9 items-center rounded-lg px-2 text-xs font-semibold text-muted hover:bg-surface-2 hover:text-foreground"
+              aria-label={link.srLabel}
+              className="-mr-2 inline-flex h-9 shrink-0 items-center gap-0.5 rounded-lg pr-1 pl-2 text-xs font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
             >
               {link.label}
+              <ChevronRight className="size-3.5" aria-hidden="true" />
             </Link>
           ) : null}
         </header>
-        <div className="flex flex-1 flex-col px-5 pb-5">{children}</div>
+        <div className="@container flex flex-1 flex-col px-5 pb-5">{children}</div>
       </section>
     </Card>
   );

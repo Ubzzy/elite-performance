@@ -43,56 +43,60 @@ export function NutritionCard({ entries, targets, className }: NutritionCardProp
     <ModuleCard
       title="Nutrition today"
       icon={UtensilsCrossed}
-      link={{ href: "/app/nutrition", label: "Log" }}
+      link={{ href: "/app/nutrition", label: "Log", srLabel: "Log food: open nutrition" }}
       className={className}
     >
       <div className="flex flex-1 flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
-          {rings.map((r) => (
-            <div key={r.key} className="flex flex-col items-center gap-2 text-center">
-              <RingProgress
-                value={r.value}
-                max={r.target}
-                tone={r.tone}
-                size={92}
-                thickness={8}
-                label={`${r.label} today`}
-                valueText={`${r.value} of ${r.target} ${r.unit}`}
-              >
-                <span className="tabular text-lg font-bold leading-none">
-                  {r.value.toLocaleString("en-US")}
-                </span>
-                <span className="mt-0.5 text-[10px] text-subtle">
-                  / {r.target.toLocaleString("en-US")} {r.unit}
-                </span>
-              </RingProgress>
-              <div>
-                <p className="text-xs font-semibold text-foreground">{r.label}</p>
-                <p className="tabular text-xs text-muted">
-                  {r.remaining >= 0
-                    ? `${r.remaining.toLocaleString("en-US")} ${r.unit} left`
-                    : `${Math.abs(r.remaining).toLocaleString("en-US")} ${r.unit} over`}
-                </p>
+          {rings.map((r) => {
+            const pct = r.target > 0 ? Math.round((r.value / r.target) * 100) : 0;
+            return (
+              <div key={r.key} className="flex flex-col items-center gap-2 text-center">
+                <RingProgress
+                  value={r.value}
+                  max={r.target}
+                  tone={r.tone}
+                  size={104}
+                  thickness={9}
+                  label={`${r.label} today`}
+                  valueText={`${r.value.toLocaleString("en-US")} of ${r.target.toLocaleString("en-US")} ${r.unit}, ${pct}% of target`}
+                >
+                  <span className="tabular text-xl leading-none font-bold">
+                    {r.value.toLocaleString("en-US")}
+                  </span>
+                  <span className="tabular mt-1 text-xs text-subtle">
+                    / {r.target.toLocaleString("en-US")} {r.unit}
+                  </span>
+                </RingProgress>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {r.label} <span className="tabular font-medium text-muted">{pct}%</span>
+                  </p>
+                  <p className="tabular text-xs text-muted">
+                    {r.remaining >= 0
+                      ? `${r.remaining.toLocaleString("en-US")} ${r.unit} left`
+                      : `${Math.abs(r.remaining).toLocaleString("en-US")} ${r.unit} over`}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
         {entries.length === 0 ? (
-          <p className="text-center text-sm text-muted">
-            Nothing logged yet today. Saved meals make it a two-tap job.
+          <div className="flex flex-col items-center gap-2 text-center">
+            <p className="text-sm text-muted">Nothing logged yet today. Saved meals make it a two-tap job.</p>
+            <Link href="/app/nutrition" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              Log a meal
+            </Link>
+          </div>
+        ) : (
+          <p className="text-center text-xs text-muted">
+            {entries.length === 1 ? "1 item" : `${entries.length} items`} logged today
           </p>
-        ) : null}
-        <p className="mt-auto text-center text-[11px] text-subtle">
+        )}
+        <p className="mt-auto text-center text-xs text-subtle">
           Targets are estimates; adjust them in Settings.
         </p>
-        {entries.length === 0 ? (
-          <Link
-            href="/app/nutrition"
-            className={buttonVariants({ variant: "secondary", size: "sm", className: "self-center" })}
-          >
-            Log a meal
-          </Link>
-        ) : null}
       </div>
     </ModuleCard>
   );

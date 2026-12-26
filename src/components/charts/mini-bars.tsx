@@ -61,7 +61,7 @@ export function MiniBars({ bars, max, label, height = 56, tone = "secondary", cl
           <span
             key={i}
             className={cn(
-              "flex-1 text-center text-[10px] font-medium",
+              "flex-1 text-center text-xs font-medium",
               b.current ? "text-foreground" : "text-subtle",
             )}
           >

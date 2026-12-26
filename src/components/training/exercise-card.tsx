@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  Trophy,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { getExercise } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import { muscleLabel } from "@/lib/training/labels";
+import type { LivePr } from "@/lib/training/live-pr";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
 import {
   describeTarget,
@@ -44,6 +46,12 @@ export interface ExerciseCardProps {
   suggestion: ProgressionSuggestion | null;
   units: UnitSystem;
   statusOf: (id: string) => SaveStatus | undefined;
+  /** The exercise holding the next set to do. */
+  active?: boolean;
+  /** Id of the next set to do in the workout (highlighted). */
+  activeSetId?: string | null;
+  /** Live records by set id. */
+  records?: ReadonlyMap<string, LivePr>;
   onChangeSet: (set: WorkoutSet, patch: Partial<WorkoutSet>) => void;
   onToggleComplete: (set: WorkoutSet) => void;
   onRemoveSet: (set: WorkoutSet) => void;
@@ -93,6 +101,9 @@ export function ExerciseCard({
   suggestion,
   units,
   statusOf,
+  active = false,
+  activeSetId = null,
+  records,
   onChangeSet,
   onToggleComplete,
   onRemoveSet,
@@ -115,53 +126,67 @@ export function ExerciseCard({
   let workingIndex = 0;
   const rows = sets.map((s) => {
     const label = s.isWarmup ? "W" : String(++workingIndex);
-    const prev =
-      previous === undefined
-        ? undefined
-        : s.isWarmup
-          ? null
-          : (() => {
-              const p = previousForIndex(previous, workingIndex - 1);
-              return p ? formatSetResult(p, units, unit) : null;
-            })();
-    return { set: s, label, prev };
+    const prevSet =
+      previous === undefined || s.isWarmup ? null : previousForIndex(previous, workingIndex - 1);
+    const prev = previous === undefined ? undefined : prevSet ? formatSetResult(prevSet, units, unit) : null;
+    return { set: s, label, prev, prevSet };
   });
 
   const chip = suggestion && effort ? suggestionView(suggestion, units, unit) : null;
   const ChipIcon = chip?.icon;
+  const recordCount = records ? sets.filter((s) => records.has(s.id)).length : 0;
 
   return (
     <section
       aria-labelledby={headingId}
+      data-active={active || undefined}
       className={cn(
-        "rounded-2xl border bg-surface p-4 shadow-card sm:p-5",
-        allDone ? "border-accent/30" : "border-border",
+        "scroll-mt-40 rounded-2xl border bg-surface p-4 shadow-card transition-[border-color,box-shadow] duration-200 sm:p-5",
+        active
+          ? "border-accent/50 shadow-[0_0_0_1px_rgb(200_245_59/0.25),0_8px_24px_-12px_rgb(0_0_0/0.6)]"
+          : allDone
+            ? "border-accent/30"
+            : "border-border",
       )}
     >
       <header className="flex items-start gap-3">
         <span
           className={cn(
             "tabular mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
-            allDone ? "bg-accent text-accent-foreground" : "bg-surface-3 text-muted",
+            allDone || active ? "bg-accent text-accent-foreground" : "bg-surface-3 text-muted",
           )}
           aria-hidden="true"
         >
           {allDone ? <CircleCheck className="size-4" /> : index + 1}
         </span>
         <div className="min-w-0 flex-1">
+          {active ? (
+            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Now</p>
+          ) : null}
           <h2 id={headingId} className="text-lg font-semibold leading-tight tracking-tight">
             {name}
             {allDone ? <span className="sr-only"> (all sets done)</span> : null}
+            {active ? <span className="sr-only"> (current exercise)</span> : null}
           </h2>
           <p className="mt-0.5 text-xs text-subtle">
             {exercise ? exercise.primaryMuscles.map(muscleLabel).join(", ") : "Custom exercise"}
             {sets.length > 0 ? ` · ${doneCount}/${sets.length} sets` : ""}
           </p>
-          {original ? (
-            <Badge variant="secondary" className="mt-1.5">
-              <ArrowLeftRight aria-hidden="true" />
-              Swapped from {original.name}
-            </Badge>
+          {original || recordCount > 0 ? (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {original ? (
+                <Badge variant="secondary">
+                  <ArrowLeftRight aria-hidden="true" />
+                  Swapped from {original.name}
+                </Badge>
+              ) : null}
+              {recordCount > 0 ? (
+                <Badge variant="accent">
+                  <Trophy aria-hidden="true" />
+                  {recordCount === 1 ? "New best today" : `${recordCount} new bests today`}
+                </Badge>
+              ) : null}
+            </div>
           ) : null}
         </div>
         <Button
@@ -220,12 +245,15 @@ export function ExerciseCard({
 
       {rows.length > 0 ? (
         <ul className="mt-3 flex flex-col gap-2">
-          {rows.map(({ set, label, prev }) => (
+          {rows.map(({ set, label, prev, prevSet }) => (
             <SetRow
               key={set.id}
               set={set}
               label={label}
               previous={prev}
+              previousSet={prevSet}
+              active={set.id === activeSetId}
+              record={records?.get(set.id)}
               units={units}
               weightStep={step}
               showLoad={load}

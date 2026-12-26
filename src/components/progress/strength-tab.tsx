@@ -3,7 +3,6 @@
 import { Dumbbell, TrendingUp, TriangleAlert } from "lucide-react";
 import * as React from "react";
 
-import { TrendLineChart } from "@/components/charts/trend-line-chart";
 import { shortDate } from "@/components/charts/theme";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,6 +20,7 @@ import {
 import { formatWeight, fromKg, unitLabels } from "@/lib/domain/units";
 import type { Profile, SessionWithSets } from "@/lib/types";
 
+import { NotEnoughData, TrendChart } from "./charts";
 import { RANGE_LABEL, inRange, type ResolvedRange } from "./range";
 import { Panel, StatCard } from "./shared";
 
@@ -167,25 +167,33 @@ export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
       <div className="grid gap-4 lg:grid-cols-5">
         <Panel
           className="lg:col-span-3"
-          title={byReps ? "Best reps per session" : "Estimated 1RM per session"}
+          title={byReps ? "Best reps per session" : `Estimated 1RM per session (${wl})`}
           description={
             byReps
               ? "Most reps in a working set."
               : "Epley estimate from your best working set each session. An estimate, not a tested max."
           }
         >
-          {chartData.length > 0 ? (
-            <TrendLineChart
+          {chartData.length > 1 ? (
+            <TrendChart
               data={chartData}
               xKey="date"
-              series={[{ key: "value", label: byReps ? "Best reps" : "Est. 1RM" }]}
+              series={{ key: "value", label: byReps ? "Best reps" : "Est. 1RM" }}
+              axisTitle={byReps ? "reps" : `${wl}, estimated 1RM`}
               valueFormatter={(v) => (byReps ? `${Math.round(v)} reps` : `${Math.round(v * 10) / 10} ${wl}`)}
               footer={(row) => `Best set: ${row.detail as string}`}
               label={`${nameOf(exerciseId)}: ${byReps ? "best reps" : "estimated one-rep max"} over ${chartData.length} sessions`}
-              height={260}
+              height={250}
             />
           ) : (
-            <p className="text-sm text-muted">No sessions with this exercise in the selected range.</p>
+            <NotEnoughData
+              need={
+                chartData.length === 1
+                  ? `One session in this range (${shortDate(chartData[0].date)}: ${chartData[0].detail}). Log ${nameOf(exerciseId)} in 2+ sessions to see a trend.`
+                  : `No sessions with ${nameOf(exerciseId)} in the last ${RANGE_LABEL[range.key].toLowerCase()}. Log it in 2+ sessions, or pick a longer range.`
+              }
+              height={220}
+            />
           )}
         </Panel>
         <Panel

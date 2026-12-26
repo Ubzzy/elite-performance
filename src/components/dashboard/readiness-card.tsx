@@ -1,4 +1,4 @@
-import { HeartPulse, Timer } from "lucide-react";
+import { HeartPulse, Moon, Timer } from "lucide-react";
 import Link from "next/link";
 
 import { MiniBars } from "@/components/charts/mini-bars";
@@ -16,7 +16,8 @@ const LEVEL = {
   recover: { label: "Prioritise recovery", badge: "danger", tone: "danger" },
 } as const;
 
-const SHORT = ["S", "M", "T", "W", "T", "F", "S"];
+const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const LETTER = ["S", "M", "T", "W", "T", "F", "S"];
 
 export interface ReadinessCardProps {
   today: string;
@@ -31,63 +32,85 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
   const bars = Array.from({ length: 7 }, (_, i) => {
     const date = addDaysIso(today, i - 6);
     const score = byDate.get(date) ?? null;
+    const weekday = parseIsoDate(date).getDay();
     return {
-      label: SHORT[parseIsoDate(date).getDay()],
+      label: LETTER[weekday],
       value: score,
       current: date === today,
-      title: `${date}: ${score === null ? "no check-in" : `readiness ${score}`}`,
+      title: `${SHORT[weekday]} ${date}: ${score === null ? "no check-in" : `readiness ${score} of 100`}`,
     };
   });
-  const logged = bars.filter((b) => b.value !== null).length;
+  const logged = bars.filter((b) => b.value !== null);
+  const avg = logged.length
+    ? Math.round(logged.reduce((a, b) => a + (b.value as number), 0) / logged.length)
+    : null;
 
   return (
     <ModuleCard
       title="Readiness"
       icon={HeartPulse}
       tone="secondary"
-      link={{ href: "/app/recovery", label: "Recovery" }}
+      link={{ href: "/app/recovery", label: "Recovery", srLabel: "Recovery: open check-ins and mobility" }}
       className={className}
     >
       {readiness ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center gap-4">
             <RingProgress
               value={readiness.score}
               tone={LEVEL[readiness.level].tone}
-              size={88}
-              label="Readiness score (estimate)"
-              valueText={`${readiness.score} out of 100`}
+              size={96}
+              thickness={9}
+              label="Readiness score today (estimate)"
+              valueText={`${readiness.score} out of 100, ${LEVEL[readiness.level].label}`}
             >
-              <span className="tabular text-2xl font-bold">{readiness.score}</span>
-              <span className="text-[10px] uppercase tracking-wider text-subtle">of 100</span>
+              <span className="tabular text-3xl leading-none font-bold">{readiness.score}</span>
+              <span className="mt-1 text-xs text-subtle">of 100</span>
             </RingProgress>
             <div className="flex min-w-0 flex-col gap-1.5">
               <Badge variant={LEVEL[readiness.level].badge} className="w-fit">
                 {LEVEL[readiness.level].label}
               </Badge>
               {readiness.reasons[0] ? (
-                <p className="text-sm text-foreground">{readiness.reasons[0]}</p>
+                <p className="text-sm leading-snug text-foreground">{readiness.reasons[0]}</p>
               ) : null}
-              {sleepHours !== null ? <p className="text-xs text-muted">Slept {sleepHours} h</p> : null}
+              {sleepHours !== null ? (
+                <p className="inline-flex items-center gap-1 text-xs text-muted">
+                  <Moon className="size-3.5" aria-hidden="true" />
+                  <span className="tabular">Slept {sleepHours} h</span>
+                </p>
+              ) : null}
             </div>
           </div>
-          <p className="text-xs leading-relaxed text-muted">{readiness.advice}</p>
+          <p className="text-sm leading-relaxed text-muted">{readiness.advice}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">
             How did you sleep, and how do you feel? Four quick sliders give today&apos;s readiness estimate.
           </p>
-          <Link href="/app/recovery" className={buttonVariants({ className: "w-full sm:w-fit" })}>
+          <Link href="/app/recovery" className={buttonVariants({ className: "w-full @sm:w-fit" })}>
             <Timer aria-hidden="true" />
             30-second check-in
           </Link>
         </div>
       )}
-      {logged > 0 ? (
+      {logged.length > 0 ? (
         <div className="mt-auto pt-4">
-          <p className="mb-2 text-xs font-medium text-muted">Last 7 days</p>
-          <MiniBars bars={bars} max={100} height={44} label="Readiness score per day over the last 7 days" />
+          <div className="mb-2 flex items-baseline justify-between gap-2 text-xs">
+            <span className="font-medium text-muted">Last 7 days</span>
+            {avg !== null ? (
+              <span className="tabular text-muted">
+                avg <span className="font-semibold text-foreground">{avg}</span>
+              </span>
+            ) : null}
+          </div>
+          <MiniBars
+            bars={bars}
+            max={100}
+            height={40}
+            label={`Readiness score per day over the last 7 days: ${logged.length} check-ins${avg !== null ? `, average ${avg}` : ""}.`}
+          />
         </div>
       ) : null}
     </ModuleCard>

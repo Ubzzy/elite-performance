@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, History, PartyPopper, Trophy } from "lucide-react";
+import { CalendarDays, History, Layers, PartyPopper, Trophy } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -9,8 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Stat, StatGroup } from "@/components/ui/stat";
 import { getExercise } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
-import { formatLoadVolume, formatMinutes, type SessionSummary } from "@/lib/training/workout";
-import type { PersonalRecord, UnitSystem, WorkoutSession } from "@/lib/types";
+import { muscleLabel } from "@/lib/training/labels";
+import { muscleBreakdown } from "@/lib/training/records";
+import { formatLoadVolume, formatMinutes, groupThousands, type SessionSummary } from "@/lib/training/workout";
+import type { PersonalRecord, UnitSystem, WorkoutSession, WorkoutSet } from "@/lib/types";
 
 function prText(pr: PersonalRecord, units: UnitSystem): { label: string; detail: string } {
   const name = getExercise(pr.exerciseId)?.name ?? pr.exerciseId;
@@ -31,20 +33,31 @@ function prText(pr: PersonalRecord, units: UnitSystem): { label: string; detail:
   }
 }
 
+/** "4.5 sets" / "1 set" */
+function setsText(n: number): string {
+  const v = Math.round(n * 2) / 2;
+  return `${groupThousands(v)} ${v === 1 ? "set" : "sets"}`;
+}
+
 export function WorkoutSummary({
   session,
   summary,
+  sets,
   prs,
   units,
   justFinished,
 }: {
   session: WorkoutSession;
   summary: SessionSummary;
+  /** All sets of the session (only completed working sets count toward muscles). */
+  sets: WorkoutSet[];
   /** undefined while records are being checked. */
   prs: PersonalRecord[] | undefined;
   units: UnitSystem;
   justFinished: boolean;
 }) {
+  const muscles = muscleBreakdown(sets);
+  const maxMuscle = muscles[0]?.sets ?? 0;
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <section
@@ -67,20 +80,25 @@ export function WorkoutSummary({
 
       <Card>
         <CardContent className="pt-5">
-          <StatGroup>
+          <StatGroup className="sm:grid-cols-4">
             <Stat
               label="Duration"
               value={summary.durationMinutes !== null ? formatMinutes(summary.durationMinutes) : "—"}
             />
             <Stat
               label="Sets completed"
-              value={summary.completedSets}
+              value={groupThousands(summary.completedSets)}
               hint={`${summary.workingSets} working`}
             />
             <Stat
               label="Volume"
               value={formatLoadVolume(summary.volumeKg, units)}
               hint="weight × reps, working sets"
+            />
+            <Stat
+              label="Records"
+              value={prs === undefined ? "…" : prs.length}
+              hint={prs === undefined ? "checking" : prs.length === 1 ? "new best" : "new bests"}
             />
           </StatGroup>
         </CardContent>
@@ -116,6 +134,43 @@ export function WorkoutSummary({
           ) : (
             <p className="text-sm text-muted">
               No new records this time. Consistent, well-executed sessions are what build them.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="pt-5">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Layers className="size-4 text-secondary" aria-hidden="true" />
+            Muscles worked
+          </h2>
+          <p className="mb-4 mt-1 text-xs text-muted">
+            Completed working sets per muscle. Main muscles count as 1 set, helper muscles as 0.5.
+          </p>
+          {muscles.length > 0 ? (
+            <ul className="flex flex-col gap-2.5">
+              {muscles.map((m) => (
+                <li
+                  key={m.muscle}
+                  className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-3"
+                >
+                  <span className="truncate text-sm text-foreground">{muscleLabel(m.muscle)}</span>
+                  <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-3">
+                    <span
+                      className="block h-full rounded-full bg-secondary"
+                      style={{ width: `${maxMuscle > 0 ? Math.max(6, (m.sets / maxMuscle) * 100) : 0}%` }}
+                    />
+                  </span>
+                  <span className="tabular text-right text-sm font-semibold text-foreground">
+                    {setsText(m.sets)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">
+              No completed working sets counted toward muscle volume in this workout.
             </p>
           )}
         </CardContent>

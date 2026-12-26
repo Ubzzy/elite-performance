@@ -48,10 +48,10 @@ export function TrendCard({
     <ModuleCard
       title="6-week trend"
       icon={TrendingUp}
-      link={{ href: "/app/progress", label: "Progress" }}
+      link={{ href: "/app/progress", label: "Progress", srLabel: "Progress: open body and training trends" }}
       className={className}
     >
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 @lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <p className="text-xs font-medium text-muted">Bodyweight</p>
           {weights.length >= 2 ? (

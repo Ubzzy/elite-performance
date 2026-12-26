@@ -1,6 +1,6 @@
 "use client";
 
-import { Pill, Plus, Settings2, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { Bookmark, Pill, Plus, Settings2, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -38,6 +38,7 @@ import {
   savedMealFromEntry,
 } from "@/lib/nutrition-ui/entries";
 import { toProfileInput } from "@/lib/nutrition-ui/profile";
+import { dailyTotals } from "@/lib/nutrition-ui/trends";
 import type { FoodEntry, MealSlot, NutritionOverrides, Profile, SavedMeal } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ import { SavedMealsDialog } from "./saved-meals-dialog";
 import { TargetsEditorDialog } from "./targets-editor-dialog";
 import { TargetsSummary } from "./targets-summary";
 import { WaterCard } from "./water-card";
+import { WeekTrendsCard } from "./week-trends-card";
 import { WorkoutGuidanceCard } from "./workout-guidance-card";
 
 export function NutritionView() {
@@ -87,9 +89,11 @@ function NutritionScreen({ profile }: { profile: Profile }) {
 
   const enabled = profile.nutritionEnabled;
   const yesterday = addDays(date, -1);
+  // Seven days ending on the selected day: today's log, "copy yesterday" and the weekly trend in one read.
+  const weekStart = addDays(date, -6);
 
   const entriesQ = useAsync(
-    () => (enabled ? store.listFoodEntries({ from: yesterday, to: date }) : Promise.resolve([])),
+    () => (enabled ? store.listFoodEntries({ from: weekStart, to: date }) : Promise.resolve([])),
     [store, date, enabled],
   );
   const savedQ = useAsync(() => (enabled ? store.listSavedMeals() : Promise.resolve([])), [store, enabled]);
@@ -111,6 +115,10 @@ function NutritionScreen({ profile }: { profile: Profile }) {
   const bySlot = React.useMemo(() => groupBySlot(dayEntries), [dayEntries]);
   const yesterdayBySlot = React.useMemo(() => groupBySlot(yesterdayEntries), [yesterdayEntries]);
   const consumed = React.useMemo(() => sumMacros(dayEntries), [dayEntries]);
+  const weekDays = React.useMemo(
+    () => (entriesQ.data ? dailyTotals(entriesQ.data, weekStart, date) : undefined),
+    [entriesQ.data, weekStart, date],
+  );
   const remaining = React.useMemo(() => remainingMacros(targets, consumed), [targets, consumed]);
 
   const ideas = React.useMemo(() => {
@@ -434,11 +442,13 @@ function NutritionScreen({ profile }: { profile: Profile }) {
             units={profile.units}
           />
 
-          {/* Fast add */}
+          {/* Fast add: saved meals are one-tap chips; Quick add for anything else. */}
           <Card>
             <CardHeader>
               <CardTitle>Log food</CardTitle>
-              <CardDescription>Pick a meal, then tap a saved meal or use Quick add.</CardDescription>
+              <CardDescription>
+                Tap a saved meal to add it to {MEAL_SLOT_LABEL[slot].toLowerCase()}, or use Quick add.
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <Segmented
@@ -448,49 +458,75 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                 onValueChange={setSlot}
                 options={MEAL_SLOTS.map((s) => ({ value: s, label: MEAL_SLOT_LABEL[s] }))}
               />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted">
+                  <Bookmark className="size-3.5" aria-hidden="true" />
+                  Saved meals
+                </p>
+                {savedQ.loading && !savedQ.data ? (
+                  <div className="flex gap-2">
+                    <Skeleton className="h-14 w-40 rounded-full" />
+                    <Skeleton className="h-14 w-36 rounded-full" />
+                  </div>
+                ) : savedQ.error ? (
+                  <p className="text-sm text-danger">
+                    Couldn&apos;t load saved meals.{" "}
+                    <button
+                      type="button"
+                      className="inline-flex min-h-11 items-center underline"
+                      onClick={savedQ.reload}
+                    >
+                      Retry
+                    </button>
+                  </p>
+                ) : savedMeals.length === 0 ? (
+                  <p className="text-sm text-muted">
+                    Save anything you eat often with the bookmark icon on an entry, then add it here in one
+                    tap.
+                  </p>
+                ) : (
+                  <ul
+                    className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible"
+                    aria-label="Saved meals"
+                  >
+                    {savedMeals.map((m) => (
+                      <li key={m.id} className="shrink-0 snap-start">
+                        <Button
+                          variant="secondary"
+                          onClick={() => void addSaved(m)}
+                          loading={busy === m.id}
+                          disabled={busy != null}
+                          aria-label={`Add ${m.name} to ${MEAL_SLOT_LABEL[slot].toLowerCase()}, ${kcal(m.calories)} kcal, ${grams(m.proteinG)} grams protein`}
+                          className="h-14 max-w-[16rem] flex-col items-start gap-0 rounded-full px-5 text-left hover:border-accent/50"
+                        >
+                          <span className="flex max-w-full items-center gap-1.5">
+                            {busy === m.id ? null : <Plus className="text-accent" aria-hidden="true" />}
+                            <span className="truncate">{m.name}</span>
+                          </span>
+                          <span className="tabular text-xs font-normal text-muted">
+                            {kcal(m.calories)} kcal ·{" "}
+                            <span className="font-semibold text-secondary">
+                              {grams(m.proteinG)} g protein
+                            </span>
+                          </span>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button onClick={() => setQuickAddOpen(true)}>
                   <Plus aria-hidden="true" />
                   Quick add
                 </Button>
-                {savedQ.loading && !savedQ.data ? (
-                  <Skeleton className="h-11 w-40" />
-                ) : (
-                  savedMeals.map((m) => (
-                    <Button
-                      key={m.id}
-                      variant="secondary"
-                      onClick={() => void addSaved(m)}
-                      loading={busy === m.id}
-                      disabled={busy != null}
-                      aria-label={`Add ${m.name} to ${MEAL_SLOT_LABEL[slot].toLowerCase()}, ${kcal(m.calories)} kcal, ${grams(m.proteinG)} grams protein`}
-                      className="max-w-full"
-                    >
-                      <span className="truncate">{m.name}</span>
-                      <span className="tabular text-xs font-normal text-muted">{kcal(m.calories)}</span>
-                    </Button>
-                  ))
-                )}
-              </div>
-              {savedQ.error ? (
-                <p className="text-sm text-danger">
-                  Couldn&apos;t load saved meals.{" "}
-                  <button type="button" className="underline" onClick={savedQ.reload}>
-                    Retry
-                  </button>
-                </p>
-              ) : savedQ.data && savedMeals.length === 0 ? (
-                <p className="text-sm text-muted">
-                  Tip: save anything you eat often with the bookmark icon on an entry, then add it in one tap.
-                </p>
-              ) : savedMeals.length > 0 ? (
-                <div>
-                  <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setSavedOpen(true)}>
+                {savedMeals.length > 0 ? (
+                  <Button variant="ghost" size="md" onClick={() => setSavedOpen(true)}>
                     <Settings2 aria-hidden="true" />
                     Manage saved meals
                   </Button>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </CardContent>
           </Card>
 
@@ -545,6 +581,14 @@ function NutritionScreen({ profile }: { profile: Profile }) {
               )}
             </CardContent>
           </Card>
+
+          <WeekTrendsCard
+            days={weekDays}
+            targets={targets}
+            today={today}
+            error={!!entriesQ.error}
+            onRetry={entriesQ.reload}
+          />
 
           <MealSuggestions
             ideas={ideas}
