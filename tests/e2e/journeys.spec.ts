@@ -49,9 +49,12 @@ test.describe("critical journeys (demo mode)", () => {
   test("recovery check-in gives a readiness estimate", async ({ page }) => {
     await enterDemo(page);
     await page.goto("/app/recovery");
+    // The demo already has today's check-in, so the result shows with an Edit button.
     const edit = page.getByRole("button", { name: /^Edit/i });
-    if (await edit.isVisible().catch(() => false)) await edit.click();
-    await page.getByRole("button", { name: /(Save|Update) check-in/i }).click();
+    const save = page.getByRole("button", { name: /(Save|Update) check-in/i });
+    await expect(edit.or(save).first()).toBeVisible();
+    if (await edit.isVisible()) await edit.click();
+    await save.click();
     await expect(page.getByText(/estimate/i).first()).toBeVisible();
   });
 
