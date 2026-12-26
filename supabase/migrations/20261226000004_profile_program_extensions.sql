@@ -1,4 +1,4 @@
--- Master-spec additions: more goals, priority muscles, program pause/customization,
+-- Profile, program and logging extensions: more goals, priority muscles, program pause/customization,
 -- per-exercise session notes, hip measurement, food provenance, more supplement kinds.
 
 -- Goals
