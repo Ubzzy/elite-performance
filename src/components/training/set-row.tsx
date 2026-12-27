@@ -191,9 +191,6 @@ export const SetRow = React.memo(function SetRow({
           <button
             type="button"
             onClick={onExpand}
-            aria-label={`Edit ${setName} of ${exerciseName}, ${weightText ? `${weightText} × ${repsText}` : repsText}${
-              record ? `, new best: ${liveRecordText(record, units)}` : ""
-            }`}
             className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span
@@ -205,6 +202,9 @@ export const SetRow = React.memo(function SetRow({
             >
               {label}
             </span>
+            <span className="sr-only">
+              Edit {setName} of {exerciseName}:{" "}
+            </span>
             <span className="tabular shrink-0 font-display text-xl leading-none font-semibold text-foreground">
               {weightText ? `${weightText} × ${repsText}` : repsText}
             </span>
@@ -212,6 +212,7 @@ export const SetRow = React.memo(function SetRow({
               <span className="tabular min-w-0 truncate text-xs text-subtle">last {previous}</span>
             ) : null}
             {record ? <Trophy className="size-4 shrink-0 text-accent-ink" aria-hidden="true" /> : null}
+            {record ? <span className="sr-only">, new best: {liveRecordText(record, units)}</span> : null}
           </button>
           <StatusIcon status={status} />
           <button
