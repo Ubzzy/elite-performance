@@ -25,17 +25,28 @@ export interface MeasureInfo {
 
 /**
  * Highest value one set can store. The database's workout_sets_reps_check
- * constraint only accepts 0–100 in workout_sets.reps, whatever it counts, so
- * no limit in the app may go above this until that check is widened.
+ * constraint accepts 0–1000 in workout_sets.reps, whatever it counts
+ * (migration 20261227000006), so no limit in the app may go above this.
  */
-export const SET_VALUE_MAX = 100;
+export const SET_VALUE_MAX = 1000;
+
+/** Most reps one set can log: more than 100 is a typo, not a set. */
+export const REPS_MAX = 100;
 
 export const MEASURES: Record<ExerciseMeasure, MeasureInfo> = {
-  reps: { unit: "reps", label: "Reps", word: "reps", placeholder: "Reps", planMax: 50, logMax: SET_VALUE_MAX },
-  seconds: { unit: "s", label: "Seconds", word: "seconds", placeholder: "Sec", planMax: SET_VALUE_MAX, logMax: SET_VALUE_MAX },
-  minutes: { unit: "min", label: "Minutes", word: "minutes", placeholder: "Min", planMax: SET_VALUE_MAX, logMax: SET_VALUE_MAX },
-  metres: { unit: "m", label: "Metres", word: "metres", placeholder: "Metres", planMax: SET_VALUE_MAX, logMax: SET_VALUE_MAX },
+  reps: { unit: "reps", label: "Reps", word: "reps", placeholder: "Reps", planMax: 50, logMax: REPS_MAX },
+  // Up to 15 minutes of holding.
+  seconds: { unit: "s", label: "Seconds", word: "seconds", placeholder: "Sec", planMax: 600, logMax: 900 },
+  // Up to 10 hours, matching the longest workout the app records.
+  minutes: { unit: "min", label: "Minutes", word: "minutes", placeholder: "Min", planMax: 300, logMax: 600 },
+  // Up to a kilometre of carrying.
+  metres: { unit: "m", label: "Metres", word: "metres", placeholder: "Metres", planMax: 500, logMax: SET_VALUE_MAX },
 };
+
+/** Highest value that can be logged for this set of this exercise. */
+export function setValueMax(exercise: MeasureSource, value: number | null = null): number {
+  return MEASURES[setMeasure(exercise, value)].logMax;
+}
 
 /** The exercise's measure; reps when the library doesn't say otherwise. */
 export function measureOf(exercise: MeasureSource): ExerciseMeasure {

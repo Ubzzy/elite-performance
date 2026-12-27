@@ -151,9 +151,20 @@ describe("validateSetEdit", () => {
       validateSetEdit({ weightKg: Number.NaN, reps: 5, rir: null, completed: true }).weightKg,
     ).toBeDefined();
     expect(validateSetEdit({ weightKg: 60, reps: 5.5, rir: null, completed: true }).reps).toBeDefined();
-    expect(validateSetEdit({ weightKg: 60, reps: 1000, rir: null, completed: true }).reps).toBeDefined();
+    expect(validateSetEdit({ weightKg: 60, reps: 1001, rir: null, completed: true }).reps).toBeDefined();
     expect(validateSetEdit({ weightKg: 60, reps: 5, rir: 11, completed: true }).rir).toBeDefined();
     expect(validateSetEdit({ weightKg: 60, reps: 5, rir: -1, completed: true }).rir).toBeDefined();
+  });
+
+  it("uses each exercise's own limit: 101 reps is refused, a 120-second plank is fine", () => {
+    const set = (exerciseId: string, reps: number) =>
+      validateSetEdit({ exerciseId, weightKg: null, reps, rir: null, completed: true });
+    expect(set("plank", 120).reps).toBeUndefined();
+    expect(set("plank", 900).reps).toBeUndefined();
+    expect(set("plank", 901).reps).toBeDefined();
+    expect(set("push-up", 100).reps).toBeUndefined();
+    expect(set("push-up", 101).reps).toBeDefined();
+    expect(set("farmer-carry", 1000).reps).toBeUndefined();
   });
 });
 

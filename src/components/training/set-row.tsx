@@ -69,6 +69,16 @@ function StatusIcon({ status }: { status: SaveStatus | undefined }) {
         <span className="sr-only">Saving</span>
       </span>
     );
+  if (status === "refused")
+    return (
+      <span
+        className="inline-flex items-center gap-1 text-xs text-danger"
+        title="Not saved: a number here is outside what can be stored. Change it to save."
+      >
+        <CloudOff className="size-3.5" aria-hidden="true" />
+        <span>Not saved</span>
+      </span>
+    );
   if (status === "failed")
     return (
       <span

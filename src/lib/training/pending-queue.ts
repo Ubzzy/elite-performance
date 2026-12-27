@@ -59,6 +59,11 @@ export interface PendingEntry {
    * server copy equal to this is this device's own save, not another device's.
    */
   lastSent?: WorkoutSession | WorkoutSet | null;
+  /**
+   * Set when the server refused this exact record (a value it won't store).
+   * It stays on the device but isn't sent again until it's edited.
+   */
+  refused?: string | null;
 }
 
 export interface PendingConflict {
@@ -156,6 +161,7 @@ export function readQueue(storage: StorageLike): PendingEntry[] {
       attempts: typeof e.attempts === "number" ? e.attempts : 0,
       lastError: typeof e.lastError === "string" ? e.lastError : null,
       conflict: e.conflict && typeof e.conflict === "object" ? e.conflict : null,
+      refused: typeof e.refused === "string" ? e.refused : null,
     }));
   } catch {
     return [];
@@ -194,6 +200,8 @@ export function enqueue(storage: StorageLike, op: PendingOp, now: Date = new Dat
     conflict: existing?.conflict ?? null,
     baseUpdatedAt: existing?.baseUpdatedAt ?? null,
     lastSent: existing?.lastSent ?? null,
+    // An edit is a new value, so a refused record gets another try.
+    refused: null,
   };
   const next = entries.filter((e) => e.key !== key && e.key !== opposite);
   next.push(entry);
@@ -279,7 +287,48 @@ export interface FlushResult {
   failed: string[];
   /** Keys held because the server copy changed after the local edit. */
   conflicts: string[];
+  /** Keys the server refused for their values; kept on the device, not retried until edited. */
+  refused: string[];
   error: string | null;
+}
+
+/** What the person sees on a record the server won't store. */
+export const REFUSED_MESSAGE = "Not saved: a number here is outside what can be stored. Change it to save.";
+
+/**
+ * The server refused the values themselves (a check or type rule), so sending
+ * the same record again can never work. Network, sign-in and permission errors
+ * are not refusals: those are retried.
+ */
+export function isRefusal(err: unknown): boolean {
+  const codes = new Set(["23514", "22003", "22P02", "23502"]);
+  let e: unknown = err;
+  for (let i = 0; i < 3 && e && typeof e === "object"; i++) {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string" && codes.has(code)) return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/** Marks records as refused by the server; they stay queued but aren't sent until edited. */
+export function markRefused(storage: StorageLike, keys: string[], message: string = REFUSED_MESSAGE): void {
+  if (keys.length === 0) return;
+  const set = new Set(keys);
+  writeQueue(
+    storage,
+    readQueue(storage).map((e) => (set.has(e.key) ? { ...e, refused: message, lastError: message } : e)),
+  );
+}
+
+/** Refused records for one user. */
+export function refusedFor(storage: StorageLike, userId: string): PendingEntry[] {
+  return pendingFor(storage, userId).filter((e) => !!e.refused);
+}
+
+/** Records that will still be sent (not held by a conflict or a refusal). */
+export function sendableFor(storage: StorageLike, userId: string): PendingEntry[] {
+  return pendingFor(storage, userId).filter((e) => !e.conflict && !e.refused);
 }
 
 function errorMessage(err: unknown): string {
@@ -354,8 +403,8 @@ export async function flushQueue(
   userId: string,
   now: Date = new Date(),
 ): Promise<FlushResult> {
-  const snapshot = pendingFor(storage, userId).filter((e) => !e.conflict);
-  const result: FlushResult = { saved: [], failed: [], conflicts: [], error: null };
+  const snapshot = sendableFor(storage, userId);
+  const result: FlushResult = { saved: [], failed: [], conflicts: [], refused: [], error: null };
   if (snapshot.length === 0) return result;
 
   const fail = (entries: PendingEntry[], err: unknown) => {
@@ -373,6 +422,15 @@ export async function flushQueue(
     result.saved.push(...entries.map((e) => e.key));
     // Completion time (not flush start), so an entry edited mid-send is based on a time after its save landed.
     markFlushed(storage, entries, new Date(Math.max(Date.now(), now.getTime())));
+  };
+  const refuse = (entries: PendingEntry[]) => {
+    if (entries.length === 0) return;
+    result.refused.push(...entries.map((e) => e.key));
+    result.error = REFUSED_MESSAGE;
+    markRefused(
+      storage,
+      entries.map((e) => e.key),
+    );
   };
   const conflict = (entry: PendingEntry, server: ServerVersion<WorkoutSession | WorkoutSet>) => {
     result.conflicts.push(entry.key);
@@ -464,7 +522,8 @@ export async function flushQueue(
       succeed([entry]);
     } catch (err) {
       blockedSessions.add(session.id);
-      fail([entry], err);
+      if (isRefusal(err)) refuse([entry]);
+      else fail([entry], err);
     }
   }
 
@@ -496,12 +555,27 @@ export async function flushQueue(
     }
   }
   if (sendable.length > 0) {
+    const setOf = (e: PendingEntry) => (e.op.kind === "set" ? [e.op.set] : []);
     try {
       markSending(storage, sendable);
-      await target.saveSets(sendable.flatMap((e) => (e.op.kind === "set" ? [e.op.set] : [])));
+      await target.saveSets(sendable.flatMap(setOf));
       succeed(sendable);
     } catch (err) {
-      fail(sendable, err);
+      if (!isRefusal(err)) fail(sendable, err);
+      else if (sendable.length === 1) refuse(sendable);
+      else {
+        // The database turns down the whole batch for one bad row. Send them
+        // one at a time so the good sets save and only the bad one is held.
+        for (const entry of sendable) {
+          try {
+            await target.saveSets(setOf(entry));
+            succeed([entry]);
+          } catch (one) {
+            if (isRefusal(one)) refuse([entry]);
+            else fail([entry], one);
+          }
+        }
+      }
     }
   }
 

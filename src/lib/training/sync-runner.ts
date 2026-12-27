@@ -26,6 +26,7 @@ function capped(run: () => Promise<FlushResult>, ms: number): Promise<FlushResul
           saved: [],
           failed: [],
           conflicts: [],
+          refused: [],
           error: "The connection is too slow to sync right now",
         }),
       ms,

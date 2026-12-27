@@ -635,7 +635,14 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       setJustFinished(true);
       setFinishOpen(false);
       clearPrimedSession(done.id);
-      if (!synced) {
+      if (!synced && sync.refusedNow() > 0) {
+        toast.toast({
+          title: "A set wasn't saved",
+          description:
+            "One of the numbers is outside what can be stored. It's kept on this device. Use Fix at the top of the app to change it and save.",
+          tone: "warning",
+        });
+      } else if (!synced) {
         toast.toast({
           title: "Saved on this device",
           description: "It will sync automatically when you're back online.",
@@ -677,11 +684,13 @@ function LoggerInner({ initial }: { initial: Loaded }) {
 
   const syncText = !sync.online
     ? "Offline: saving on this device"
-    : sync.failedCount > 0
-      ? "Some sets aren't synced yet. Retrying…"
-      : sync.pendingCount > 0
-        ? "Saving…"
-        : "All changes saved";
+    : sync.refusedCount > 0
+      ? "A set wasn't saved: change the number marked Not saved"
+      : sync.failedCount > 0
+        ? "Some sets aren't synced yet. Retrying…"
+        : sync.pendingCount > 0
+          ? "Saving…"
+          : "All changes saved";
 
   return (
     <div className="mx-auto max-w-3xl pb-32">
@@ -709,7 +718,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
           <span
             className={cn(
               "inline-flex min-w-0 items-center gap-1.5 text-xs",
-              !sync.online || sync.failedCount > 0 ? "text-warning" : "text-subtle",
+              !sync.online || sync.failedCount > 0 || sync.refusedCount > 0 ? "text-warning" : "text-subtle",
             )}
             role="status"
           >

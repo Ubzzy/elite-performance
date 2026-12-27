@@ -4,6 +4,7 @@ import { EXERCISES, EXERCISE_MAP } from "./exercises";
 import { SET_EDIT_LIMITS } from "@/lib/training/history-edits";
 import {
   MEASURES,
+  REPS_MAX,
   SET_VALUE_MAX,
   amountRecordLabel,
   e1rmApplies,
@@ -30,12 +31,16 @@ const stretchOld: PlannedExercise = {
 
 describe("exercise measures", () => {
   it("never lets a set or plan value past what the database accepts (workout_sets_reps_check)", () => {
-    expect(SET_VALUE_MAX).toBe(100);
+    expect(SET_VALUE_MAX).toBe(1000);
     for (const m of Object.values(MEASURES)) {
       expect(m.logMax).toBeLessThanOrEqual(SET_VALUE_MAX);
-      expect(m.planMax).toBeLessThanOrEqual(SET_VALUE_MAX);
+      expect(m.planMax).toBeLessThanOrEqual(m.logMax);
     }
+    // Reps stay at 100; holds, time and distance can go past it.
+    expect(REPS_MAX).toBe(100);
+    expect(MEASURES.reps.logMax).toBe(REPS_MAX);
     expect(MEASURES.reps.planMax).toBe(50);
+    expect(MEASURES.seconds.logMax).toBeGreaterThanOrEqual(120);
     expect(SET_EDIT_LIMITS.reps.max).toBeLessThanOrEqual(SET_VALUE_MAX);
   });
 

@@ -22,7 +22,7 @@ import type {
 } from "@/lib/types";
 import { kgToLb, lbToKg } from "@/lib/domain/units";
 import { EXERCISE_MAP } from "./exercises";
-import { SET_VALUE_MAX, e1rmApplies, measureInfo, measureOf, perSideSuffix, recordsApply } from "./measures";
+import { e1rmApplies, measureInfo, measureOf, perSideSuffix, recordsApply } from "./measures";
 
 // ---------------------------------------------------------------------------
 // Basics
@@ -212,7 +212,7 @@ export function suggestNext(
         ...base,
         action: "increase_reps",
         suggestedWeightKg: currentWeight,
-        suggestedRepTarget: Math.min(repMax + 1, SET_VALUE_MAX),
+        suggestedRepTarget: Math.min(repMax + 1, measureInfo(exercise).planMax),
         reason: counted
           ? `You reached ${repMax} ${word} on every set. Go a little longer, or move to a harder variation and work back up the ${repMin}–${repMax} ${word} range.`
           : `You reached ${repMax} reps on every set. Add a rep, or move to a harder variation (slower tempo, a pause, or more leverage) and work back up the ${repMin}–${repMax} range.`,

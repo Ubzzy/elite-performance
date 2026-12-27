@@ -4,14 +4,19 @@ import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 
 import {
   PENDING_KEY,
+  REFUSED_MESSAGE,
   dropSession,
   enqueue,
   flushQueue,
+  isRefusal,
   markFlushed,
+  markRefused,
   memoryStorage,
   mergePending,
   pendingFor,
   readQueue,
+  refusedFor,
+  sendableFor,
   type SyncTarget,
 } from "./pending-queue";
 
@@ -219,7 +224,7 @@ describe("flushQueue", () => {
   it("does nothing when the queue is empty", async () => {
     const t = target();
     const result = await flushQueue(memoryStorage(), t, USER);
-    expect(result).toEqual({ saved: [], failed: [], conflicts: [], error: null });
+    expect(result).toEqual({ saved: [], failed: [], conflicts: [], refused: [], error: null });
     expect(t.saveSession).not.toHaveBeenCalled();
     expect(t.saveSets).not.toHaveBeenCalled();
   });
@@ -252,5 +257,71 @@ describe("mergePending", () => {
 
   it("returns null when nothing is known", () => {
     expect(mergePending(null, [])).toBeNull();
+  });
+});
+
+describe("a set the database refuses", () => {
+  const refusal = () =>
+    Object.assign(new Error("Couldn't save sets. Some values are outside the allowed range."), {
+      cause: { code: "23514", message: "new row violates check constraint" },
+    });
+  const tooBig = (sets: WorkoutSet[]) => sets.some((x) => (x.reps ?? 0) > 1000);
+
+  it("saves the good sets, holds the bad one and stops retrying it until it's edited", async () => {
+    const s = memoryStorage();
+    enqueue(s, { kind: "set", set: set("a", { reps: 8 }) });
+    enqueue(s, { kind: "set", set: set("b", { reps: 5000 }) });
+    enqueue(s, { kind: "set", set: set("c", { reps: 6 }) });
+    const t = target({
+      saveSets: vi.fn(async (sets: WorkoutSet[]) => {
+        if (tooBig(sets)) throw refusal();
+      }),
+    });
+
+    const result = await flushQueue(s, t, USER);
+    expect(result.saved.sort()).toEqual(["set:a", "set:c"]);
+    expect(result.refused).toEqual(["set:b"]);
+    expect(result.failed).toEqual([]);
+    expect(result.error).toBe(REFUSED_MESSAGE);
+
+    // Kept on the device, marked, and not sent again.
+    expect(readQueue(s).map((e) => e.key)).toEqual(["set:b"]);
+    expect(refusedFor(s, USER)[0].refused).toBe(REFUSED_MESSAGE);
+    expect(sendableFor(s, USER)).toEqual([]);
+    t.saveSets.mockClear();
+    await flushQueue(s, t, USER);
+    expect(t.saveSets).not.toHaveBeenCalled();
+
+    // Editing it makes it sendable again, and a good value saves.
+    enqueue(s, { kind: "set", set: set("b", { reps: 50 }) });
+    expect(refusedFor(s, USER)).toEqual([]);
+    const again = await flushQueue(s, t, USER);
+    expect(again.saved).toEqual(["set:b"]);
+    expect(readQueue(s)).toEqual([]);
+  });
+
+  it("still retries network and sign-in errors", async () => {
+    expect(isRefusal(refusal())).toBe(true);
+    expect(isRefusal(new Error("Failed to fetch"))).toBe(false);
+    expect(isRefusal({ code: "PGRST301" })).toBe(false);
+    const s = memoryStorage();
+    enqueue(s, { kind: "set", set: set("a") });
+    const t = target({
+      saveSets: vi.fn(async () => {
+        throw new Error("Failed to fetch");
+      }),
+    });
+    const result = await flushQueue(s, t, USER);
+    expect(result.failed).toEqual(["set:a"]);
+    expect(result.refused).toEqual([]);
+    expect(sendableFor(s, USER)).toHaveLength(1);
+  });
+
+  it("keeps a refused mark through a reload", () => {
+    const s = memoryStorage();
+    enqueue(s, { kind: "set", set: set("a", { reps: 5000 }) });
+    markRefused(s, ["set:a"]);
+    const raw = s.getItem(PENDING_KEY);
+    expect(refusedFor(memoryStorage({ [PENDING_KEY]: raw ?? "" }), USER)).toHaveLength(1);
   });
 });

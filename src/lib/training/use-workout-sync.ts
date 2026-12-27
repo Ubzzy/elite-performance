@@ -6,9 +6,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DataStore } from "@/lib/data/store";
 import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 
-import { enqueue, memoryStorage, pendingFor, type PendingOp, type StorageLike } from "./pending-queue";
+import {
+  enqueue,
+  memoryStorage,
+  pendingFor,
+  refusedFor,
+  sendableFor,
+  type PendingOp,
+  type StorageLike,
+} from "./pending-queue";
 
-export type SaveStatus = "pending" | "saved" | "failed";
+export type SaveStatus = "pending" | "saved" | "failed" | "refused";
 
 /** Debounce for edits (steppers); completing a set saves immediately. */
 export const EDIT_DEBOUNCE_MS = 800;
@@ -52,6 +60,10 @@ export interface WorkoutSync {
   online: boolean;
   pendingCount: number;
   failedCount: number;
+  /** Sets the server won't store as they are; kept on the device until edited. */
+  refusedCount: number;
+  /** Reads the queue now (not the last render) for sets the server won't store. */
+  refusedNow: () => number;
   lastError: string | null;
 }
 
@@ -105,6 +117,7 @@ export function useWorkoutSync(store: DataStore): WorkoutSync {
           const next = { ...prev };
           for (const key of result.saved) next[idOf(key)] = stillPending.has(key) ? "pending" : "saved";
           for (const key of result.failed) next[idOf(key)] = "failed";
+          for (const key of result.refused) next[idOf(key)] = "refused";
           return next;
         });
         setLastError(result.error);
@@ -186,7 +199,10 @@ export function useWorkoutSync(store: DataStore): WorkoutSync {
     const s = storage();
     const pending = pendingFor(s, store.userId);
     const initial = Object.fromEntries(
-      pending.map((e) => [idOf(e.key), (e.attempts > 0 ? "failed" : "pending") as SaveStatus]),
+      pending.map((e) => [
+        idOf(e.key),
+        (e.refused ? "refused" : e.attempts > 0 ? "failed" : "pending") as SaveStatus,
+      ]),
     );
     const t0 = setTimeout(() => {
       setOnline(typeof navigator === "undefined" ? true : navigator.onLine !== false);
@@ -208,7 +224,7 @@ export function useWorkoutSync(store: DataStore): WorkoutSync {
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onPageHide);
     const interval = setInterval(() => {
-      if (pendingFor(storage(), storeRef.current.userId).length > 0) void runFlush();
+      if (sendableFor(storage(), storeRef.current.userId).length > 0) void runFlush();
     }, RETRY_INTERVAL_MS);
 
     return () => {
@@ -228,15 +244,18 @@ export function useWorkoutSync(store: DataStore): WorkoutSync {
   }, [store.userId, storage, runFlush]);
 
   const statusOf = useCallback((id: string) => statuses[id], [statuses]);
+  const refusedNow = useCallback(() => refusedFor(storage(), storeRef.current.userId).length, [storage]);
 
   const counts = useMemo(() => {
     let pending = 0;
     let failed = 0;
+    let refused = 0;
     for (const v of Object.values(statuses)) {
       if (v === "pending") pending++;
       else if (v === "failed") failed++;
+      else if (v === "refused") refused++;
     }
-    return { pending, failed };
+    return { pending, failed, refused };
   }, [statuses]);
 
   return {
@@ -249,6 +268,8 @@ export function useWorkoutSync(store: DataStore): WorkoutSync {
     online,
     pendingCount: counts.pending,
     failedCount: counts.failed,
+    refusedCount: counts.refused,
+    refusedNow,
     lastError,
   };
 }

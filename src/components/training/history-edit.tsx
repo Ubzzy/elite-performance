@@ -363,7 +363,7 @@ function EditSetRow({
           unit={MEASURES[repsUnit].unit}
           value={set.reps}
           min={SET_EDIT_LIMITS.reps.min}
-          max={SET_EDIT_LIMITS.reps.max}
+          max={MEASURES[repsUnit].logMax}
           onValueChange={(v) => onChange({ reps: v })}
         />
         {showRir ? (

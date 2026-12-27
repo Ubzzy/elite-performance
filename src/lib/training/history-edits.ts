@@ -9,7 +9,8 @@
 import type { SessionWithSets, WorkoutSession, WorkoutSet } from "@/lib/types";
 
 import { renumber } from "./workout";
-import { SET_VALUE_MAX } from "@/lib/domain/training/measures";
+import { EXERCISE_MAP } from "@/lib/domain/training/exercises";
+import { SET_VALUE_MAX, setValueMax } from "@/lib/domain/training/measures";
 
 // ---------------------------------------------------------------------------
 // Limits
@@ -20,7 +21,8 @@ export const SESSION_NOTE_MAX = 1000;
 
 export const SET_EDIT_LIMITS = {
   weightKg: { min: 0, max: 1000 },
-  // workout_sets_reps_check in the database: 0 to SET_VALUE_MAX.
+  // workout_sets_reps_check in the database: 0 to SET_VALUE_MAX. Each
+  // exercise's own measure narrows it (reps 100, seconds 900, …): setValueMax.
   reps: { min: 0, max: SET_VALUE_MAX },
   rir: { min: 0, max: 10 },
 } as const;
@@ -92,10 +94,14 @@ function isNum(n: unknown): n is number {
 
 /** Validates one edited set. Completed sets need a rep (or minute) count. */
 export function validateSetEdit(
-  set: Pick<WorkoutSet, "weightKg" | "reps" | "rir" | "completed">,
+  set: Pick<WorkoutSet, "weightKg" | "reps" | "rir" | "completed"> & { exerciseId?: string },
 ): SetEditErrors {
   const errors: SetEditErrors = {};
-  const { weightKg, reps, rir } = SET_EDIT_LIMITS;
+  const { weightKg, rir } = SET_EDIT_LIMITS;
+  const reps = {
+    min: SET_EDIT_LIMITS.reps.min,
+    max: set.exerciseId ? setValueMax(EXERCISE_MAP[set.exerciseId], set.reps) : SET_EDIT_LIMITS.reps.max,
+  };
   if (
     set.weightKg !== null &&
     (!isNum(set.weightKg) || set.weightKg < weightKg.min || set.weightKg > weightKg.max)

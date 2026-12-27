@@ -59,6 +59,8 @@ export {
   normalizePlan,
   STRETCH_HOLD,
   SET_VALUE_MAX,
+  REPS_MAX,
+  setValueMax,
   exportMeasures,
   recordsApply,
   e1rmApplies,

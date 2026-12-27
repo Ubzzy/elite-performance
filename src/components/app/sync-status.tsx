@@ -5,11 +5,15 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Stepper } from "@/components/ui/stepper";
 import { useStore } from "@/lib/data/provider";
-import { getExercise } from "@/lib/domain/training";
+import { MEASURES, getExercise, setMeasure } from "@/lib/domain/training";
+import { validateSetEdit } from "@/lib/training/history-edits";
 import {
   conflictsFor,
+  enqueue,
   pendingFor,
+  refusedFor,
   PENDING_KEY,
   resolveConflict,
   type PendingEntry,
@@ -24,6 +28,7 @@ const RETRY_MS = 30_000;
 interface Summary {
   pending: number;
   conflicts: PendingEntry[];
+  refused: PendingEntry[];
   online: boolean;
 }
 
@@ -38,14 +43,21 @@ interface Summary {
 export function SyncStatus({ hidden }: { hidden: boolean }) {
   const store = useStore();
   const userId = store.userId;
-  const [summary, setSummary] = React.useState<Summary>({ pending: 0, conflicts: [], online: true });
+  const [summary, setSummary] = React.useState<Summary>({
+    pending: 0,
+    conflicts: [],
+    refused: [],
+    online: true,
+  });
   const [reviewing, setReviewing] = React.useState(false);
+  const [fixing, setFixing] = React.useState(false);
 
   const refresh = React.useCallback(() => {
     const s = browserStorage();
     setSummary({
       pending: pendingFor(s, userId).length,
       conflicts: conflictsFor(s, userId),
+      refused: refusedFor(s, userId),
       online: typeof navigator === "undefined" || navigator.onLine !== false,
     });
   }, [userId]);
@@ -90,17 +102,19 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
   }, [store.mode, flush, refresh]);
 
   if (store.mode !== "supabase") return null;
-  const { pending, conflicts, online } = summary;
-  const waiting = pending - conflicts.length;
+  const { pending, conflicts, refused, online } = summary;
+  const waiting = pending - conflicts.length - refused.length;
 
   return (
     <>
-      {conflicts.length > 0 || (!hidden && (waiting > 0 || !online)) ? (
+      {conflicts.length > 0 || refused.length > 0 || (!hidden && (waiting > 0 || !online)) ? (
         <div
           role="status"
           className={cn(
             "flex min-h-10 items-center gap-2 px-4 text-sm sm:px-6",
-            conflicts.length > 0 ? "bg-warning-soft text-foreground" : "bg-surface text-muted",
+            conflicts.length > 0 || refused.length > 0
+              ? "bg-warning-soft text-foreground"
+              : "bg-surface text-muted",
           )}
         >
           {conflicts.length > 0 ? (
@@ -113,6 +127,18 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
               </span>
               <Button size="sm" variant="secondary" onClick={() => setReviewing(true)}>
                 Review
+              </Button>
+            </>
+          ) : refused.length > 0 ? (
+            <>
+              <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                {refused.length === 1
+                  ? "A set wasn't saved because a number is out of range. It's kept on this device."
+                  : `${refused.length} sets weren't saved because a number is out of range. They're kept on this device.`}
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => setFixing(true)}>
+                Fix
               </Button>
             </>
           ) : !online ? (
@@ -138,6 +164,16 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
           )}
         </div>
       ) : null}
+      <RefusedDialog
+        open={fixing && refused.length > 0}
+        onOpenChange={setFixing}
+        refused={refused}
+        onSave={(fixed) => {
+          enqueue(browserStorage(), { kind: "set", set: fixed });
+          refresh();
+          void flush();
+        }}
+      />
       <ConflictDialog
         open={reviewing && conflicts.length > 0}
         onOpenChange={setReviewing}
@@ -149,6 +185,93 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
         }}
       />
     </>
+  );
+}
+
+function RefusedDialog({
+  open,
+  onOpenChange,
+  refused,
+  onSave,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  refused: PendingEntry[];
+  onSave: (fixed: WorkoutSet) => void;
+}) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Fix the sets that weren't saved"
+      description="Each one is kept on this device. Change the number that's out of range and save it."
+      size="md"
+    >
+      <ul className="flex flex-col gap-4">
+        {refused.map((entry) =>
+          entry.op.kind === "set" ? (
+            <RefusedSet key={`${entry.key}:${entry.rev}`} set={entry.op.set} onSave={onSave} />
+          ) : (
+            <li key={entry.key} className="rounded-lg bg-surface-2 p-3 text-sm">
+              A workout&apos;s details weren&apos;t saved. Open the workout and change its time or note to
+              save it again.
+            </li>
+          ),
+        )}
+      </ul>
+    </Dialog>
+  );
+}
+
+function RefusedSet({ set, onSave }: { set: WorkoutSet; onSave: (fixed: WorkoutSet) => void }) {
+  const exercise = getExercise(set.exerciseId);
+  const name = exercise?.name ?? set.exerciseId;
+  const [amount, setAmount] = React.useState<number | null>(set.reps);
+  const [weightKg, setWeightKg] = React.useState<number | null>(set.weightKg);
+  const measure = MEASURES[setMeasure(exercise, amount)];
+  const fixed: WorkoutSet = { ...set, reps: amount, weightKg };
+  const errors = validateSetEdit(fixed);
+  const weightBad = !!validateSetEdit(set).weightKg;
+  const ok = Object.keys(errors).length === 0;
+  return (
+    <li className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
+      <p className="text-sm font-semibold">
+        {name}, set {set.setNumber}
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Stepper
+          size="md"
+          label={`${measure.label}, ${name} set ${set.setNumber}`}
+          unit={measure.unit}
+          value={amount}
+          min={0}
+          max={measure.logMax}
+          onValueChange={setAmount}
+        />
+        {weightBad ? (
+          <Stepper
+            size="md"
+            label={`Weight in kg, ${name} set ${set.setNumber}`}
+            unit="kg"
+            value={weightKg}
+            min={0}
+            max={1000}
+            precision={2}
+            onValueChange={setWeightKg}
+          />
+        ) : null}
+      </div>
+      {!ok ? (
+        <p className="text-sm text-warning" role="status">
+          {errors.reps ?? errors.weightKg ?? errors.rir}
+        </p>
+      ) : null}
+      <div>
+        <Button size="sm" disabled={!ok} onClick={() => onSave(fixed)}>
+          Save this set
+        </Button>
+      </div>
+    </li>
   );
 }
 
