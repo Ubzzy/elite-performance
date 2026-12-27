@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
 
 import { serviceWorkerWanted } from "./client";
-import { PRECACHE_PAGES, serviceWorkerSource } from "./sw-source";
+import { CRITICAL_PAGES, PRECACHE_PAGES, serviceWorkerSource } from "./sw-source";
 
 describe("manifest", () => {
   it("is installable: name, standalone, start URL and PNG icons including maskable", () => {
@@ -43,6 +43,13 @@ describe("service worker source", () => {
   it("precaches the workout screens and the offline page, and nothing under /api", () => {
     expect(PRECACHE_PAGES).toEqual(expect.arrayContaining(["/app", "/app/training/workout", "/offline"]));
     expect(PRECACHE_PAGES.some((p) => p.startsWith("/api"))).toBe(false);
+  });
+
+  it("fails the install, keeping the old worker, if a core offline page or its files don't store", () => {
+    expect(CRITICAL_PAGES).toEqual(["/offline", "/app", "/app/training", "/app/training/workout"]);
+    expect(src).toContain("if (critical) missing.push(path);");
+    expect(src).toContain("if (required.has(path)) missing.push(path);");
+    expect(src).toMatch(/if \(missing\.length > 0\) \{[^}]*throw new Error/);
   });
 
   it("parses as JavaScript", () => {

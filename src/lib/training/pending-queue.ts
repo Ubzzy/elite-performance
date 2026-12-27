@@ -194,11 +194,26 @@ export function enqueue(storage: StorageLike, op: PendingOp, now: Date = new Dat
   return entry;
 }
 
-/** Removes entries that were sent successfully, unless they changed since. */
-export function markFlushed(storage: StorageLike, sent: Pick<PendingEntry, "key" | "rev">[]): void {
+/**
+ * Removes entries that were sent successfully. An entry edited while its send
+ * was in flight stays, now based on the version just saved: its queue time and
+ * attempt count restart, so the next send isn't mistaken for a clash with this
+ * device's own save.
+ */
+export function markFlushed(
+  storage: StorageLike,
+  sent: Pick<PendingEntry, "key" | "rev">[],
+  now: Date = new Date(),
+): void {
   if (sent.length === 0) return;
   const sentRev = new Map(sent.map((s) => [s.key, s.rev]));
-  const entries = readQueue(storage).filter((e) => sentRev.get(e.key) !== e.rev);
+  const entries = readQueue(storage)
+    .filter((e) => sentRev.get(e.key) !== e.rev)
+    .map((e) =>
+      sentRev.has(e.key)
+        ? { ...e, queuedAt: now.toISOString(), attempts: 0, lastError: null, baseUpdatedAt: null }
+        : e,
+    );
   writeQueue(storage, entries);
 }
 
@@ -269,15 +284,16 @@ export function sameContent(a: WorkoutSession | WorkoutSet, b: WorkoutSession | 
   return comparable(a) === comparable(b);
 }
 
-function editedAtOf(entry: PendingEntry): string {
-  return entry.editedAt ?? entry.queuedAt;
-}
-
+/**
+ * An entry is guarded when it has waited: judged by when it was first queued
+ * (not by its latest edit, which can be seconds old on a set first changed
+ * long ago while offline), by a failed attempt, or after "keep mine".
+ */
 function needsGuard(entry: PendingEntry, now: Date): boolean {
   return (
     !!entry.baseUpdatedAt ||
     entry.attempts > 0 ||
-    now.getTime() - Date.parse(editedAtOf(entry)) > REPLAY_AFTER_MS
+    now.getTime() - Date.parse(entry.queuedAt) > REPLAY_AFTER_MS
   );
 }
 
@@ -332,7 +348,8 @@ export async function flushQueue(
   };
   const succeed = (entries: PendingEntry[]) => {
     result.saved.push(...entries.map((e) => e.key));
-    markFlushed(storage, entries);
+    // Completion time (not flush start), so an entry edited mid-send is based on a time after its save landed.
+    markFlushed(storage, entries, new Date(Math.max(Date.now(), now.getTime())));
   };
   const conflict = (entry: PendingEntry, server: ServerVersion<WorkoutSession | WorkoutSet>) => {
     result.conflicts.push(entry.key);
@@ -357,7 +374,8 @@ export async function flushQueue(
     }
     const changedSince = entry.baseUpdatedAt
       ? server.updatedAt !== entry.baseUpdatedAt
-      : Date.parse(server.updatedAt) > Date.parse(editedAtOf(entry));
+      : // The local change is based on what the server had when it was first queued.
+        Date.parse(server.updatedAt) > Date.parse(entry.queuedAt);
     if (changedSince) {
       conflict(entry, server);
       return "done";

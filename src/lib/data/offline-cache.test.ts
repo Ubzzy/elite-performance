@@ -157,3 +157,72 @@ describe("read cache", () => {
     expect(listExerciseHistory).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("read cache on no signal and a weak signal", () => {
+  it("offline: answers from the saved copy at once without a request", async () => {
+    const storage = memoryStorage();
+    const getActiveProgram = vi.fn().mockResolvedValue({ id: "p1" });
+    let online = true;
+    const store = withReadCache(fakeStore("a", { getActiveProgram }), storage, { isOnline: () => online });
+    await store.getActiveProgram();
+    online = false;
+    expect(await store.getActiveProgram()).toEqual({ id: "p1" });
+    expect(getActiveProgram).toHaveBeenCalledTimes(1);
+  });
+
+  it("a request that hangs gives way to the saved copy after the limit", async () => {
+    vi.useFakeTimers();
+    try {
+      const storage = memoryStorage();
+      const getActiveProgram = vi
+        .fn()
+        .mockResolvedValueOnce({ id: "p1" })
+        .mockImplementationOnce(() => new Promise(() => undefined));
+      const store = withReadCache(fakeStore("a", { getActiveProgram }), storage, { timeoutMs: 4000 });
+      await store.getActiveProgram();
+      const p = store.getActiveProgram();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(await p).toEqual({ id: "p1" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a late reply doesn't replace a newer saved answer", async () => {
+    vi.useFakeTimers();
+    try {
+      const storage = memoryStorage();
+      let release: (v: unknown) => void = () => undefined;
+      const getProfile = vi
+        .fn()
+        .mockResolvedValueOnce({ v: "old" })
+        .mockImplementationOnce(() => new Promise((r) => (release = r))) // slow request, started first
+        .mockResolvedValueOnce({ v: "new" }); // quicker request, started later
+      const store = withReadCache(fakeStore("a", { getProfile }), storage, { timeoutMs: 4000 });
+      await store.getProfile();
+      vi.setSystemTime(new Date("2026-12-27T10:00:00Z"));
+      const slow = store.getProfile();
+      await vi.advanceTimersByTimeAsync(4000);
+      await slow;
+      vi.setSystemTime(new Date("2026-12-27T10:00:10Z"));
+      await store.getProfile();
+      release({ v: "stale" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(storage.dump()[cacheKey("a")]).toContain('"new"');
+      expect(storage.dump()[cacheKey("a")]).not.toContain('"stale"');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a late session list still shows workouts logged offline", async () => {
+    const storage = memoryStorage();
+    const store = withReadCache(
+      fakeStore("a", { listSessions: vi.fn().mockResolvedValue([{ session: session("old"), sets: [] }]) }),
+      storage,
+    );
+    enqueue(storage, { kind: "session", session: session("offline", "a", "2026-12-27T12:00:00.000Z") });
+    const listed = await store.listSessions({ limit: 10 });
+    expect(listed.map((s) => s.session.id)).toEqual(["offline", "old"]);
+  });
+});

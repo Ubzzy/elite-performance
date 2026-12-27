@@ -32,8 +32,7 @@ to own.
 | Other origins (Supabase sign-in, data, photos) | Not handled, never stored                                                              |
 | React Server Component fetches, non-GET        | Not handled                                                                            |
 
-At install it stores the main screens (`PRECACHE_PAGES`) and every build file
-those pages reference, so a screen opens offline even if it was never visited.
+At install it stores the main screens (`PRECACHE_PAGES`) and every build file those pages reference, so a screen opens offline even if it was never visited. If `/offline`, `/app`, `/app/training`, `/app/training/workout` or a build file they use fails to download (a weak connection during an update), the install fails and is retried later: the previous worker and its complete cache stay in charge, instead of a half-filled new one replacing them.
 Pages are static shells: no account data is rendered on the server, so a stored
 page is the same for everyone.
 
@@ -60,27 +59,23 @@ the workout screen and shows after the workout.
   online, the plan, recent sessions and the history used for set suggestions
   are loaded in the background at most every six hours, so any planned workout
   can start offline.
-- **Sign-in:** if the access token expired while offline, Supabase can't
-  refresh it; the app opens on the saved sign-in on the device and Supabase
-  refreshes the token when the connection returns.
+- **Opening without a signal:** access tokens last about an hour, and Supabase's session check refreshes an expired one first, retrying for up to about 30 seconds with no signal. So when the browser reports it's offline, the app opens at once on the sign-in saved on the device; when it reports online but nothing gets through, it waits at most 4 seconds (`src/lib/data/startup-session.ts`). Supabase refreshes the token in the background once the connection returns.
+- **Reads on no signal or a weak one:** offline, a saved answer is used at once with no request. Online, a read that has a saved answer gives way to it after 4 seconds. A reply that arrives late still updates the saved copy unless a newer one was saved meanwhile; unsynced workout changes are always laid over saved answers, so a late reply can't hide a newer local edit.
 - **Writes:** workout changes go into the existing queue
   (`ep-pending-sets`, `src/lib/training/pending-queue.ts`) before they are
   sent. They are sent when the connection returns, when the app comes back to
   the foreground and every 30 seconds, from the workout screen or, elsewhere,
-  from the sync line under the header. Flushes run one at a time across tabs
-  (Web Locks).
+  from the sync line under the header. Flushes run one at a time across tabs (Web Locks); one that hasn't finished after 25 seconds lets the next start.
 
 ### Conflicts
 
 Ids are created on the device and writes are upserts, so sending the same
-change twice never makes a duplicate. A change that waited (it failed once, or
-is more than 30 seconds old) is checked before it is written:
+change twice never makes a duplicate. A change that waited (it failed once, or was first queued more than 30 seconds ago, however recently it was edited again) is checked before it is written:
 
 1. Read the server row and its `updated_at`.
 2. Same values as the local change: already saved (an earlier send landed but
    its reply was lost).
-3. Server row changed after the local edit: held as a conflict. Nothing is
-   written.
+3. Server row changed after the change was first queued: held as a conflict. Nothing is written.
 4. Otherwise update **only if `updated_at` is still the value just read**. Zero
    rows changed means another device wrote in between: re-read and, unless the
    values match, hold as a conflict.
@@ -91,7 +86,9 @@ side, **Keep this device's** (written next, again conditional on the server
 version shown) or **Keep the other** (the local change is dropped). Deletions
 of sets are not version-checked.
 
-Limits: the "changed after the edit" check compares the server's clock with the
+When a send succeeds while the same record was edited again, the newer edit stays queued with its queue time restarted at that moment, so the device's own earlier save is never reported as a clash.
+
+Limits: the "changed after it was queued" check compares the server's clock with the
 device's; a device clock that runs fast can miss a change made shortly after the
 edit. The conditional update still prevents overwriting a write that lands
 between the read and the write.
@@ -102,9 +99,9 @@ between the read and the write.
   other account when a different account signs in.
 - Queued changes carry their user id; a flush only sends the signed-in
   account's own, and Supabase row-level security rejects anything else.
-- Signing out with unsynced changes asks first: **Stay signed in**,
-  **Sign out, keep for later** (they sync when that account signs in again) or
-  **Sign out and delete**.
+- Signing out with unsynced changes asks first: **Stay signed in**, **Sign out, keep for later** (they sync when that account signs in again) or **Sign out and delete**.
+- Signing out works offline: if the server sign-out fails or takes more than 4 seconds, the app signs out on this device only and checks the saved token is gone, so the next launch opens signed out.
+- Deleting the account removes its saved reads and unsynced changes from the device. Any other sign-out (an expired session, another tab) removes the saved reads and keeps unsynced changes for when that account returns.
 
 Demo mode keeps everything in the browser already and needs none of this.
 
@@ -118,9 +115,7 @@ Demo mode keeps everything in the browser already and needs none of this.
 
 ## Testing
 
-- Unit: `src/lib/training/pending-queue.replay.test.ts` (replays, conflicts,
-  the write-between-read-and-write case, two tabs, accounts),
-  `src/lib/data/offline-cache.test.ts` and `src/lib/pwa/pwa.test.ts`.
+- Unit: `src/lib/training/pending-queue.replay.test.ts` (replays, conflicts, the write-between-read-and-write case, an edit just before reconnecting, an edit during a send, two tabs, accounts, a flush on a dead connection), `src/lib/data/offline-cache.test.ts` (no signal, a hanging request, a late reply), `src/lib/data/startup-session.test.ts` (a stubbed Supabase with an expired token: offline, a hanging refresh, a network error; signing out offline and when the server sign-out fails or hangs) and `src/lib/pwa/pwa.test.ts`.
 - End to end: `tests/e2e/pwa.spec.ts` checks the manifest, icons and worker
   headers, that the worker stays off under automation by default, opening the
   app and starting a workout offline, a reload offline keeping the logged set,

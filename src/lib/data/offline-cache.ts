@@ -166,17 +166,43 @@ export interface OfflineCacheEvents {
   onStale?: (method: string) => void;
 }
 
+export interface OfflineCacheOptions extends OfflineCacheEvents {
+  /** How long a read may take before a saved answer is used instead. */
+  timeoutMs?: number;
+  /** Whether the browser says it's online (navigator.onLine). */
+  isOnline?: () => boolean;
+}
+
+/** On a weak signal, answer from the saved copy after this long. */
+export const READ_TIMEOUT_MS = 4000;
+
+const defaultOnline = () => typeof navigator === "undefined" || navigator.onLine !== false;
+
 /**
  * Wraps a store so the listed reads fall back to their last good answer.
  * Every other property passes straight through, including the optional
  * version-check methods the pending queue uses.
+ *
+ * - Offline: a saved answer is returned at once, without touching the network
+ *   (a Supabase request would first wait on a token refresh).
+ * - Online: the request runs; if it fails, or takes longer than `timeoutMs`
+ *   while a saved answer exists, the saved answer is used.
+ * - A reply that arrives late still updates the cache, unless a newer reply
+ *   has been saved meanwhile. Saved answers are server data only: unsynced
+ *   workout changes are laid over them when read, so a late reply can never
+ *   hide a newer local edit.
  */
 export function withReadCache(
   store: DataStore,
   storage: StorageLike,
-  events: OfflineCacheEvents = {},
+  options: OfflineCacheOptions = {},
 ): DataStore {
   const userId = store.userId;
+  const timeoutMs = options.timeoutMs ?? READ_TIMEOUT_MS;
+  const isOnline = options.isOnline ?? defaultOnline;
+  const finish = (prop: string, value: unknown) =>
+    prop === "listSessions" ? overlayPendingSessions(value as SessionWithSets[], storage, userId) : value;
+
   return new Proxy(store, {
     get(target, prop) {
       const value: unknown = Reflect.get(target, prop, target);
@@ -185,30 +211,56 @@ export function withReadCache(
       if (typeof prop !== "string" || !CACHED_READS.has(prop)) return fn;
       return async (...args: unknown[]) => {
         const key = `${prop}:${JSON.stringify(args)}`;
-        try {
-          let result = await (fn(...args) as Promise<unknown>);
+        const saved = readDoc(storage, userId).entries[key];
+        const fallback = () => {
+          options.onStale?.(prop);
+          return finish(prop, saved!.value);
+        };
+        if (saved && !isOnline()) return fallback();
+
+        const startedAt = new Date().toISOString();
+        const request = (fn(...args) as Promise<unknown>).then((result) => {
           const json = JSON.stringify(result ?? null);
           if (json.length <= MAX_ENTRY_CHARS) {
             const doc = readDoc(storage, userId);
-            doc.entries[key] = { at: new Date().toISOString(), value: result ?? null };
-            writeDoc(storage, userId, doc);
+            const current = doc.entries[key];
+            // Keep a newer answer that another request saved while this one was out.
+            if (!current || current.at <= startedAt) {
+              doc.entries[key] = { at: startedAt, value: result ?? null };
+              writeDoc(storage, userId, doc);
+            }
           }
-          if (prop === "listSessions")
-            result = overlayPendingSessions(result as SessionWithSets[], storage, userId);
           return result;
-        } catch (err) {
-          const hit = readDoc(storage, userId).entries[key];
-          if (!hit) {
+        });
+
+        if (!saved) {
+          try {
+            return finish(prop, await request);
+          } catch (err) {
             if (prop === "listSessions" && pendingFor(storage, userId).length > 0) {
-              events.onStale?.(prop);
+              options.onStale?.(prop);
               return overlayPendingSessions([], storage, userId);
             }
             throw err;
           }
-          events.onStale?.(prop);
-          if (prop === "listSessions")
-            return overlayPendingSessions(hit.value as SessionWithSets[], storage, userId);
-          return hit.value;
+        }
+
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const late = Symbol("late");
+        const timeout = new Promise<typeof late>((resolve) => {
+          timer = setTimeout(() => resolve(late), timeoutMs);
+        });
+        try {
+          const result = await Promise.race([request, timeout]);
+          if (result === late) {
+            request.catch(() => undefined); // finishes in the background
+            return fallback();
+          }
+          return finish(prop, result);
+        } catch {
+          return fallback();
+        } finally {
+          clearTimeout(timer);
         }
       };
     },

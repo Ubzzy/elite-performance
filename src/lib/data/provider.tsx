@@ -27,37 +27,13 @@ import { Dialog } from "@/components/ui/dialog";
 import { dropUserPending, pendingFor } from "@/lib/training/pending-queue";
 import { browserStorage } from "@/lib/training/use-workout-sync";
 
+import { signOutOnDevice, startupSession, storedSession } from "./startup-session";
 import { clearOtherReadCaches, clearReadCache, warmReadCache, withReadCache } from "./offline-cache";
 
 import { LocalDataStore } from "./local-store";
 import type { DataStore, StoreMode } from "./store";
 
 type UnsyncedChoice = "stay" | "keep" | "discard";
-
-function offlineError(error: { name?: string; status?: number }): boolean {
-  return (
-    error.name === "AuthRetryableFetchError" ||
-    error.status === 0 ||
-    (typeof navigator !== "undefined" && navigator.onLine === false)
-  );
-}
-
-/** The signed-in user saved by Supabase on this device, for opening the app offline. */
-function storedSession(): Session | null {
-  try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i);
-      if (!key || !/^sb-.+-auth-token$/.test(key)) continue;
-      const parsed = JSON.parse(window.localStorage.getItem(key) ?? "null") as {
-        user?: { id?: string };
-      } | null;
-      if (parsed?.user?.id) return parsed as unknown as Session;
-    }
-  } catch {
-    /* storage blocked or unreadable */
-  }
-  return null;
-}
 
 export type DataStoreStatus = "loading" | "ready" | "signed_out";
 
@@ -103,6 +79,12 @@ function trackProfile(store: DataStore, onProfile: (p: Profile | null) => void):
       if (prop === "deleteAllData") {
         return async () => {
           await target.deleteAllData();
+          if (target.mode === "supabase") {
+            // The account is gone: nothing of it may stay on this device.
+            const storage = browserStorage();
+            clearReadCache(storage, target.userId);
+            dropUserPending(storage, target.userId);
+          }
           // A deleted real account is signed out by the store; the auth listener
           // moves the app to "signed_out". Clearing the profile first would make
           // the shell flash the onboarding screen before that happens.
@@ -189,6 +171,9 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         void warmReadCache(store, browserStorage());
         return;
       }
+      // Signed out without going through signOut() (expired refresh token, another
+      // tab, account removed): the saved reads go, unsynced sets stay for that account.
+      if (userIdRef.current) clearReadCache(browserStorage(), userIdRef.current);
       userIdRef.current = null;
       if (isDemoFlagSet()) {
         await activate(new LocalDataStore(), null);
@@ -209,13 +194,11 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         try {
           const supabase = getBrowserSupabase();
           supabaseRef.current = supabase;
-          const { data, error } = await supabase.auth.getSession();
-          session = data.session;
-          // Offline with an expired access token: Supabase can't refresh it, but the
-          // saved sign-in is still on this device. Open the app on it (reads come
-          // from the per-account cache, writes queue) and let Supabase refresh the
-          // token once the connection is back.
-          if (!session && error && offlineError(error)) session = storedSession();
+          // Never wait on a token refresh with no signal: see startup-session.ts.
+          ({ session } = await startupSession(supabase.auth, {
+            online: typeof navigator === "undefined" || navigator.onLine !== false,
+            stored: storedSession,
+          }));
           const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
             if (cancelled || event === "INITIAL_SESSION") return;
             if (event === "SIGNED_IN" && next) clearDemoFlag();
@@ -265,12 +248,7 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         setUnsynced(null);
         if (choice === "stay") return;
       }
-      try {
-        await supabaseRef.current.auth.signOut();
-      } catch (err) {
-        // Even if the network call fails, drop the local session view.
-        console.error("Sign-out request failed", err);
-      }
+      await signOutOnDevice(supabaseRef.current.auth);
       clearDemoFlag();
       // Saved reads are this account's data: never leave them for the next person.
       clearReadCache(storage, userId);

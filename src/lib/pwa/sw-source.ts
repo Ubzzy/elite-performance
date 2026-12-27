@@ -15,6 +15,13 @@
  *   React Server Component fetches, and anything that isn't GET.
  */
 
+/**
+ * Pages that must store for an install to succeed. If any of these, or a build
+ * file they use, fails to download, the new worker is not installed and the
+ * previous one (with its complete cache) stays in charge.
+ */
+export const CRITICAL_PAGES = ["/offline", "/app", "/app/training", "/app/training/workout"] as const;
+
 /** Pages stored at install so the app opens with no signal. */
 export const PRECACHE_PAGES = [
   "/",
@@ -41,6 +48,7 @@ const VERSION = ${JSON.stringify(version)};
 const STATIC_CACHE = "ep-static-" + VERSION;
 const PAGE_CACHE = "ep-pages-" + VERSION;
 const PAGES = ${JSON.stringify(PRECACHE_PAGES)};
+const CRITICAL = ${JSON.stringify(CRITICAL_PAGES)};
 const NAV_TIMEOUT_MS = 3500;
 const ASSET_RE = /\\/_next\\/static\\/[^"'\\s)\\\\]+/g;
 
@@ -62,29 +70,42 @@ function cacheable(response) {
 async function precache() {
   const pages = await caches.open(PAGE_CACHE);
   const assets = await caches.open(STATIC_CACHE);
-  const found = new Set();
+  const optional = new Set();
+  const required = new Set();
+  const missing = [];
   await Promise.all(
     PAGES.map(async (path) => {
+      const critical = CRITICAL.includes(path);
       try {
         const res = await fetch(path, { cache: "reload", credentials: "same-origin" });
-        if (!cacheable(res)) return;
+        if (!cacheable(res)) throw new Error("status " + res.status);
         const html = await res.clone().text();
         await pages.put(path, res);
-        for (const m of html.match(ASSET_RE) || []) found.add(m);
+        for (const m of html.match(ASSET_RE) || []) (critical ? required : optional).add(m);
       } catch (e) {
-        /* a page that fails now is cached on its next visit */
+        // A non-critical page is stored on its next visit instead.
+        if (critical) missing.push(path);
       }
     }),
   );
   await Promise.all(
-    [...found].map(async (path) => {
+    [...new Set([...required, ...optional])].map(async (path) => {
       try {
         if (await assets.match(path)) return;
         const res = await fetch(path, { credentials: "same-origin" });
-        if (cacheable(res)) await assets.put(path, res);
-      } catch (e) {}
+        if (!cacheable(res)) throw new Error("status " + res.status);
+        await assets.put(path, res);
+      } catch (e) {
+        if (required.has(path)) missing.push(path);
+      }
     }),
   );
+  if (missing.length > 0) {
+    // Leave nothing half-filled behind, and fail the install: the old worker keeps its full cache.
+    await caches.delete(PAGE_CACHE);
+    await caches.delete(STATIC_CACHE);
+    throw new Error("Offline files failed to store: " + missing.slice(0, 5).join(", "));
+  }
 }
 
 self.addEventListener("install", (event) => {

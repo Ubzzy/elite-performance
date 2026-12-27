@@ -273,3 +273,59 @@ describe("accounts on one device", () => {
     expect(pendingFor(storage, B)).toHaveLength(1);
   });
 });
+
+describe("when a replay is checked", () => {
+  it("checks a set first queued long ago even if it was edited seconds before reconnecting", async () => {
+    const server = fakeServer(() => at(10));
+    const storage = memoryStorage();
+    enqueue(storage, { kind: "set", set: set("x", { reps: 6 }) }, at(0)); // first change, offline
+    server.serverWrite(set("x", { reps: 12 }), at(3)); // another device
+    enqueue(storage, { kind: "set", set: set("x", { reps: 7 }) }, new Date(at(10).getTime() - 5000)); // edited again
+    const r = await flushQueue(storage, server.target, A, at(10));
+    expect(server.target.setVersions).toHaveBeenCalled();
+    expect(r.conflicts).toEqual(["set:x"]);
+    expect(server.sets.get("x")!.value.reps).toBe(12);
+  });
+
+  it("doesn't report this device's own save as a clash when the set was edited during the send", async () => {
+    let now = at(0);
+    const server = fakeServer(() => now);
+    const storage = memoryStorage();
+    enqueue(storage, { kind: "set", set: set("x", { reps: 6 }) }, at(0));
+    // The user edits again while the first send is in flight.
+    const original = server.target.saveSets;
+    server.target.saveSets = vi.fn(async (list: WorkoutSet[]) => {
+      await original(list);
+      enqueue(storage, { kind: "set", set: set("x", { reps: 7 }) }, now);
+    });
+    await flushQueue(storage, server.target, A, now);
+    const [left] = pendingFor(storage, A);
+    expect(left!.queuedAt).toBe(at(0).toISOString());
+    expect(left!.attempts).toBe(0);
+    // Offline for a while, then the edit is replayed with a check.
+    now = at(5);
+    const r = await flushQueue(storage, server.target, A, now);
+    expect(server.target.setVersions).toHaveBeenCalled();
+    expect(r.conflicts).toEqual([]);
+    expect(server.sets.get("x")!.value.reps).toBe(7);
+  });
+});
+
+describe("a flush on a connection where nothing gets through", () => {
+  it("gives up after the limit so later syncs aren't blocked, and keeps the change queued", async () => {
+    const storage = memoryStorage();
+    enqueue(storage, { kind: "set", set: set("x") });
+    const stuck: SyncTarget = {
+      saveSession: () => new Promise(() => undefined),
+      saveSets: () => new Promise(() => undefined),
+      deleteSet: () => new Promise(() => undefined),
+    };
+    const r = await flushWithLock(storage, stuck, A, 50);
+    expect(r.error).toMatch(/too slow/);
+    expect(pendingFor(storage, A)).toHaveLength(1);
+    // The next flush can run.
+    const server = fakeServer(() => new Date());
+    await flushWithLock(storage, server.target, A, 1000);
+    expect(server.sets.has("x")).toBe(true);
+  });
+});
