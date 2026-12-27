@@ -1,6 +1,6 @@
 # Features and known limitations
 
-Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the browser); "Account" means a Supabase account. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account; real accounts are still being verified from the browser ([STATUS.md](STATUS.md)).
+Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the browser); "Account" means a Supabase account. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account. Sign-up, workout logging, progress photos, data export and account deletion were checked on the live site with real accounts. Deleting an account that still has photos hasn't been checked. AI answers are off. Details: [STATUS.md](STATUS.md).
 
 ## Completed features
 
