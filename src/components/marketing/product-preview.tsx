@@ -39,7 +39,7 @@ export function ProductPreview({ className }: { className?: string }) {
           <ul className="flex flex-col gap-1.5">
             {done.map((s) => (
               <li key={s.n} className="flex min-h-11 items-center gap-3 rounded-md bg-success-soft px-3">
-                <span className="tabular w-5 font-display text-lg font-bold text-subtle">{s.n}</span>
+                <span className="tabular w-5 font-display text-lg font-bold text-muted">{s.n}</span>
                 <span className="tabular font-display text-xl leading-none font-semibold">
                   {s.kg} kg × {s.reps}
                 </span>
@@ -50,7 +50,7 @@ export function ProductPreview({ className }: { className?: string }) {
             ))}
           </ul>
           <div className="rounded-lg bg-surface-2 p-3">
-            <p className="tabular text-xs text-subtle">
+            <p className="tabular text-xs text-muted">
               Last time <span className="font-semibold text-foreground">77.5 kg × 8</span>
             </p>
             <div className="mt-2 grid grid-cols-2 gap-2">

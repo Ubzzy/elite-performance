@@ -38,6 +38,8 @@ export interface SetRowProps {
   /** Show as one slim row (weight × reps and the done toggle); tapping it calls onExpand. */
   compact?: boolean;
   onExpand?: () => void;
+  /** In compact mode, show the reps-in-reserve picker under the row (the set just logged). */
+  rirInline?: boolean;
 }
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4] as const;
@@ -105,6 +107,7 @@ export const SetRow = React.memo(function SetRow({
   onRemove,
   compact = false,
   onExpand,
+  rirInline = false,
 }: SetRowProps) {
   const weightUnit = unitLabels(units).weight;
   const setName = set.isWarmup ? "warm-up set" : `set ${label}`;
@@ -121,6 +124,47 @@ export const SetRow = React.memo(function SetRow({
     ? `Mark ${setName} of ${exerciseName} as not done`
     : `Complete ${setName} of ${exerciseName}`;
 
+  const rirPicker =
+    showRir && set.completed && !set.isWarmup ? (
+      <div className="mt-2 flex items-center gap-2">
+        <span id={rirLabelId} className="w-14 shrink-0 text-xs leading-tight text-muted">
+          Reps left
+          <span className="block text-xs uppercase tracking-[0.1em] text-subtle">RIR</span>
+          <span className="sr-only">
+            {" "}
+            in reserve, {exerciseName} {setName}
+          </span>
+        </span>
+        <div
+          role="group"
+          aria-labelledby={rirLabelId}
+          className="grid flex-1 grid-cols-5 gap-0.5 rounded-lg border border-transparent bg-surface-3 p-0.5"
+        >
+          {RIR_OPTIONS.map((n) => {
+            const selected = n === 4 ? (set.rir ?? -1) >= 4 : set.rir === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={selected}
+                aria-label={n === 4 ? "4 or more" : String(n)}
+                onClick={() => onChange({ rir: selected ? null : n })}
+                className={cn(
+                  "tabular inline-flex h-11 items-center justify-center rounded-md text-sm font-semibold transition-colors duration-150",
+                  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                  selected
+                    ? "bg-accent text-accent-foreground shadow-sm"
+                    : "text-muted hover:bg-surface-2 hover:text-foreground",
+                )}
+              >
+                {n === 4 ? "4+" : n}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    ) : null;
+
   if (compact) {
     const weightText =
       showLoad && set.weightKg !== null
@@ -133,51 +177,55 @@ export const SetRow = React.memo(function SetRow({
       <li
         id={`set-${set.id}`}
         className={cn(
-          "flex min-h-14 items-center gap-2 rounded-md pl-1 pr-1.5",
+          "rounded-md pl-1 pr-1.5",
+          rirInline && rirPicker && "pb-2",
           set.completed ? (record ? "bg-accent-soft" : "bg-success-soft") : "bg-surface-2/70",
         )}
       >
-        <button
-          type="button"
-          onClick={onExpand}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <span
-            aria-hidden="true"
+        <div className="flex min-h-14 items-center gap-2">
+          <button
+            type="button"
+            onClick={onExpand}
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "tabular w-6 shrink-0 font-display text-lg font-bold",
+                set.isWarmup ? "text-secondary" : "text-subtle",
+              )}
+            >
+              {label}
+            </span>
+            <span className="tabular shrink-0 font-display text-xl leading-none font-semibold text-foreground">
+              {weightText ? `${weightText} × ${repsText}` : repsText}
+            </span>
+            {!set.completed && previous ? (
+              <span className="tabular min-w-0 truncate text-xs text-subtle">last {previous}</span>
+            ) : null}
+            {record ? <Trophy className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
+            <span className="sr-only">
+              Edit {setName} of {exerciseName}
+              {record ? `, new best: ${liveRecordText(record, units)}` : ""}
+            </span>
+          </button>
+          <StatusIcon status={status} />
+          <button
+            type="button"
+            onClick={onToggleComplete}
+            disabled={!canComplete && !set.completed}
+            aria-pressed={set.completed}
+            aria-label={toggleLabel}
             className={cn(
-              "tabular w-6 shrink-0 font-display text-lg font-bold",
-              set.isWarmup ? "text-secondary" : "text-subtle",
+              "inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40",
+              set.completed ? "bg-success text-background" : "bg-surface-3 text-muted hover:text-foreground",
             )}
           >
-            {label}
-          </span>
-          <span className="tabular shrink-0 font-display text-xl leading-none font-semibold text-foreground">
-            {weightText ? `${weightText} × ${repsText}` : repsText}
-          </span>
-          {!set.completed && previous ? (
-            <span className="tabular min-w-0 truncate text-xs text-subtle">last {previous}</span>
-          ) : null}
-          {record ? <Trophy className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
-          <span className="sr-only">
-            Edit {setName} of {exerciseName}
-            {record ? `, new best: ${liveRecordText(record, units)}` : ""}
-          </span>
-        </button>
-        <StatusIcon status={status} />
-        <button
-          type="button"
-          onClick={onToggleComplete}
-          disabled={!canComplete && !set.completed}
-          aria-pressed={set.completed}
-          aria-label={toggleLabel}
-          className={cn(
-            "inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40",
-            set.completed ? "bg-success text-background" : "bg-surface-3 text-muted hover:text-foreground",
-          )}
-        >
-          <Check className="size-5" strokeWidth={3} aria-hidden="true" />
-        </button>
+            <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+          </button>
+        </div>
+        {rirInline ? <div className="pl-2">{rirPicker}</div> : null}
       </li>
     );
   }
@@ -340,45 +388,7 @@ export const SetRow = React.memo(function SetRow({
         </p>
       ) : null}
 
-      {showRir && set.completed && !set.isWarmup ? (
-        <div className="mt-2 flex items-center gap-2">
-          <span id={rirLabelId} className="w-14 shrink-0 text-xs leading-tight text-muted">
-            Reps left
-            <span className="block text-xs uppercase tracking-[0.1em] text-subtle">RIR</span>
-            <span className="sr-only">
-              {" "}
-              in reserve, {exerciseName} {setName}
-            </span>
-          </span>
-          <div
-            role="group"
-            aria-labelledby={rirLabelId}
-            className="grid flex-1 grid-cols-5 gap-0.5 rounded-lg border border-transparent bg-surface-3 p-0.5"
-          >
-            {RIR_OPTIONS.map((n) => {
-              const selected = n === 4 ? (set.rir ?? -1) >= 4 : set.rir === n;
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={n === 4 ? "4 or more" : String(n)}
-                  onClick={() => onChange({ rir: selected ? null : n })}
-                  className={cn(
-                    "tabular inline-flex h-11 items-center justify-center rounded-md text-sm font-semibold transition-colors duration-150",
-                    "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-                    selected
-                      ? "bg-accent text-accent-foreground shadow-sm"
-                      : "text-muted hover:bg-surface-2 hover:text-foreground",
-                  )}
-                >
-                  {n === 4 ? "4+" : n}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
+      {rirPicker}
     </li>
   );
 });

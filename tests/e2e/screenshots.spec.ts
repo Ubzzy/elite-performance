@@ -8,6 +8,7 @@ import { demoDoc, enterDemo } from "./helpers";
 // Run with: SCREENSHOTS=1 npx playwright test screenshots
 test.skip(!process.env.SCREENSHOTS, "screenshots only when SCREENSHOTS=1");
 test.use({ colorScheme: "dark" });
+test.setTimeout(240_000);
 
 const PAGES: [string, string][] = [
   ["dashboard", "/app"],

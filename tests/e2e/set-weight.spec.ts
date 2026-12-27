@@ -61,6 +61,8 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
     .toContainEqual(expect.objectContaining({ weightKg: 77.5 }));
 
   // Clearing the weight on the completed set shows the missing-weight note.
+  // A logged set folds to a slim row; tapping it opens the fields again.
+  await page.getByRole("button", { name: new RegExp(`^Edit set 1 of ${exercise}`) }).click();
   await weight.fill("");
   await weight.blur();
   await expect(page.getByText(/No weight logged for set 1/).first()).toBeVisible();

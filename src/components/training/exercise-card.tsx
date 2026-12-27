@@ -164,14 +164,11 @@ export function ExerciseCard({
   // Only the current exercise is open by default; others fold to one line.
   const [openOverride, setOpenOverride] = React.useState<boolean | null>(null);
   const expanded = openOverride ?? active;
-  // Sets other than the current one fold to slim rows. A set just logged stays
-  // open until its reps-in-reserve is picked.
+  // Sets other than the current one fold to slim rows. The set just logged keeps
+  // its reps-in-reserve picker under its row.
   const [openSetId, setOpenSetId] = React.useState<string | null>(null);
   const [recentId, setRecentId] = React.useState<string | null>(null);
-  const isOpenSet = (s: WorkoutSet) =>
-    s.id === activeSetId ||
-    s.id === openSetId ||
-    (s.id === recentId && s.completed && effort && !s.isWarmup && s.rir === null);
+  const isOpenSet = (s: WorkoutSet) => s.id === activeSetId || s.id === openSetId;
   const muscles = exercise ? exercise.primaryMuscles.map(muscleLabel).join(", ") : "Custom exercise";
   const hasDetails =
     !!planned?.note ||
@@ -312,6 +309,7 @@ export function ExerciseCard({
               previousSet={prevSet}
               active={set.id === activeSetId}
               compact={!isOpenSet(set)}
+              rirInline={set.id === recentId && set.completed}
               onExpand={() => setOpenSetId(set.id)}
               record={records?.get(set.id)}
               units={units}
