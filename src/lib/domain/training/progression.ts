@@ -66,14 +66,25 @@ export function snapLoad(
   return round2(lbToKg(Math.round(kgToLb(valueKg) / step) * step));
 }
 
+/**
+ * A weight that was really lifted, in pounds, as one to load again: kept when
+ * it is a whole multiple of 2.5 lb (a 12.5 lb dumbbell, 132.5 lb on the bar),
+ * otherwise (odd values from a kg history, like 176.4) the nearest step.
+ */
+export function loadableLb(pounds: number, stepLb: number): number {
+  const quarter = Math.round(pounds / 2.5) * 2.5;
+  if (Math.abs(pounds - quarter) < 0.06) return quarter;
+  return Math.round(pounds / stepLb) * stepLb;
+}
+
 /** Loads in the lifter's units: the steps suggestions move by and how they're written. */
 function loadSteps(exercise: Exercise, units: UnitSystem) {
   if (units === "imperial") {
     const step = lbStepFor(exercise);
-    const lb = (kg: number) => Math.round(kgToLb(kg) / step) * step;
+    const lb = (kg: number) => loadableLb(kgToLb(kg), step);
     const toKg = (pounds: number) => round2(lbToKg(Math.max(0, pounds)));
     return {
-      /** A logged load as the nearest loadable weight. */
+      /** A logged load as it was lifted, or the nearest step when it came from kg. */
       hold: (kg: number) => toKg(lb(kg)),
       up: (kg: number) => toKg(lb(kg) + step),
       down: (kg: number) => {

@@ -35,6 +35,7 @@ export {
   estimate1RM,
   roundToIncrement,
   lbStepFor,
+  loadableLb,
   snapLoad,
   workingSets,
   suggestNext,

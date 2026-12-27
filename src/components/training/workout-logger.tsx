@@ -299,7 +299,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       out.set(slot.order, ex && h && tracksEffort(ex) ? suggestNext(slot.effective, h, ex, units) : null);
     }
     return out;
-  }, [slots, histories]);
+  }, [slots, histories, units]);
 
   const records = React.useMemo(() => liveRecords(sets, histories), [sets, histories]);
   // Standing best per exercise from earlier sessions (this one excluded).

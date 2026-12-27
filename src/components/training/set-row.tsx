@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { Stepper } from "@/components/ui/stepper";
 import { formatWeight, fromKg, kgToLb, lbToKg, toKg, unitLabels } from "@/lib/domain/units";
+import { loadableLb } from "@/lib/domain/training/progression";
 import type { LivePr } from "@/lib/training/live-pr";
 import { missingLoad } from "@/lib/training/workout";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
@@ -49,12 +50,12 @@ export interface SetRowProps {
 const RIR_OPTIONS = [0, 1, 2, 3, 4] as const;
 
 /**
- * Last time's weight as a loadable one: in pounds, the nearest step (a kg log
- * of 80 kg, about 176.4 lb, becomes 175 lb). A weight logged in pounds stays.
+ * Last time's weight as a loadable one in pounds: a weight logged in pounds
+ * stays (12.5, 132.5), an odd one from kg becomes the nearest step (176.4 → 175).
  */
 function loadableInLb(weightKg: number | null, units: UnitSystem, stepLb: number): number | null {
   if (weightKg === null || units !== "imperial" || !(stepLb > 0)) return weightKg;
-  return Math.round(lbToKg(Math.round(kgToLb(weightKg) / stepLb) * stepLb) * 100) / 100;
+  return Math.round(lbToKg(loadableLb(kgToLb(weightKg), stepLb)) * 100) / 100;
 }
 
 function StatusIcon({ status }: { status: SaveStatus | undefined }) {

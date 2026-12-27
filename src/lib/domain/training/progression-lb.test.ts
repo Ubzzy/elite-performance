@@ -4,7 +4,7 @@ import { kgToLb, lbToKg } from "@/lib/domain/units";
 import type { PlannedExercise, SessionWithSets, WorkoutSet } from "@/lib/types";
 
 import { getExercise } from "./exercises";
-import { lbStepFor, snapLoad, suggestNext } from "./progression";
+import { lbStepFor, loadableLb, snapLoad, suggestNext } from "./progression";
 
 const bench = getExercise("barbell-bench-press")!;
 const planned: PlannedExercise = {
@@ -91,3 +91,42 @@ describe("suggestions in pounds land on loadable weights", () => {
     expect(snapLoad(81, bench, "metric")).toBe(80);
   });
 });
+
+describe("weights really lifted in pounds stay as lifted", () => {
+  const stored = (pounds: number) => Math.round(lbToKg(pounds) * 100) / 100;
+  const db = getExercise("dumbbell-bench-press")!;
+  const dbPlan: PlannedExercise = { ...planned, exerciseId: db.id };
+
+  it("keeps a 12.5 lb dumbbell at 12.5 when holding, and steps up from it", () => {
+    const hold = suggestNext(
+      dbPlan,
+      session(stored(12.5), [8, 8, 8]).map(withExercise(db.id)),
+      db,
+      "imperial",
+    );
+    expect(lb(hold.suggestedWeightKg)).toBe(12.5);
+    const up = suggestNext(
+      dbPlan,
+      session(stored(12.5), [10, 10, 10]).map(withExercise(db.id)),
+      db,
+      "imperial",
+    );
+    expect(lb(up.suggestedWeightKg)).toBe(12.5 + lbStepFor(db));
+  });
+
+  it("keeps 132.5 lb on the bar when holding", () => {
+    const hold = suggestNext(planned, session(stored(132.5), [8, 8, 8]), bench, "imperial");
+    expect(lb(hold.suggestedWeightKg)).toBe(132.5);
+  });
+
+  it("still rounds odd weights from a kg history", () => {
+    expect(loadableLb(kgToLb(80), 5)).toBe(175);
+    expect(loadableLb(kgToLb(60), 5)).toBe(130);
+    expect(loadableLb(12.5, 5)).toBe(12.5);
+    expect(loadableLb(132.5, 5)).toBe(132.5);
+  });
+});
+
+function withExercise(exerciseId: string) {
+  return (s: SessionWithSets): SessionWithSets => ({ ...s, sets: s.sets.map((x) => ({ ...x, exerciseId })) });
+}
