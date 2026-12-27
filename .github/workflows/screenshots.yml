@@ -33,6 +33,7 @@ jobs:
       - run: npm run build
       - run: SCREENSHOTS=1 BOTH_THEMES=1 npx playwright test screenshots
       - run: SCREENSHOTS=1 npx playwright test pwa --project=mobile
+      - run: SCREENSHOTS=1 npx playwright test before --project=mobile
       # The sign-in form only renders when Supabase is configured: rebuild with placeholders (never contacted).
       - run: npm run build
         env:
