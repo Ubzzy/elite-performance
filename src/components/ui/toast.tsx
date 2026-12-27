@@ -149,7 +149,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                       item.action?.onClick();
                       dismiss(item.id);
                     }}
-                    className="-ml-2 mt-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:bg-surface-3"
+                    className="-ml-2 mt-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent-ink hover:bg-surface-3"
                   >
                     {item.action.label}
                   </button>

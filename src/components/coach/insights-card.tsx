@@ -15,7 +15,7 @@ export function InsightsCard({ insights }: { insights: CoachInsight[] }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Lightbulb className="size-4 text-accent" aria-hidden="true" />
+          <Lightbulb className="size-4 text-accent-ink" aria-hidden="true" />
           Top insights
         </CardTitle>
         <CardDescription>Rule-based, from your own data. No AI involved.</CardDescription>

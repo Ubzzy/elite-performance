@@ -62,12 +62,12 @@ export function WorkoutSummary({
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <section
         aria-labelledby="summary-title"
-        className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft via-surface to-surface p-6 text-center shadow-card"
+        className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft via-surface to-surface p-6 text-center"
       >
         <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
           <PartyPopper className="size-6" aria-hidden="true" />
         </div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">
           {justFinished ? "Workout complete" : "Finished workout"}
         </p>
         <h1 id="summary-title" className="mt-1 font-display text-[1.875rem] leading-[1.02] font-bold">
@@ -107,7 +107,7 @@ export function WorkoutSummary({
       <Card>
         <CardContent className="pt-5">
           <h2 className="mb-3 flex items-center gap-2 font-semibold">
-            <Trophy className="size-4 text-accent" aria-hidden="true" />
+            <Trophy className="size-4 text-accent-ink" aria-hidden="true" />
             Personal records
           </h2>
           {prs === undefined ? (

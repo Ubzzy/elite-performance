@@ -28,7 +28,7 @@ export function MobileHeader() {
             className={cn(
               "inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors",
               coachActive
-                ? "bg-surface-2 text-accent"
+                ? "bg-surface-2 text-accent-ink"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
@@ -42,7 +42,7 @@ export function MobileHeader() {
             className={cn(
               "inline-flex size-11 items-center justify-center rounded-lg transition-colors",
               settingsActive
-                ? "bg-surface-2 text-accent"
+                ? "bg-surface-2 text-accent-ink"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
@@ -83,7 +83,7 @@ export function MobileTabBar() {
                     active ? "opacity-100" : "opacity-0",
                   )}
                 />
-                <Icon className={cn("size-[1.35rem]", active && "text-accent")} aria-hidden="true" />
+                <Icon className={cn("size-[1.35rem]", active && "text-accent-ink")} aria-hidden="true" />
                 {item.label}
               </Link>
             </li>

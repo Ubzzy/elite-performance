@@ -186,6 +186,9 @@ export const SetRow = React.memo(function SetRow({
           <button
             type="button"
             onClick={onExpand}
+            aria-label={`Edit ${setName} of ${exerciseName}, ${weightText ? `${weightText} × ${repsText}` : repsText}${
+              record ? `, new best: ${liveRecordText(record, units)}` : ""
+            }`}
             className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span
@@ -203,11 +206,7 @@ export const SetRow = React.memo(function SetRow({
             {!set.completed && previous ? (
               <span className="tabular min-w-0 truncate text-xs text-subtle">last {previous}</span>
             ) : null}
-            {record ? <Trophy className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
-            <span className="sr-only">
-              Edit {setName} of {exerciseName}
-              {record ? `, new best: ${liveRecordText(record, units)}` : ""}
-            </span>
+            {record ? <Trophy className="size-4 shrink-0 text-accent-ink" aria-hidden="true" /> : null}
           </button>
           <StatusIcon status={status} />
           <button
@@ -257,7 +256,7 @@ export const SetRow = React.memo(function SetRow({
             set.isWarmup
               ? "bg-secondary-soft text-secondary"
               : active && !set.completed
-                ? "bg-accent-soft text-accent"
+                ? "bg-accent-soft text-accent-ink"
                 : "bg-background/40 text-foreground",
           )}
           aria-label={`Warm-up set (${exerciseName} ${setName})`}
@@ -288,7 +287,7 @@ export const SetRow = React.memo(function SetRow({
               >
                 <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
                 <span className="tabular truncate font-semibold text-foreground">{previous}</span>
-                <span className="shrink-0 font-semibold text-accent group-hover:underline">Use</span>
+                <span className="shrink-0 font-semibold text-accent-ink group-hover:underline">Use</span>
               </button>
             ) : (
               <p className="flex min-w-0 items-center gap-1.5 text-xs">

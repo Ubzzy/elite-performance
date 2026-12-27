@@ -84,7 +84,7 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
         </div>
         <Link
           href={MAP_HREF}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-medium text-accent-ink hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Open muscle map
           <ArrowRight className="size-4" aria-hidden="true" />
@@ -105,7 +105,7 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
         <div className="flex min-w-0 flex-1 flex-col gap-3 self-stretch sm:justify-center">
           {model.gaps.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted">Under-trained</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">Under-trained</p>
               <ul className="flex flex-wrap gap-1.5">
                 {model.gaps.map((g) => (
                   <li key={g.muscle}>

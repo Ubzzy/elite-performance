@@ -374,7 +374,7 @@ function NextWeekCard({
               <li key={rec.id} className="flex flex-col gap-2 rounded-xl bg-surface-2/60 p-4">
                 <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
                   {rec.changes.length > 0 ? (
-                    <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                   ) : (
                     <Sparkles className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
                   )}
@@ -394,7 +394,7 @@ function NextWeekCard({
                 ) : link ? (
                   <Link
                     href={link.href}
-                    className="mt-1 inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent hover:text-accent-hover"
+                    className="mt-1 inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent-ink hover:text-accent-hover"
                   >
                     {link.label}
                     <ChevronRight className="size-4" aria-hidden="true" />
@@ -465,13 +465,13 @@ function Findings({
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       {good.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Went well</h3>
+          <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">Went well</h3>
           <FindingList items={good} tone="good" />
         </div>
       ) : null}
       {attention.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Worth a look</h3>
+          <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">Worth a look</h3>
           <FindingList items={attention} tone="watch" />
         </div>
       ) : null}
@@ -583,7 +583,7 @@ function CoverageCard({
       )}
       {okRows.length > 0 ? (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg text-sm font-semibold text-accent hover:text-accent-hover [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg text-sm font-semibold text-accent-ink hover:text-accent-hover [&::-webkit-details-marker]:hidden">
             <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
             {flaggedRows.length > 0
               ? `Show the other ${okRows.length} groups`
@@ -615,7 +615,7 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
       ) : null}
       {records.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Notable records</h3>
+          <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">Notable records</h3>
           <ul className="flex flex-col divide-y divide-border">
             {records.slice(0, 3).map((r) => {
               const e1rm = r.record.kind === "e1rm";
@@ -640,7 +640,7 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
           {records.length > 3 ? (
             <Link
               href="/app/progress?tab=records"
-              className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent hover:text-accent-hover"
+              className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent-ink hover:text-accent-hover"
             >
               {records.length - 3} more in Records
               <ChevronRight className="size-4" aria-hidden="true" />
@@ -650,7 +650,7 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
       ) : null}
       {strength.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">
+          <h3 className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">
             Main lifts vs previous 4 weeks
           </h3>
           <ul className="flex flex-col gap-1.5">

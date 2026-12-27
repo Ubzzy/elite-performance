@@ -250,13 +250,13 @@ export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
               return (
                 <li
                   key={`${r.record.exerciseId}-${r.record.kind}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2/50 px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-transparent bg-surface-2/50 px-3 py-2.5"
                 >
                   <div className="min-w-0">
                     <button
                       type="button"
                       onClick={() => setPicked(r.record.exerciseId)}
-                      className="truncate text-left text-sm font-medium text-foreground hover:text-accent"
+                      className="truncate text-left text-sm font-medium text-foreground hover:text-accent-ink"
                     >
                       {nameOf(r.record.exerciseId)}
                     </button>

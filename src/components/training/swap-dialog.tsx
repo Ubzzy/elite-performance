@@ -3,6 +3,7 @@
 import { ArrowLeftRight, Undo2 } from "lucide-react";
 import * as React from "react";
 
+import { ExerciseThumb, hasDemo } from "@/components/exercise-demo/exercise-demo";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useDataStore } from "@/lib/data/provider";
@@ -73,7 +74,7 @@ export function SwapDialog({
               onClick={() => choose(original.id)}
               className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-accent/30 bg-accent-soft px-4 py-2 text-left transition-colors hover:border-accent/60 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <Undo2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <Undo2 className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">Back to {original.name}</span>
                 <span className="block text-xs text-muted">The exercise your plan called for</span>
@@ -88,9 +89,15 @@ export function SwapDialog({
               disabled={!!busyId}
               aria-busy={busyId === e.id || undefined}
               onClick={() => choose(e.id)}
-              className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-border bg-surface-2 px-4 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-3 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-transparent bg-surface-2 px-4 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-3 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              {hasDemo(e.id) ? (
+                <span className="w-14 shrink-0 rounded-md bg-surface-3/60" aria-hidden="true">
+                  <ExerciseThumb exerciseId={e.id} />
+                </span>
+              ) : (
+                <ArrowLeftRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{e.name}</span>
                 <span className="block text-xs text-subtle">

@@ -41,7 +41,7 @@ export function AccountSection() {
       <CardContent className="flex flex-col gap-4">
         {!isDemo && email ? (
           <div className="flex flex-col gap-0.5">
-            <span className="text-xs font-medium uppercase tracking-wider text-muted">Email</span>
+            <span className="text-xs font-medium uppercase tracking-[0.1em] text-muted">Email</span>
             <span className="break-all text-sm font-medium text-foreground">{email}</span>
           </div>
         ) : null}
@@ -80,7 +80,7 @@ export function AboutSection({ version }: { version: string }) {
         </p>
         <Link
           href="/privacy"
-          className="inline-flex w-fit items-center gap-1 font-medium text-accent hover:underline"
+          className="inline-flex w-fit items-center gap-1 font-medium text-accent-ink hover:underline"
         >
           Privacy notice
           <ArrowUpRight className="size-4" aria-hidden="true" />

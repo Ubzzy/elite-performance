@@ -40,7 +40,7 @@ function OptionButton({
     <button
       type="button"
       onClick={() => onPick(exercise.id)}
-      className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-border bg-surface-2 px-4 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-transparent bg-surface-2 px-4 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Icon className="size-4 shrink-0 text-muted" aria-hidden="true" />
       <span className="min-w-0 flex-1">

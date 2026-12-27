@@ -597,7 +597,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
             <ChevronLeft className="size-6" aria-hidden="true" />
           </Link>
           <span className="tabular inline-flex items-center gap-1.5 font-display text-[1.75rem] leading-none font-bold">
-            <Timer className="size-4 text-accent" aria-hidden="true" />
+            <Timer className="size-4 text-accent-ink" aria-hidden="true" />
             <span className="sr-only">Elapsed time </span>
             {formatClock(elapsed)}
           </span>
@@ -623,7 +623,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
             <button
               type="button"
               onClick={() => void sync.flush()}
-              className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline"
+              className="inline-flex min-h-11 items-center text-xs font-semibold text-accent-ink hover:underline"
             >
               Retry
             </button>
@@ -643,25 +643,16 @@ function LoggerInner({ initial }: { initial: Loaded }) {
         />
       </div>
 
-      <header className="mb-4 flex items-start justify-between gap-3">
+      <header className="mb-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-accent-ink">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
             Workout in progress
           </p>
-          <h1 className="mt-1 font-display text-[2.125rem] leading-[0.95] font-bold uppercase sm:text-[2.75rem]">
+          <h1 className="mt-0.5 truncate font-display text-xl leading-tight font-semibold text-muted">
             {session.title}
           </h1>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="shrink-0"
-          onClick={() => setDiscardOpen(true)}
-          aria-label="Discard workout"
-        >
-          <Trash2 aria-hidden="true" />
-        </Button>
       </header>
 
       {slots.length === 0 ? (
@@ -713,6 +704,10 @@ function LoggerInner({ initial }: { initial: Loaded }) {
         <Button size="touch" block onClick={() => setFinishOpen(true)}>
           <Flag aria-hidden="true" />
           Finish workout
+        </Button>
+        <Button variant="ghost" size="md" className="text-muted" onClick={() => setDiscardOpen(true)}>
+          <Trash2 aria-hidden="true" />
+          Discard workout
         </Button>
         <PainNote />
       </div>

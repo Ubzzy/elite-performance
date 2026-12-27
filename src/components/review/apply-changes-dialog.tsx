@@ -67,7 +67,7 @@ export function ApplyChangesDialog({
           return (
             <label
               key={key}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface-2/60 px-4 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-surface-2/60 px-4 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
             >
               <input
                 type="checkbox"

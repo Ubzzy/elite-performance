@@ -129,7 +129,7 @@ export function ProgressView() {
         description={
           <>
             Trends over vanity metrics: strength, body measurements, consistency and volume.{" "}
-            <Link href="/app/review" className="font-medium text-accent hover:text-accent-hover">
+            <Link href="/app/review" className="font-medium text-accent-ink hover:text-accent-hover">
               Open this week&apos;s review
             </Link>
           </>

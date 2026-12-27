@@ -197,7 +197,7 @@ function ModeNotice({ mode }: { mode: AiMode }) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-start">
-        <Bot className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
+        <Bot className="mt-0.5 size-5 shrink-0 text-accent-ink" aria-hidden="true" />
         <div className="flex flex-col gap-2 text-sm text-muted">
           <p>
             <span className="font-semibold text-foreground">You&apos;re using the built-in coach.</span> Want AI answers

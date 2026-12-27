@@ -32,7 +32,7 @@ export function DashboardSkeleton({ modules = DASHBOARD_MODULES }: { modules?: r
         {modules.map((m) => (
           <div key={m} className={cn("min-w-0", spans.get(m))}>
             <div
-              className={cn("flex flex-col gap-4 rounded-xl border border-border bg-surface p-5", HEIGHT[m])}
+              className={cn("flex flex-col gap-4 rounded-xl border border-transparent bg-surface p-5", HEIGHT[m])}
             >
               <div className="flex items-center gap-2.5">
                 <Skeleton className="size-8" />

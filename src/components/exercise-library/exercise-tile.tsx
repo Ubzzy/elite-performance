@@ -2,6 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 
+import { ExerciseThumb, hasDemo } from "@/components/exercise-demo/exercise-demo";
 import { MuscleMap } from "@/components/muscle-map/muscle-map";
 import { Badge } from "@/components/ui/badge";
 import { muscleLabel, weekdayLabel } from "@/lib/training/labels";
@@ -40,7 +41,7 @@ export function ExerciseTile({
   return (
     <article
       className={cn(
-        "group relative flex h-full gap-3 rounded-xl border border-border bg-surface p-3 transition-colors sm:p-4",
+        "group relative flex h-full gap-3 rounded-xl border border-transparent bg-surface p-3 transition-colors sm:p-4",
         "hover:border-border-strong hover:bg-surface-2",
         "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-ring",
       )}
@@ -49,13 +50,17 @@ export function ExerciseTile({
         aria-hidden="true"
         className="flex w-16 shrink-0 items-center justify-center self-stretch rounded-lg bg-surface-2 p-1 transition-colors group-hover:bg-surface-3 sm:w-20"
       >
-        <MuscleMap
-          size="sm"
-          view={view}
-          interactive={false}
-          highlight={{ primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles }}
-          label={`Muscles worked by ${exercise.name}`}
-        />
+        {hasDemo(exercise.id) ? (
+          <ExerciseThumb exerciseId={exercise.id} />
+        ) : (
+          <MuscleMap
+            size="sm"
+            view={view}
+            interactive={false}
+            highlight={{ primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles }}
+            label={`Muscles worked by ${exercise.name}`}
+          />
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

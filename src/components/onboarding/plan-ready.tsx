@@ -96,11 +96,11 @@ function SummaryItem({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="text-xs font-medium uppercase tracking-wider text-muted">{label}</span>
+        <span className="text-xs font-medium uppercase tracking-[0.1em] text-muted">{label}</span>
         <span className="font-semibold text-foreground">{value}</span>
       </div>
     </div>

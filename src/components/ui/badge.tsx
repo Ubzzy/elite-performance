@@ -9,7 +9,7 @@ export const badgeVariants = cva(
     variants: {
       variant: {
         neutral: "bg-surface-3 text-muted",
-        accent: "bg-accent-soft text-accent",
+        accent: "bg-accent-soft text-accent-ink",
         secondary: "bg-secondary-soft text-secondary",
         success: "bg-success-soft text-success",
         warning: "bg-warning-soft text-warning",

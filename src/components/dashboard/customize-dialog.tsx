@@ -181,7 +181,7 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
                 aria-hidden="true"
                 className={cn(
                   "tabular flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold",
-                  shown ? "bg-accent-soft text-accent" : "bg-surface-2 text-subtle",
+                  shown ? "bg-accent-soft text-accent-ink" : "bg-surface-2 text-subtle",
                 )}
               >
                 {i + 1}

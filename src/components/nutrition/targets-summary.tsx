@@ -165,7 +165,7 @@ export function TargetsSummary({ targets, consumed, overrides, units, actions }:
           </ul>
         </div>
 
-        <details className="group rounded-lg border border-border bg-surface-2/60 px-4 py-3 text-sm">
+        <details className="group rounded-lg border border-transparent bg-surface-2/60 px-4 py-3 text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-foreground marker:text-muted">
             How these were calculated
           </summary>

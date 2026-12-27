@@ -311,7 +311,7 @@ export function EquipmentFields({ draft, onDraftChange, errors, idPrefix }: Prof
         {errors.limitationNotes ? <p className="text-sm text-danger">{errors.limitationNotes}</p> : null}
       </div>
 
-      <p className="flex gap-2 rounded-lg border border-border bg-surface-2 p-3 text-xs leading-relaxed text-muted">
+      <p className="flex gap-2 rounded-lg border border-transparent bg-surface-2 p-3 text-xs leading-relaxed text-muted">
         <Info className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
         <span>
           This isn&apos;t a medical screening. If you have an injury, pain or a health condition, check with a
@@ -530,7 +530,7 @@ export function LifestyleFields({
       </FieldGroup>
 
       {showNutritionToggle ? (
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-surface-2 p-4">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-transparent bg-surface-2 p-4">
           <div className="flex flex-col gap-0.5">
             <label htmlFor={nutritionId} className="text-sm font-semibold text-foreground">
               Track nutrition

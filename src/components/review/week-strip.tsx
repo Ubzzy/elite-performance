@@ -59,8 +59,8 @@ export function WeekStrip({
               d.status === "done" && "bg-accent text-accent-foreground",
               d.status === "extra" && "bg-accent/70 text-accent-foreground",
               d.status === "missed" && "border-2 border-warning/70 text-warning",
-              d.status === "unfinished" && "border-2 border-accent/70 bg-accent-soft text-accent",
-              d.status === "today" && "border-2 border-accent text-accent",
+              d.status === "unfinished" && "border-2 border-accent/70 bg-accent-soft text-accent-ink",
+              d.status === "today" && "border-2 border-accent text-accent-ink",
               d.status === "upcoming" && "border-2 border-dashed border-border-strong",
             )}
           >

@@ -62,10 +62,6 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
 
   // Clearing the weight on the completed set shows the missing-weight note.
   // A logged set folds to a slim row; tapping it opens the fields again.
-  const names = await page.getByRole("button").evaluateAll((els) =>
-    els.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? "").filter((n) => /set 1|Edit/.test(n)),
-  );
-  console.log("set-1 buttons:", JSON.stringify(names));
   await page.getByRole("button", { name: new RegExp(`^Edit set 1 of ${exercise}`) }).dispatchEvent("click");
   await weight.fill("");
   await weight.blur();

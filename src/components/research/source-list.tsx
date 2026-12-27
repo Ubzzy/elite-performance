@@ -38,7 +38,7 @@ export function SourceList({ items, heading = "Sources", as: Heading = "h4", idP
               href={s!.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-baseline gap-1 text-accent underline-offset-2 hover:underline"
+              className="inline-flex items-baseline gap-1 text-accent-ink underline-offset-2 hover:underline"
             >
               <span>
                 {shortCitation(s!)}: {s!.title}

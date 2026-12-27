@@ -55,7 +55,7 @@ export function StatusBand({ readiness, food, className }: StatusBandProps) {
         href="/app/recovery"
         label="Readiness"
         note={readiness ? `${LEVEL[readiness.level].label} · est.` : "Check in"}
-        noteClass={readiness ? LEVEL[readiness.level].tone : "text-accent"}
+        noteClass={readiness ? LEVEL[readiness.level].tone : "text-accent-ink"}
       >
         {readiness ? readiness.score : "–"}
         {readiness ? <span className="text-sm font-medium text-subtle">/100</span> : null}

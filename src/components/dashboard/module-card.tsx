@@ -19,7 +19,7 @@ export interface ModuleCardProps {
 }
 
 const chip = {
-  accent: "text-accent",
+  accent: "text-accent-ink",
   secondary: "text-secondary",
   warning: "text-warning",
   success: "text-success",

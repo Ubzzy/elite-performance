@@ -47,7 +47,7 @@ export function CoverageChart({ volume, experience }: { volume: MuscleVolume; ex
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
         {MUSCLE_REGIONS.map(({ region, muscles }) => (
           <section key={region} aria-label={`${region} weekly sets`}>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">{region}</h4>
+            <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-subtle">{region}</h4>
             <ul className="flex flex-col gap-2.5">
               {muscles.map((m: MuscleGroup) => {
                 const row = byMuscle.get(m);

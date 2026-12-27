@@ -74,8 +74,8 @@ export function DayEditor({
 
   if (!training) {
     return (
-      <li className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-surface/60 px-4 py-3">
-        <span className="w-12 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted">
+      <li className="flex min-h-14 items-center gap-3 rounded-xl border border-transparent bg-surface/60 px-4 py-3">
+        <span className="w-12 shrink-0 text-xs font-semibold uppercase tracking-[0.1em] text-muted">
           {weekdayLabel(day.weekday, "short")}
         </span>
         <span className="min-w-0 flex-1 truncate text-sm text-muted">{day.title}</span>
@@ -91,13 +91,13 @@ export function DayEditor({
       <section
         aria-labelledby={headingId}
         className={cn(
-          "rounded-2xl border bg-surface p-4 shadow-card sm:p-5",
+          "rounded-2xl border bg-surface p-4 sm:p-5",
           long ? "border-warning/40" : "border-border",
         )}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">
               {weekdayLabel(day.weekday)}
             </p>
             <h3 id={headingId} className="text-lg font-semibold tracking-tight">

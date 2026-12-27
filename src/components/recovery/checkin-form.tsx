@@ -101,7 +101,7 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
         );
       })}
 
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-2/60 px-4 py-3">
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-transparent bg-surface-2/60 px-4 py-3">
         <div className="flex flex-col gap-0.5">
           <Label htmlFor={`${id}-pain`}>Pain beyond normal soreness</Label>
           <p className="text-xs text-muted">Sharp, joint or injury-like pain, not usual muscle soreness.</p>

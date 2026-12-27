@@ -17,11 +17,11 @@ export default function NotFound() {
       <Link href="/" aria-label="ELITE PERFORMANCE home" className="rounded-lg">
         <Wordmark />
       </Link>
-      <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
         <Compass className="size-7" aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-2">
-        <p className="tabular text-sm font-semibold text-accent">404</p>
+        <p className="tabular text-sm font-semibold text-accent-ink">404</p>
         <h1 className="font-display text-[2.25rem] leading-[1.02] font-bold">This page doesn&apos;t exist</h1>
         <p className="max-w-md text-muted">
           The link may be old or mistyped. Here are a few places to go instead.

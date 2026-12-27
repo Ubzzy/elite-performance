@@ -181,20 +181,20 @@ export function RecordsTab({ profile, range, today, sessions }: RecordsTabProps)
                       aria-hidden="true"
                       className="absolute -left-[1.6rem] top-1 size-2.5 rounded-full bg-accent ring-4 ring-surface"
                     />
-                    <h3 className="tabular text-xs font-semibold uppercase tracking-wider text-muted">
+                    <h3 className="tabular text-xs font-semibold uppercase tracking-[0.1em] text-muted">
                       <time dateTime={date}>{dayHeading(date, today)}</time>
                     </h3>
                     <ul className="mt-2 flex flex-col gap-2">
                       {list.map((e) => (
                         <li
                           key={`${e.sessionId}-${e.exerciseId}`}
-                          className="rounded-lg border border-border bg-surface-2/50 px-3 py-2.5"
+                          className="rounded-lg border border-transparent bg-surface-2/50 px-3 py-2.5"
                         >
                           <div className="flex items-baseline justify-between gap-3">
                             <button
                               type="button"
                               onClick={() => pick(e.exerciseId)}
-                              className="min-w-0 truncate text-left text-sm font-semibold text-foreground hover:text-accent"
+                              className="min-w-0 truncate text-left text-sm font-semibold text-foreground hover:text-accent-ink"
                               title={`Show only ${nameOf(e.exerciseId)}`}
                             >
                               {nameOf(e.exerciseId)}
@@ -263,7 +263,7 @@ export function RecordsTab({ profile, range, today, sessions }: RecordsTabProps)
                   <tr key={row.id}>
                     <th scope="row" className="py-2 pr-2 text-left font-medium text-foreground">
                       <span className="flex items-center gap-1.5">
-                        <Medal className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        <Medal className="size-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
                         <span className="truncate">{nameOf(row.id)}</span>
                       </span>
                     </th>

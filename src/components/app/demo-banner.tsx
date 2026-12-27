@@ -50,7 +50,7 @@ export function DemoBanner() {
           </button>
           <Link
             href="/login"
-            className="-my-1 -mr-2 inline-flex h-10 items-center gap-1.5 rounded-md px-2 font-semibold text-accent hover:text-accent-hover"
+            className="-my-1 -mr-2 inline-flex h-10 items-center gap-1.5 rounded-md px-2 font-semibold text-accent-ink hover:text-accent-hover"
           >
             <UserPlus className="size-4" aria-hidden="true" />
             <span className="sm:hidden">Sign up</span>

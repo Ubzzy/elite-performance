@@ -103,7 +103,7 @@ export default function LandingPage() {
           <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-16 pt-8 sm:px-6 md:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:px-8 lg:pb-24">
             <div className="flex animate-rise flex-col items-start gap-5">
               <h1 className="font-display text-[3rem] leading-[0.88] font-extrabold uppercase text-balance sm:text-[4.5rem] lg:text-[5.25rem]">
-                A plan built for you. <span className="text-accent">Logged in seconds.</span>
+                A plan built for you. <span className="text-accent-ink">Logged in seconds.</span>
               </h1>
               <p className="max-w-lg text-lg leading-relaxed text-muted">
                 Training plans, fast workout logging, food and recovery in one place.
@@ -140,7 +140,7 @@ export default function LandingPage() {
             <ul className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {features.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="border-t border-border-strong pt-5">
-                  <Icon className="size-5 text-accent" aria-hidden="true" />
+                  <Icon className="size-5 text-accent-ink" aria-hidden="true" />
                   <h3 className="mt-4 font-display text-[1.5rem] leading-none font-bold">{title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
                 </li>
@@ -199,7 +199,7 @@ export default function LandingPage() {
             <ol className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-3">
               {steps.map((step, i) => (
                 <li key={step.title} className="relative border-t-2 border-accent pt-5">
-                  <span className="tabular font-display text-[3rem] leading-none font-extrabold text-accent">
+                  <span className="tabular font-display text-[3rem] leading-none font-extrabold text-accent-ink">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <h3 className="mt-3 font-display text-[1.5rem] leading-none font-bold">{step.title}</h3>
@@ -227,7 +227,7 @@ export default function LandingPage() {
                     personal information, nothing sent to a server. Read exactly what an account stores in the{" "}
                     <Link
                       href="/privacy"
-                      className="font-medium text-foreground underline underline-offset-4 hover:text-accent"
+                      className="font-medium text-foreground underline underline-offset-4 hover:text-accent-ink"
                     >
                       privacy overview
                     </Link>

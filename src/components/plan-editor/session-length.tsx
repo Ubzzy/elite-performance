@@ -86,7 +86,7 @@ export function SessionLengthCard({
           ) : (
             <ul className="flex flex-col gap-2" aria-label={`Changes at ${minutes} minutes`}>
               {changed.map((c) => (
-                <li key={c.dayKey} className="rounded-lg border border-border bg-surface px-3 py-2">
+                <li key={c.dayKey} className="rounded-lg border border-transparent bg-surface px-3 py-2">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium text-foreground">
                       {c.title}

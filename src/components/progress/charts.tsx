@@ -77,7 +77,7 @@ export function ChartLegend({ items, className }: { items: LegendItem[]; classNa
 
 /** Small axis title above a chart, e.g. "kg per week". */
 export function AxisTitle({ children }: { children: React.ReactNode }) {
-  return <p className="mb-1 text-xs font-medium uppercase tracking-wider text-subtle">{children}</p>;
+  return <p className="mb-1 text-xs font-medium uppercase tracking-[0.1em] text-subtle">{children}</p>;
 }
 
 // ---------------------------------------------------------------------------

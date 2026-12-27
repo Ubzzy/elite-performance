@@ -17,7 +17,7 @@ export function WorkoutGuidanceCard({ trainingTitle }: WorkoutGuidanceCardProps)
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="flex items-center gap-2">
-            <Dumbbell className="size-5 text-accent" aria-hidden="true" />
+            <Dumbbell className="size-5 text-accent-ink" aria-hidden="true" />
             Around your workout
           </CardTitle>
           {training ? <Badge variant="accent">Training day: {trainingTitle}</Badge> : null}

@@ -318,7 +318,7 @@ export function AuthForm() {
           Just looking?{" "}
           <Link
             href="/demo"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-accent"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-accent-ink"
           >
             Explore the demo
           </Link>{" "}

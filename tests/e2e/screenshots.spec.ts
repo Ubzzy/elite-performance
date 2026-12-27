@@ -76,13 +76,21 @@ test("capture screenshots", async ({ page }, info) => {
     await page.reload();
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${dir}/workout-light.png`, fullPage: false });
+    for (const [name, path] of PAGES) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: `${dir}/${name}-light.png`, fullPage: false });
+    }
     await page.goto("/app");
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: `${dir}/dashboard-light.png`, fullPage: false });
+    await page.waitForTimeout(800);
     await page.screenshot({ path: `${dir}/dashboard-light-full.png`, fullPage: true });
     await page.goto("/");
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${dir}/landing-light.png`, fullPage: false });
+    await page.goto("/login");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${dir}/login-light.png`, fullPage: false });
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     await page.waitForTimeout(500);

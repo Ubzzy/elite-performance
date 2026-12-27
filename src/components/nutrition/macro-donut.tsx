@@ -92,15 +92,15 @@ export function MacroDonut({ macros, caption, size = 104, className }: MacroDonu
               <span className="tabular text-lg font-bold leading-none text-secondary">
                 {share.proteinPct}%
               </span>
-              <span className="mt-0.5 text-[10px] uppercase tracking-wider text-muted">protein</span>
+              <span className="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-muted">protein</span>
             </>
           ) : (
-            <span className="text-[10px] uppercase tracking-wider text-subtle">no data</span>
+            <span className="text-[10px] uppercase tracking-[0.1em] text-subtle">no data</span>
           )}
         </div>
       </div>
       <figcaption className="min-w-0 flex-1">
-        <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-muted">
+        <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.1em] text-muted">
           {caption} · % of kcal
         </p>
         {share ? (

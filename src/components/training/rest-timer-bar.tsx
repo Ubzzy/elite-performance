@@ -36,7 +36,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
             aria-label="Rest over"
             className="pointer-events-auto mx-auto flex max-w-3xl animate-rise items-center gap-3 rounded-2xl border border-accent/50 bg-accent-soft p-2 pl-4 shadow-pop backdrop-blur"
           >
-            <BellRing className="size-5 shrink-0 text-accent" aria-hidden="true" />
+            <BellRing className="size-5 shrink-0 text-accent-ink" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-base leading-tight font-bold text-foreground">Rest over</p>
               <p className="truncate text-sm text-muted">
@@ -67,7 +67,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
               />
             </div>
             <div className="flex items-center gap-2 p-2 pl-4">
-              <Timer className="size-5 shrink-0 text-accent" aria-hidden="true" />
+              <Timer className="size-5 shrink-0 text-accent-ink" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-muted">{timer.paused ? "Rest paused" : "Rest"}</p>
                 <p
@@ -81,7 +81,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
               <button
                 type="button"
                 onClick={timer.paused ? timer.resume : timer.pause}
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-transparent bg-surface-3 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label={timer.paused ? "Resume rest" : "Pause rest"}
               >
                 {timer.paused ? (
@@ -93,7 +93,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
               <button
                 type="button"
                 onClick={() => timer.adjust(-15)}
-                className="inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-lg border border-border bg-surface-3 px-2 text-sm font-semibold hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-lg border border-transparent bg-surface-3 px-2 text-sm font-semibold hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label="Subtract 15 seconds"
               >
                 <Minus className="size-3.5" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
               <button
                 type="button"
                 onClick={() => timer.adjust(15)}
-                className="inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-lg border border-border bg-surface-3 px-2 text-sm font-semibold hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-lg border border-transparent bg-surface-3 px-2 text-sm font-semibold hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label="Add 15 seconds"
               >
                 <Plus className="size-3.5" aria-hidden="true" />

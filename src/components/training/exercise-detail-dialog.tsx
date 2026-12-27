@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { DifficultyBadge, EquipmentBadges } from "@/components/exercise-library/badges";
 import type { PlanAppearance } from "@/components/exercise-library/filter";
+import { ExerciseDemo, hasDemo } from "@/components/exercise-demo/exercise-demo";
 import { HIGHLIGHT_FILL, MuscleMap } from "@/components/muscle-map/muscle-map";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -84,7 +85,7 @@ export function ExerciseDetailDialog({
 
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h3 id={id} className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+    <h3 id={id} className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted">
       {children}
     </h3>
   );
@@ -139,9 +140,15 @@ function ExerciseDetailBody({
 
   return (
     <div ref={rootRef} tabIndex={-1} data-autofocus className="flex flex-col gap-6 outline-none">
+      {hasDemo(exercise.id) ? (
+        <section aria-labelledby="ex-demo" className="flex flex-col gap-2">
+          <SectionTitle id="ex-demo">How it moves</SectionTitle>
+          <ExerciseDemo exerciseId={exercise.id} name={exercise.name} />
+        </section>
+      ) : null}
       <section
         aria-labelledby="ex-muscles"
-        className="grid items-center gap-4 rounded-xl border border-border bg-surface-2 p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+        className="grid items-center gap-4 rounded-xl border border-transparent bg-surface-2 p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
       >
         <div className="flex justify-center">
           <MuscleMap
@@ -163,7 +170,7 @@ function ExerciseDetailBody({
           </p>
           {planAppearances && planAppearances.length > 0 ? (
             <p className="flex items-start gap-1.5 text-sm text-foreground">
-              <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+              <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden="true" />
               <span>
                 In your plan:{" "}
                 {planAppearances.map((a) => `${weekdayLabel(a.weekday)} (${a.title})`).join(", ")}
@@ -178,7 +185,7 @@ function ExerciseDetailBody({
         <ol className="flex flex-col gap-2.5">
           {exercise.cues.map((cue, i) => (
             <li key={cue} className="flex gap-3 text-sm leading-relaxed">
-              <span className="tabular mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent">
+              <span className="tabular mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-ink">
                 {i + 1}
               </span>
               <span>{cue}</span>
@@ -215,7 +222,7 @@ function ExerciseDetailBody({
                     type="button"
                     onClick={() => onSelectExercise(sub.id)}
                     className={cn(
-                      "inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface-2 px-4 text-sm font-medium transition-colors",
+                      "inline-flex min-h-11 items-center gap-2 rounded-full border border-transparent bg-surface-2 px-4 text-sm font-medium transition-colors",
                       "hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       !allowed && "text-muted",
                     )}
@@ -287,7 +294,7 @@ function HistorySection({ exercise, units }: { exercise: Exercise; units: UnitSy
   const summary = history.data ? summarize(history.data, exercise.id) : null;
 
   return (
-    <section aria-labelledby="ex-history" className="rounded-xl border border-border bg-surface-2 p-4">
+    <section aria-labelledby="ex-history" className="rounded-xl border border-transparent bg-surface-2 p-4">
       <SectionTitle id="ex-history">Your history</SectionTitle>
       {history.loading && !history.data ? (
         <div role="status" aria-busy="true" className="flex flex-col gap-2">
@@ -307,7 +314,7 @@ function HistorySection({ exercise, units }: { exercise: Exercise; units: UnitSy
           {summary.bestE1rm ? (
             <div>
               <dt className="flex items-center gap-1.5 text-muted">
-                <Trophy className="size-3.5 text-accent" aria-hidden="true" />
+                <Trophy className="size-3.5 text-accent-ink" aria-hidden="true" />
                 Best estimated 1RM
               </dt>
               <dd className="tabular mt-0.5 font-semibold">

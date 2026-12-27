@@ -145,7 +145,7 @@ function SupplementForm({ onOpenChange, editing, initial, onSave, onDelete }: Su
           A common amount, not a prescription. Follow the label or a professional&apos;s advice.
         </FieldHint>
       </div>
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-2/60 px-4 py-3">
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-transparent bg-surface-2/60 px-4 py-3">
         <div className="flex flex-col gap-0.5">
           <Label htmlFor={`${id}-reminder`}>Gentle reminder</Label>
           <p className="text-xs text-muted">Shows on your dashboard until ticked off. No notifications.</p>

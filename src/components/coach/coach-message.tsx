@@ -22,7 +22,7 @@ function MessageText({ message }: { message: StoredCoachMessage }) {
         seg.type === "text" ? (
           <span key={i}>{seg.text}</span>
         ) : (
-          <sup key={i} className="ml-0.5 text-[0.7em] font-semibold text-accent">
+          <sup key={i} className="ml-0.5 text-[0.7em] font-semibold text-accent-ink">
             <a href={`#cite-${message.id}-${seg.id}`} aria-label={`Source ${seg.n}`}>
               {seg.n}
             </a>
@@ -44,7 +44,7 @@ export function CoachMessageBubble({ message }: { message: StoredCoachMessage })
         aria-hidden="true"
         className={cn(
           "mt-1 flex size-8 shrink-0 items-center justify-center rounded-full",
-          mine ? "bg-surface-3 text-muted" : "bg-accent-soft text-accent",
+          mine ? "bg-surface-3 text-muted" : "bg-accent-soft text-accent-ink",
         )}
       >
         {mine ? <User className="size-4" /> : <Bot className="size-4" />}
@@ -55,7 +55,7 @@ export function CoachMessageBubble({ message }: { message: StoredCoachMessage })
         <div
           className={cn(
             "whitespace-pre-wrap break-words rounded-xl px-4 py-3 text-sm leading-relaxed",
-            mine ? "bg-surface-3 text-foreground" : "border border-border bg-surface-2 text-foreground",
+            mine ? "bg-surface-3 text-foreground" : "border border-transparent bg-surface-2 text-foreground",
           )}
         >
           <MessageText message={message} />
@@ -65,7 +65,7 @@ export function CoachMessageBubble({ message }: { message: StoredCoachMessage })
             items={citations}
             as="p"
             idPrefix={`cite-${message.id}`}
-            className="rounded-lg border border-border bg-surface px-3 py-2"
+            className="rounded-lg border border-transparent bg-surface px-3 py-2"
           />
         ) : null}
         {origin && OriginIcon ? (

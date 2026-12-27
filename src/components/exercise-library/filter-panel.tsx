@@ -35,7 +35,7 @@ export function Chip({
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         "[&_svg]:size-3.5 [&_svg]:shrink-0",
         pressed
-          ? "border-accent/50 bg-accent-soft text-accent"
+          ? "border-accent/50 bg-accent-soft text-accent-ink"
           : "border-border bg-surface-2 text-muted hover:border-border-strong hover:text-foreground",
         className,
       )}
@@ -50,7 +50,7 @@ function ChipGroup({ label, children }: { label: string; children: React.ReactNo
   const id = React.useId();
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-2">
-      <span id={id} className="text-xs font-semibold uppercase tracking-wider text-subtle">
+      <span id={id} className="text-xs font-semibold uppercase tracking-[0.1em] text-subtle">
         {label}
       </span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
@@ -72,7 +72,7 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
   const fitsHintId = React.useId();
 
   return (
-    <div className="mb-5 flex flex-col gap-5 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <div className="mb-5 flex flex-col gap-5 rounded-2xl border border-transparent bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <Label htmlFor="library-search">Search exercises</Label>
@@ -133,7 +133,7 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
           </span>
           Muscle groups
           {filters.muscles.length > 0 ? (
-            <span className="rounded-full bg-accent-soft px-2 text-xs text-accent">
+            <span className="rounded-full bg-accent-soft px-2 text-xs text-accent-ink">
               {filters.muscles.length} selected
             </span>
           ) : null}

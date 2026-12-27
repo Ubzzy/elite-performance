@@ -376,7 +376,7 @@ function TodayHero({
   const [anyOpen, setAnyOpen] = React.useState(false);
 
   if (now === 0)
-    return <div className="mb-6 h-36 rounded-xl border border-border bg-surface" aria-hidden="true" />;
+    return <div className="mb-6 h-36 rounded-xl border border-transparent bg-surface" aria-hidden="true" />;
 
   const date = new Date(now);
   const inProgress = findInProgressSession(sessions, date);
@@ -504,7 +504,7 @@ function TodayHero({
               <li key={d.key}>
                 <Link
                   href={startHref(d)}
-                  className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 px-4 py-2 transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-transparent bg-surface-2 px-4 py-2 transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium text-foreground">{d.title}</span>
@@ -512,7 +512,7 @@ function TodayHero({
                       {weekdayLabel(d.weekday)} · about {formatMinutes(d.estimatedMinutes)}
                     </span>
                   </span>
-                  <Play className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <Play className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -536,11 +536,11 @@ function HeroLayout({
   return (
     <section
       aria-label="Today"
-      className="relative mb-6 overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft via-surface to-surface p-5 shadow-card sm:p-6"
+      className="relative mb-6 overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft via-surface to-surface p-5 sm:p-6"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent">{eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">{eyebrow}</p>
           <h2 className="mt-1 font-display text-[1.6rem] leading-[1.02] font-bold text-foreground sm:text-[1.875rem]">{title}</h2>
           <p className="mt-1 max-w-xl text-sm text-muted">{detail}</p>
         </div>

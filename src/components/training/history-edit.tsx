@@ -322,7 +322,7 @@ function EditSetRow({
               "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               set.completed
-                ? "border-accent/40 bg-accent-soft text-accent"
+                ? "border-accent/40 bg-accent-soft text-accent-ink"
                 : "border-border bg-surface-2 text-muted hover:text-foreground",
             )}
           >

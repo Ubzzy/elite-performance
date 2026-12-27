@@ -154,7 +154,7 @@ export function FoodSearch({ db, loading, error, onRetry, defaultSlot, onAdd }: 
                   type="button"
                   onClick={() => setSelected(food)}
                   className={cn(
-                    "flex min-h-12 w-full items-center gap-3 rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-left",
+                    "flex min-h-12 w-full items-center gap-3 rounded-lg border border-transparent bg-surface-2/60 px-3 py-2 text-left",
                     "transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   )}
                 >

@@ -318,7 +318,7 @@ export function PlanEditorForm({ program, profile }: { program: Program; profile
               ))}
             </ul>
           ) : (
-            <p className="flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted">
+            <p className="flex items-start gap-2 rounded-lg border border-transparent bg-surface px-3 py-2 text-sm text-muted">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               Sessions fit your usual length and no muscle is above 22 working sets a week.
             </p>

@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
+import { ExerciseThumb } from "@/components/exercise-demo/exercise-demo";
 import { MuscleMap } from "@/components/muscle-map/muscle-map";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -115,7 +116,7 @@ function dayMuscles(day: PlanDay) {
 }
 
 /** The session drawn on the body: what today (or the next session) works. */
-function DayFigure({ day, caption }: { day: PlanDay; caption: string }) {
+function DayFigure({ day, caption, className }: { day: PlanDay; caption: string; className?: string }) {
   const muscles = dayMuscles(day);
   if (muscles.primary.length === 0) return null;
   return (
@@ -126,7 +127,7 @@ function DayFigure({ day, caption }: { day: PlanDay; caption: string }) {
         size="sm"
         captions={false}
         label={`${caption}: ${day.title}. Main muscles: ${muscles.primary.map(muscleLabel).join(", ")}.`}
-        className="w-[7.5rem] sm:w-[9rem]"
+        className={className ?? "w-[9.5rem] sm:w-[11rem]"}
       />
       <figcaption className="text-[0.7rem] font-medium uppercase tracking-[0.1em] text-subtle">
         {caption}
@@ -232,6 +233,7 @@ export function TodayWorkoutCard({
           compact
           className="flex-1"
           icon={Dumbbell}
+          visual={<ExerciseThumb exerciseId="barbell-back-squat" />}
           title="No training plan yet"
           description="Build your plan in a minute and your daily session will appear here."
           action={
@@ -379,7 +381,10 @@ export function TodayWorkoutCard({
     body = (
       <div className="grid gap-6 @xl:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <div className="flex items-start gap-3">
+          <p className="font-display text-[2.25rem] leading-[0.92] font-bold uppercase text-balance sm:text-[2.75rem]">
+            {day.title}
+          </p>
+          <div className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <p className="tabular flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                 <span className="inline-flex items-center gap-1">
@@ -389,9 +394,6 @@ export function TodayWorkoutCard({
                 <span>{plural(day.exercises.length, "exercise")}</span>
                 <span aria-hidden="true">·</span>
                 <span>{plural(totalSets, "set")}</span>
-              </p>
-              <p className="font-display text-[2.25rem] leading-[0.92] font-bold uppercase text-balance sm:text-[2.75rem]">
-                {day.title}
               </p>
               <ExercisePreview day={day} />
             </div>
@@ -432,48 +434,49 @@ export function TodayWorkoutCard({
     const days = next ? daysBetweenIso(today, localIsoDate(next.date)) : null;
     body = (
       <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Badge variant="secondary" className="w-fit">
-              {active ? "Active recovery" : "Rest day"}
-            </Badge>
-            {next ? (
-              <>
-                <p className="text-xs text-muted">
-                  Next session {next && days !== null ? relativeDay(days, next.date) : ""}
-                </p>
-                <p className="font-display text-[2rem] leading-[0.92] font-bold uppercase text-balance sm:text-[2.5rem]">
-                  {next.day.title}
-                </p>
-              </>
-            ) : (
-              <p className="font-display text-[2rem] leading-[0.92] font-bold uppercase">Recover today</p>
-            )}
-            <p className="text-sm text-muted">
-              {active
-                ? "A 20–30 minute walk or easy ride keeps you fresh for it."
-                : "Today is for recovery. A walk and a few minutes of mobility are plenty."}
-            </p>
-          </div>
-          {next ? <DayFigure day={next.day} caption={days === 1 ? "Tomorrow" : "Next"} /> : null}
+        <div className="flex flex-col gap-2">
+          <p className="font-display text-[2.5rem] leading-[0.9] font-bold uppercase sm:text-[3rem]">
+            {active ? "Active recovery" : "Rest day"}
+          </p>
+          <p className="max-w-prose text-sm text-muted">
+            {active
+              ? "A 20–30 minute walk or easy ride keeps you fresh for the next session."
+              : "Today is for recovery. A walk and a few minutes of mobility are plenty."}
+          </p>
         </div>
-        <Link
-          href="/app/recovery"
-          className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-3/70 px-4 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <StretchHorizontal className="size-5 shrink-0 text-secondary" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{mobility.title}</span>
-            <span className="tabular block text-xs text-muted">
-              About {mobility.totalMinutes} min, optional ·{" "}
-              {mobility.drills
-                .map((d) => d.name)
-                .slice(0, 2)
-                .join(", ")}
+        <div className="grid gap-3 @xl:grid-cols-2">
+          {next ? (
+            <Link
+              href="/app/training"
+              className="flex items-center gap-3 rounded-lg bg-surface-3/50 p-3 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <DayFigure day={next.day} caption={days === 1 ? "Tomorrow" : "Next"} className="w-[6.5rem]" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs text-muted">
+                  Next session {days !== null ? relativeDay(days, next.date) : ""}
+                </span>
+                <span className="mt-0.5 block font-display text-xl leading-tight font-bold">{next.day.title}</span>
+                <span className="tabular mt-0.5 block text-xs text-subtle">
+                  ~{next.day.estimatedMinutes} min · {plural(next.day.exercises.length, "exercise")}
+                </span>
+              </span>
+            </Link>
+          ) : null}
+          <Link
+            href="/app/recovery"
+            className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-3/50 p-3 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <StretchHorizontal className="size-6 shrink-0 text-secondary" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-muted">Optional, about {mobility.totalMinutes} min</span>
+              <span className="mt-0.5 block font-display text-xl leading-tight font-bold">{mobility.title}</span>
+              <span className="mt-0.5 block truncate text-xs text-subtle">
+                {mobility.drills.map((d) => d.name).join(", ")}
+              </span>
             </span>
-          </span>
-          <Footprints className="size-4 shrink-0 text-muted" aria-hidden="true" />
-        </Link>
+            <Footprints className="size-4 shrink-0 text-muted" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     );
   }

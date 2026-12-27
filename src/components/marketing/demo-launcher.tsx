@@ -60,7 +60,7 @@ export function DemoLauncher() {
 
   return (
     <div className="flex flex-col items-center gap-4 text-center" role="status" aria-live="polite">
-      <Loader2 className="size-8 animate-spin text-accent" aria-hidden="true" />
+      <Loader2 className="size-8 animate-spin text-accent-ink" aria-hidden="true" />
       <h1 className="text-xl font-semibold">Preparing the demo…</h1>
       <p className="max-w-sm text-sm text-muted">
         Loading clearly labelled sample data into this browser. Nothing is sent to a server.

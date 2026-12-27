@@ -255,7 +255,7 @@ export function OnboardingFlow() {
   return (
     <div className="flex flex-col gap-6 pt-2">
       <nav aria-label="Setup progress" className="flex flex-col gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">
           Step {step + 1} of {STEPS.length}
           <span className="text-muted"> · {current.label}</span>
         </p>

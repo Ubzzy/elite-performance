@@ -96,7 +96,7 @@ export function WeekCard({ snapshot, hasHistory, className }: WeekCardProps) {
         </dl>
         <Link
           href="/app/review"
-          className="-mx-2 -mb-2 flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold text-accent transition-colors hover:bg-surface-2"
+          className="-mx-2 -mb-2 flex min-h-11 items-center justify-between rounded-lg px-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-surface-2"
         >
           {complete ? "Review the week and plan the next" : "See how the week is going"}
           <ChevronRight className="size-4" aria-hidden="true" />

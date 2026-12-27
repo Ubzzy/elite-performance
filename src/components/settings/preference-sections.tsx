@@ -251,7 +251,7 @@ export function AiSection({ profile }: { profile: Profile }) {
         <AiDisclosure />
         <Link
           href="/privacy"
-          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent hover:underline"
+          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
         >
           Read the privacy notice
           <ArrowUpRight className="size-4" aria-hidden="true" />

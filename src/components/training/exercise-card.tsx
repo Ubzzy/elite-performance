@@ -14,6 +14,7 @@ import {
   Trophy,
 } from "lucide-react";
 
+import dynamic from "next/dynamic";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getExercise } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import { EXERCISE_NOTE_MAX } from "@/lib/training/history-edits";
+import { demoFor } from "@/lib/training/demos";
 import { muscleLabel } from "@/lib/training/labels";
 import type { LivePr } from "@/lib/training/live-pr";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
@@ -40,6 +42,12 @@ import type { PlannedExercise, ProgressionSuggestion, UnitSystem, WorkoutSet } f
 import { cn } from "@/lib/utils";
 
 import { SetRow } from "./set-row";
+
+// The demonstration only loads when someone opens the notes, so the logger stays light.
+const ExerciseDemo = dynamic(
+  () => import("@/components/exercise-demo/exercise-demo").then((m) => m.ExerciseDemo),
+  { ssr: false },
+);
 
 export interface ExerciseCardProps {
   order: number;
@@ -102,7 +110,7 @@ function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: "reps
 }
 
 const toneText = {
-  accent: "text-accent",
+  accent: "text-accent-ink",
   secondary: "text-secondary",
   neutral: "text-muted",
 } as const;
@@ -133,6 +141,7 @@ export function ExerciseCard({
   onNoteChange,
 }: ExerciseCardProps) {
   const [noteOpen, setNoteOpen] = React.useState(note.trim().length > 0);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const noteId = React.useId();
   const noteCountId = React.useId();
   const exercise = getExercise(exerciseId);
@@ -238,9 +247,14 @@ export function ExerciseCard({
         {indexChip}
         <div className="min-w-0 flex-1">
           {active ? (
-            <p className="mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">Now</p>
+            <p className="mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent-ink">
+              Now
+            </p>
           ) : null}
-          <h2 id={headingId} className="font-display text-[1.75rem] leading-[0.95] font-bold uppercase">
+          <h2
+            id={headingId}
+            className="font-display text-[2.125rem] leading-[0.92] font-bold uppercase sm:text-[2.5rem]"
+          >
             {name}
             {allDone ? <span className="sr-only"> (all sets done)</span> : null}
             {active ? <span className="sr-only"> (current exercise)</span> : null}
@@ -342,7 +356,11 @@ export function ExerciseCard({
       </Button>
 
       {hasDetails ? (
-        <details className="group mt-2 border-t border-border/70 pt-1 text-sm" open={noteOpen || undefined}>
+        <details
+          className="group mt-2 border-t border-border/70 pt-1 text-sm"
+          open={noteOpen || undefined}
+          onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-foreground">
             {chip && ChipIcon ? (
               <ChipIcon className={cn("size-4 shrink-0", toneText[chip.tone])} aria-hidden="true" />
@@ -350,12 +368,13 @@ export function ExerciseCard({
               <NotebookPen className="size-4 shrink-0" aria-hidden="true" />
             )}
             <span className="min-w-0 flex-1 truncate">
-              {chip ? (
-                <span className="font-medium text-foreground">{chip.label}</span>
-              ) : (
-                <span className="font-medium">Notes and technique cues</span>
-              )}
-              {chip ? <span className="text-subtle"> · notes and cues</span> : null}
+              <span className="font-medium text-foreground">
+                {[chip ? "Tip" : null, "notes", demoFor(exerciseId) ? "how it moves" : "technique"]
+                  .filter(Boolean)
+                  .join(", ")
+                  .replace(/^./, (c) => c.toUpperCase())}
+              </span>
+              {chip ? <span className="text-subtle"> · {chip.label}</span> : null}
             </span>
             <ChevronDown
               className="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180"
@@ -383,6 +402,9 @@ export function ExerciseCard({
                   <span className="font-semibold text-foreground">Last time:</span> {previousNote}
                 </span>
               </p>
+            ) : null}
+            {detailsOpen && demoFor(exerciseId) ? (
+              <ExerciseDemo exerciseId={exerciseId} name={name} className="max-w-sm" />
             ) : null}
             {exercise && exercise.cues.length > 0 ? (
               <div>

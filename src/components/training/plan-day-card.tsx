@@ -41,13 +41,13 @@ export function PlanDayCard({
       <div className="flex w-14 shrink-0 flex-col items-start">
         <span
           className={cn(
-            "text-xs font-semibold uppercase tracking-wider",
-            isToday ? "text-accent" : "text-muted",
+            "text-xs font-semibold uppercase tracking-[0.1em]",
+            isToday ? "text-accent-ink" : "text-muted",
           )}
         >
           {weekdayLabel(day.weekday, "short")}
         </span>
-        {isToday ? <span className="text-xs font-medium text-accent">Today</span> : null}
+        {isToday ? <span className="text-xs font-medium text-accent-ink">Today</span> : null}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">

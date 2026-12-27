@@ -506,7 +506,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                 onAdd={addFromDatabase}
               />
               <div className="flex flex-col gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted">
+                <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.1em] text-muted">
                   <Bookmark className="size-3.5" aria-hidden="true" />
                   Saved meals
                 </p>
@@ -546,7 +546,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
                           className="h-14 max-w-[16rem] flex-col items-start gap-0 rounded-full px-5 text-left hover:border-accent/50"
                         >
                           <span className="flex max-w-full items-center gap-1.5">
-                            {busy === m.id ? null : <Plus className="text-accent" aria-hidden="true" />}
+                            {busy === m.id ? null : <Plus className="text-accent-ink" aria-hidden="true" />}
                             <span className="truncate">{m.name}</span>
                           </span>
                           <span className="tabular text-xs font-normal text-muted">

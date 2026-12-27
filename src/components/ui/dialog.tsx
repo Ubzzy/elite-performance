@@ -85,7 +85,7 @@ export function Dialog({
         if (dismissible && e.target === e.currentTarget) onOpenChange(false);
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-pop",
+        "m-auto w-[calc(100%-2rem)] rounded-2xl border border-transparent bg-surface p-0 text-foreground shadow-pop",
         "open:animate-pop backdrop:animate-fade-in",
         sizeClass[size],
         className,

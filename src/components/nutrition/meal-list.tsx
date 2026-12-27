@@ -59,7 +59,7 @@ export function MealList({
         return (
           <section key={slot} aria-labelledby={`slot-${slot}`} className="py-4 first:pt-0 last:pb-0">
             <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h3 id={`slot-${slot}`} className="text-sm font-semibold uppercase tracking-wider text-muted">
+              <h3 id={`slot-${slot}`} className="text-sm font-semibold uppercase tracking-[0.1em] text-muted">
                 {MEAL_SLOT_LABEL[slot]}
               </h3>
               {entries.length > 0 ? (

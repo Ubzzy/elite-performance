@@ -162,7 +162,7 @@ export function WeekTrendsCard({ days, targets, today, error, onRetry }: WeekTre
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CalendarRange className="size-5 text-accent" aria-hidden="true" />
+          <CalendarRange className="size-5 text-accent-ink" aria-hidden="true" />
           {title}
         </CardTitle>
         <CardDescription>
@@ -191,8 +191,8 @@ function Avg({
   tone: "accent" | "secondary";
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface-2/50 p-3">
-      <dt className="text-xs font-medium uppercase tracking-wider text-muted">{label}</dt>
+    <div className="rounded-xl border border-transparent bg-surface-2/50 p-3">
+      <dt className="text-xs font-medium uppercase tracking-[0.1em] text-muted">{label}</dt>
       <dd className="mt-1 flex flex-col gap-0.5">
         <span className="tabular font-display text-[1.6rem] font-bold leading-tight text-foreground">
           {value}
@@ -202,7 +202,7 @@ function Avg({
           <span
             className={cn(
               "tabular text-xs font-semibold",
-              tone === "accent" ? "text-accent" : "text-secondary",
+              tone === "accent" ? "text-accent-ink" : "text-secondary",
             )}
           >
             {pct}% of target

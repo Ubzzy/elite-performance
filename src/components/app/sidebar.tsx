@@ -24,7 +24,7 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
           : "text-muted hover:bg-surface hover:text-foreground",
       )}
     >
-      <Icon className={cn("size-5 shrink-0", active && "text-accent")} aria-hidden="true" />
+      <Icon className={cn("size-5 shrink-0", active && "text-accent-ink")} aria-hidden="true" />
       {item.label}
     </Link>
   );
@@ -49,7 +49,7 @@ export function Sidebar() {
           ))}
         </ul>
         <div className="flex flex-col gap-1">
-          <p className="px-3 pb-1 text-[0.7rem] font-semibold uppercase tracking-wider text-subtle">More</p>
+          <p className="px-3 pb-1 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-subtle">More</p>
           <ul className="flex flex-col gap-1">
             {SECONDARY_NAV.map((item) => (
               <li key={item.href}>

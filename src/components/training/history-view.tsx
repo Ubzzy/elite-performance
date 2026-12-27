@@ -128,7 +128,7 @@ function SessionRow({ item, units }: { item: SessionWithSets; units: UnitSystem 
     <li>
       <Link
         href={href}
-        className="flex min-h-16 items-center gap-4 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-16 items-center gap-4 rounded-xl border border-transparent bg-surface px-4 py-3 transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

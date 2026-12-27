@@ -91,7 +91,7 @@ export function SupplementInfo() {
 function EvidenceGradeBlock({ topic }: { topic: keyof typeof EVIDENCE_NOTES | null }) {
   const note = topic ? EVIDENCE_NOTES[topic] : null;
   return (
-    <div className="rounded-lg border border-border bg-surface-2/60 p-3">
+    <div className="rounded-lg border border-transparent bg-surface-2/60 p-3">
       <h4 className="mb-1.5 flex flex-wrap items-center gap-2 font-semibold">
         Evidence grade
         <Badge variant={note?.grade === "strong" ? "success" : "neutral"}>

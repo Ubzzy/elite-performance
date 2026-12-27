@@ -31,7 +31,7 @@ const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/hei
 
 function PrivacyNote() {
   return (
-    <p className="flex items-start gap-2 rounded-lg border border-border bg-surface-2/60 px-3 py-2.5 text-sm text-muted">
+    <p className="flex items-start gap-2 rounded-lg border border-transparent bg-surface-2/60 px-3 py-2.5 text-sm text-muted">
       <Lock className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
       <span>
         Photos are private by default: stored in a private bucket, only you can see them, and they&apos;re
@@ -285,7 +285,7 @@ function PhotoLibrary({ today }: { today: string }) {
 function PhotoImage({ url, alt }: { url: string | null; alt: string }) {
   if (!url) {
     return (
-      <div className="flex aspect-[3/4] items-center justify-center rounded-lg border border-border bg-surface-2 text-xs text-muted">
+      <div className="flex aspect-[3/4] items-center justify-center rounded-lg border border-transparent bg-surface-2 text-xs text-muted">
         Unavailable
       </div>
     );
