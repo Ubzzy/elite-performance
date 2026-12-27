@@ -4,7 +4,7 @@
 
 ELITE PERFORMANCE is a web app for people who train on their own and want one place for their plan, workout log, nutrition and recovery. It generates and lets users edit a weekly training plan, logs workouts with progression suggestions, maps the week's training onto an interactive body diagram, estimates nutrition targets, scores daily readiness, and offers a coach that works without AI, cites only hand-checked research, and can optionally use an AI model. It is a solo portfolio project built with Next.js 16, TypeScript and Supabase.
 
-**Honest status (2026-12-26):** live at <https://elite-performance-ashy.vercel.app> and connected to a hosted Supabase project; demo mode keeps synthetic data in the visitor's browser. Real accounts are still being checked from the browser, and no AI provider is connected. Food search uses 252 foods from Health Canada's Canadian Nutrient File 2026. All CI jobs passed on `def3906`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
+**Honest status (2026-12-26):** live at <https://elite-performance-ashy.vercel.app> and connected to a hosted Supabase project; demo mode keeps synthetic data in the visitor's browser. Sign-up, workout logging, progress photos, data export and account deletion were checked on the live site with real accounts. Deleting an account that still has photos hasn't been checked. AI answers are off. Food search uses 252 foods from Health Canada's Canadian Nutrient File 2026. All CI jobs passed on `3f61b59`. There are no users and no user testing. Details: [STATUS.md](STATUS.md).
 
 ## 2. Problem
 
