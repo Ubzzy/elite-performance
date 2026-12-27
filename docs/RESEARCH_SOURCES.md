@@ -2,7 +2,7 @@
 
 <!-- Generated from src/lib/research/sources.ts and src/lib/research/evidence.ts by scripts/build-research-doc.mjs. Do not edit by hand. -->
 
-28 verified sources across 16 topics.
+38 verified sources across 16 topics.
 
 ## How sources are used
 
@@ -480,8 +480,150 @@ Also relevant:
   - Adult RDA 600 IU (15 µg) to age 70 and 800 IU (20 µg) over 70; tolerable upper intake level 4,000 IU (100 µg) for adults.
   - Vitamin D toxicity almost always comes from excessive supplement intake.
   - Trials of vitamin D supplements on muscle strength and function have had inconsistent results.
-- **Limitations:** US reference values (shared with Canada's DRIs from the same 2010 review, but Health Canada's own DRI page is no longer online).
+- **Limitations:** US reference values; Canada uses the same values (see Health Canada's dietary reference intake tables).
 - **Accessed:** 2026-12-26
+
+<a id="src-nih-ods-vitamin-b12"></a>
+#### Vitamin B12 — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-vitamin-b12`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2025). Vitamin B12 — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2025-07-02*.
+- **Link:** <https://ods.od.nih.gov/factsheets/VitaminB12-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adult RDA 2.4 µg (2.6 µg in pregnancy, 2.8 µg when breastfeeding); no upper limit was set because B12 has low potential for toxicity.
+  - Older adults, vegetarians and vegans, and people with pernicious anaemia, gut conditions or gut surgery are at risk of low B12; fortified foods or supplements lower the risk for vegans.
+  - B12 supplements do not appear to improve athletic performance or energy in people without a deficiency.
+  - Acid-reducing medicines (such as omeprazole) and metformin can lower B12.
+- **Limitations:** US fact sheet written for health professionals; it summarises evidence rather than grading it.
+- **Accessed:** 2026-12-27
+
+<a id="src-nih-ods-iron"></a>
+#### Iron — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-iron`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2014). Iron — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2014-04-08 per the copy read*.
+- **Link:** <https://ods.od.nih.gov/factsheets/Iron-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adult RDA 8 mg for men and 18 mg for women aged 19–50, 27 mg in pregnancy; vegetarians need about 1.8 times as much. Adult upper limit 45 mg a day.
+  - Impaired exercise or work performance is one effect of iron-deficiency anaemia; serum ferritin finds low iron stores earlier than haemoglobin.
+  - Accidental iron overdose is a leading cause of fatal poisoning in children under 6; people with haemochromatosis should avoid iron supplements.
+  - Iron can reduce the effect of levodopa and levothyroxine; acid-reducing medicines can reduce iron absorption.
+- **Limitations:** The copy read showed an older update date; it does not discuss iron supplements for performance in people who are not iron deficient.
+- **Accessed:** 2026-12-27
+
+<a id="src-nih-ods-magnesium"></a>
+#### Magnesium — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-magnesium`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2026). Magnesium — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2026-01-06*.
+- **Link:** <https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adult RDA 400–420 mg for men and 310–320 mg for women; the 350 mg upper limit applies to supplements and medicines only, not food.
+  - High supplement doses commonly cause diarrhoea, nausea and cramping; the risk of toxicity rises with poor kidney function.
+  - Magnesium can interact with bisphosphonates, tetracycline and quinolone antibiotics and some diuretics; long-term acid-reducing medicines can lower magnesium.
+- **Limitations:** Does not address magnesium supplements for exercise performance, sleep or muscle cramps.
+- **Accessed:** 2026-12-27
+
+<a id="src-nih-ods-zinc"></a>
+#### Zinc — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-zinc`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2026). Zinc — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2026-01-06*.
+- **Link:** <https://ods.od.nih.gov/factsheets/Zinc-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adult RDA 11 mg for men and 8 mg for women (11 mg in pregnancy); adult upper limit 40 mg a day.
+  - Zinc lozenges or syrup started early may shorten a cold by about 2 days but do not prevent colds; the evidence is of low to very low certainty (2024 Cochrane review).
+  - 50 mg or more a day for weeks can lower copper absorption, immune function and HDL cholesterol.
+  - Zinc interacts with quinolone and tetracycline antibiotics and penicillamine; thiazide diuretics lower zinc.
+- **Limitations:** Does not discuss zinc and athletic performance.
+- **Accessed:** 2026-12-27
+
+<a id="src-nih-ods-calcium"></a>
+#### Calcium — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-calcium`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2021). Calcium — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2021-08-17 per the copy read*.
+- **Link:** <https://ods.od.nih.gov/factsheets/Calcium-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adult RDA 1,000 mg for ages 19–50, including pregnancy; upper limit 2,500 mg a day for ages 19–50.
+  - People who avoid dairy (lactose intolerance, milk allergy, vegan diets) and postmenopausal women are at risk of low intake.
+  - Supplements are absorbed best at 500 mg or less per dose; calcium carbonate is best taken with food.
+  - Evidence that calcium (with vitamin D) prevents fractures is mixed; the USPSTF found low doses did not prevent fractures in postmenopausal women.
+  - Calcium can interact with levothyroxine, quinolone antibiotics, lithium and dolutegravir.
+- **Limitations:** The copy read may predate the latest revision; US reviews of mostly older and postmenopausal adults.
+- **Accessed:** 2026-12-27
+
+<a id="src-nih-ods-iodine"></a>
+#### Iodine — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-iodine`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2024). Iodine — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2024-11-05*.
+- **Link:** <https://ods.od.nih.gov/factsheets/Iodine-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adult RDA 150 µg (220 µg in pregnancy, 290 µg when breastfeeding); adult upper limit 1,100 µg a day.
+  - People who don't use iodized salt, pregnant people, and vegans or people who eat little dairy, seafood or eggs are at risk of low intake.
+  - Too much iodine can cause thyroid problems; people with autoimmune thyroid disease can react at intakes safe for others. Iodine in seaweed and kelp varies widely.
+  - Iodine can interact with methimazole, ACE inhibitors and potassium-sparing diuretics.
+- **Limitations:** US guidance; pregnancy supplement advice there comes from US professional bodies.
+- **Accessed:** 2026-12-27
+
+<a id="src-nih-ods-multivitamin"></a>
+#### Multivitamin/mineral Supplements — Fact Sheet for Health Professionals
+
+- **Id:** `nih-ods-multivitamin`
+- **Citation:** Office of Dietary Supplements, US National Institutes of Health (2021). Multivitamin/mineral Supplements — Fact Sheet for Health Professionals. *NIH Office of Dietary Supplements (ods.od.nih.gov), updated 2021-03-26 per the copy read*.
+- **Link:** <https://ods.od.nih.gov/factsheets/MVMS-HealthProfessional>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - An NIH panel found the evidence insufficient to recommend for or against multivitamins to prevent chronic disease.
+  - Combining a multivitamin with other supplements or fortified foods can go over upper limits; men and postmenopausal women should avoid full-iron products unless a doctor finds a deficiency.
+  - Smokers should avoid products high in beta-carotene or vitamin A; excess preformed vitamin A in pregnancy can harm the baby.
+  - Vitamin K in multivitamins can reduce the effect of warfarin.
+- **Limitations:** The copy read may predate the latest revision; does not discuss athletic performance.
+- **Accessed:** 2026-12-27
+
+<a id="src-health-canada-dri-vitamins"></a>
+#### Dietary reference intakes tables: Reference values for vitamins
+
+- **Id:** `health-canada-dri-vitamins`
+- **Citation:** Health Canada (2025). Dietary reference intakes tables: Reference values for vitamins. *Government of Canada (canada.ca), page modified 2025-11-19*.
+- **Link:** <https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/reference-values-vitamins.html>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adults 19–50: vitamin D RDA 15 µg (600 IU) and upper limit 100 µg (4,000 IU), assuming minimal sun; vitamin B12 RDA 2.4 µg with no upper limit set.
+- **Limitations:** Reference values for healthy populations, not individual advice.
+- **Accessed:** 2026-12-27
+
+<a id="src-health-canada-dri-elements"></a>
+#### Dietary reference intakes tables: Reference values for elements
+
+- **Id:** `health-canada-dri-elements`
+- **Citation:** Health Canada (2025). Dietary reference intakes tables: Reference values for elements. *Government of Canada (canada.ca), page modified 2025-11-19*.
+- **Link:** <https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/reference-values-elements.html>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Adults 19–50: calcium RDA 1,000 mg (upper limit 2,500 mg); iodine 150 µg (upper limit 1,100 µg); iron 8 mg men, 18 mg women, 27 mg in pregnancy (upper limit 45 mg); zinc 11 mg men, 8 mg women (upper limit 40 mg); magnesium 400–420 mg men, 310–320 mg women.
+  - The magnesium upper limit of 350 mg applies only to magnesium from supplements or medicines, not food and water.
+- **Limitations:** Reference values for healthy populations, not individual advice.
+- **Accessed:** 2026-12-27
+
+<a id="src-health-canada-fortified-food"></a>
+#### Fortified foods: About fortification
+
+- **Id:** `health-canada-fortified-food`
+- **Citation:** Health Canada (2025). Fortified foods: About fortification. *Government of Canada (canada.ca), page modified 2025-09-03*.
+- **Link:** <https://www.canada.ca/en/health-canada/services/fortified-food.html>
+- **Evidence type:** Official guideline or guidance page
+- **Supports in the app:**
+  - Table salt sold in Canada must contain iodine.
+- **Limitations:** An overview page; it does not list every fortified food or amount.
+- **Accessed:** 2026-12-27
 
 ### Supplement regulation in Canada
 
@@ -508,6 +650,7 @@ Also relevant:
 Also relevant:
 
 - [Applying Canada's Dietary Guidelines: Advice on vitamin and mineral supplementation](#src-health-canada-supplement-advice) (`health-canada-supplement-advice`)
+- [Fortified foods: About fortification](#src-health-canada-fortified-food) (`health-canada-fortified-food`)
 
 ### Sleep and recovery
 

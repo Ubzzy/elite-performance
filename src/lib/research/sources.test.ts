@@ -41,7 +41,7 @@ describe("RESEARCH_SOURCES", () => {
       expect(s.limitations.trim().length).toBeGreaterThan(10);
       expect(s.year).toBeGreaterThanOrEqual(1900);
       expect(s.year).toBeLessThanOrEqual(2026);
-      expect(s.accessed).toBe("2026-12-26");
+      expect(["2026-12-26", "2026-12-27"]).toContain(s.accessed);
       expect(s.topics.length).toBeGreaterThan(0);
       for (const t of s.topics) expect(topics.has(t)).toBe(true);
       if (s.type === "dataset") expect(s.licence).toBeTruthy();

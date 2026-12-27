@@ -15,6 +15,7 @@ import {
   sourcesByIds,
 } from "@/lib/research/evidence";
 
+import { NutrientCards } from "./nutrient-cards";
 import { SUPPLEMENT_KINDS } from "./supplement-dialog";
 
 const SHORT: Record<(typeof SUPPLEMENT_KINDS)[number], string> = {
@@ -79,6 +80,7 @@ export function SupplementInfo() {
                   </ul>
                 </div>
                 <SourceList items={sourcesByIds(info.sourceIds)} />
+                {k === "vitamin_mineral" ? <NutrientCards /> : null}
               </TabsContent>
             );
           })}

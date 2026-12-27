@@ -204,7 +204,21 @@ const NOTES: Record<EvidenceTopic, Omit<EvidenceNote, "topic" | "label">> = {
   vitamin_d: {
     summary:
       "Because season, sunscreen, age and skin pigmentation limit how much vitamin D people in Canada make from sunlight, Health Canada recommends a daily source: vitamin D foods or a 400 IU (10 µg) supplement for ages 2–50, and a daily 400 IU supplement from age 51. The adult upper limit is 4,000 IU (100 µg) a day, and too much from supplements can be harmful. Evidence that vitamin D supplements improve muscle strength is inconsistent.",
-    sourceIds: ["health-canada-vitamin-d", "health-canada-supplement-advice", "nih-ods-vitamin-d"],
+    sourceIds: [
+      "health-canada-vitamin-d",
+      "health-canada-supplement-advice",
+      "nih-ods-vitamin-d",
+      "health-canada-dri-vitamins",
+      "health-canada-dri-elements",
+      "health-canada-fortified-food",
+      "nih-ods-vitamin-b12",
+      "nih-ods-iron",
+      "nih-ods-magnesium",
+      "nih-ods-zinc",
+      "nih-ods-calcium",
+      "nih-ods-iodine",
+      "nih-ods-multivitamin",
+    ],
     claim: "Vitamin D supplements improve muscle strength.",
     grade: "conflicting",
     population: "General adult population; Health Canada's advice covers everyone in Canada by age group.",
