@@ -94,17 +94,34 @@ const noSubscribe = () => () => undefined;
  * down on phones, for a page with more text over the top (the training plan's
  * tabs and title).
  */
-export function PageScene({ state, offset = 0 }: { state: SceneState; offset?: number }) {
+export function PageScene({
+  state,
+  offset = 0,
+  veilEnd,
+}: {
+  state: SceneState;
+  offset?: number;
+  /** On phones, keep the top dark down to this many px, for text that runs lower than the dashboard's. */
+  veilEnd?: number;
+}) {
   const slot = React.useSyncExternalStore(
     noSubscribe,
     () => document.getElementById("page-scene"),
     () => null,
   );
   if (!slot) return null;
-  return createPortal(<ScenePhotoLayer state={state} offset={offset} />, slot);
+  return createPortal(<ScenePhotoLayer state={state} offset={offset} veilEnd={veilEnd} />, slot);
 }
 
-export function ScenePhotoLayer({ state, offset = 0 }: { state: SceneState; offset?: number }) {
+export function ScenePhotoLayer({
+  state,
+  offset = 0,
+  veilEnd,
+}: {
+  state: SceneState;
+  offset?: number;
+  veilEnd?: number;
+}) {
   const layout = PHOTO_LAYOUT[state.photo];
   const vars = {
     // The quiet rest photo has no one in it, so it can start at the top.
@@ -128,6 +145,14 @@ export function ScenePhotoLayer({ state, offset = 0 }: { state: SceneState; offs
       </div>
       {/* Calm the top for the header and greeting, and fade into the page at the bottom. */}
       <div className="absolute inset-0" style={{ background: "var(--scene-veil)" }} />
+      {veilEnd ? (
+        <div
+          className="absolute inset-0 lg:hidden"
+          style={{
+            background: `linear-gradient(180deg, rgb(12 11 10 / 0) 0, rgb(12 11 10 / 0.55) 180px, rgb(12 11 10 / 0.55) ${veilEnd - 50}px, rgb(12 11 10 / 0) ${veilEnd}px)`,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

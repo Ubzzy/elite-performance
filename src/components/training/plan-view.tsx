@@ -86,7 +86,7 @@ export function PlanView() {
   return (
     <SceneContext.Provider value>
       {/* The tabs and title sit lower here than the dashboard's greeting, so the photo starts lower too. */}
-      <PageScene state={scene} offset={70} />
+      <PageScene state={scene} offset={110} veilEnd={330} />
       <TrainingNav className="on-scene" />
       {data.loading && !data.data ? (
         <LoadingBlock label="Loading your training plan" rows={5} />
@@ -259,6 +259,7 @@ function ActivePlan({
       <CardHeader>
         <CardTitle>Manage program</CardTitle>
         <CardDescription>
+          <span className="block font-medium text-foreground">{plan.name}</span>
           {program.customized ? "Edited by you." : "As generated from your profile."}{" "}
           {paused && program.pausedAt ? `Paused since ${shortDate(program.pausedAt)}.` : "Active."}
         </CardDescription>
@@ -309,7 +310,8 @@ function ActivePlan({
       <PageHeader
         eyebrow={plan.splitName}
         title="This week"
-        description={plan.name}
+        // On a phone the plan's name would run into the photo; it shows in Manage program there.
+        description={<span className="hidden sm:inline">{plan.name}</span>}
         className="scene-header on-scene mb-0"
         titleClassName="text-[1.75rem] sm:text-[2.25rem]"
         // Editing and regenerating sit in Manage program, out of Start's way; this jumps there.
