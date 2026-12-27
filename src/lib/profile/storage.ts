@@ -6,7 +6,7 @@
  * Stored data is treated as untrusted: each field is re-validated on load and
  * anything that doesn't fit is replaced by the base value.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod-setup";
 
 import type { ProfileInput } from "@/lib/types";
 

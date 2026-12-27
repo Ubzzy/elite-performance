@@ -6,7 +6,7 @@
  * a value that passes here is never rejected by the database. All values are
  * metric; the form converts from the user's units before validating.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod-setup";
 
 import {
   ALLERGENS,
