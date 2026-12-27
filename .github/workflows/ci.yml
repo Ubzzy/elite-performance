@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Lets a branch be checked before it is merged.
+  workflow_dispatch:
 
 permissions:
   contents: read
