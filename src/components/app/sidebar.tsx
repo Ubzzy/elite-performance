@@ -18,11 +18,13 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-        active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2 hover:text-foreground",
+        "group relative flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+        active
+          ? "bg-surface-2 text-foreground before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent"
+          : "text-muted hover:bg-surface hover:text-foreground",
       )}
     >
-      <Icon className="size-5 shrink-0" aria-hidden="true" />
+      <Icon className={cn("size-5 shrink-0", active && "text-accent")} aria-hidden="true" />
       {item.label}
     </Link>
   );
@@ -32,7 +34,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { mode, email, signOut } = useSession();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] flex-col border-r border-border bg-surface md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] flex-col border-r border-border/60 bg-background md:flex">
       <div className="flex h-16 items-center px-5">
         <Link href="/app" className="rounded-lg">
           <Wordmark />
@@ -57,7 +59,7 @@ export function Sidebar() {
           </ul>
         </div>
       </nav>
-      <div className="border-t border-border p-3">
+      <div className="border-t border-border/60 p-3">
         <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">

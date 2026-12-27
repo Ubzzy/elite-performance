@@ -10,17 +10,19 @@ export interface ModuleCardProps {
   icon: LucideIcon;
   /** The one header action, e.g. "Plan". `srLabel` gives it a fuller accessible name. */
   link?: { href: string; label: string; srLabel?: string };
-  /** Accent colour for the icon chip. */
+  /** Colour of the small icon beside the label. */
   tone?: "accent" | "secondary" | "warning" | "success";
+  /** The hero module: a lighter surface so it reads first. */
+  hero?: boolean;
   className?: string;
   children: React.ReactNode;
 }
 
 const chip = {
-  accent: "bg-accent-soft text-accent",
-  secondary: "bg-secondary-soft text-secondary",
-  warning: "bg-warning-soft text-warning",
-  success: "bg-success-soft text-success",
+  accent: "text-accent",
+  secondary: "text-secondary",
+  warning: "text-warning",
+  success: "text-success",
 } as const;
 
 /** Consistent shell for every dashboard module. */
@@ -29,19 +31,21 @@ export function ModuleCard({
   icon: Icon,
   link,
   tone = "accent",
+  hero = false,
   className,
   children,
 }: ModuleCardProps) {
   const headingId = React.useId();
   return (
-    <Card className={cn("flex h-full min-w-0 flex-col", className)}>
+    <Card className={cn("flex h-full min-w-0 flex-col", hero && "bg-surface-2", className)}>
       <section aria-labelledby={headingId} className="@container/card flex flex-1 flex-col">
-        <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-3 @max-3xs/card:px-4 @max-3xs/card:pt-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", chip[tone])}>
-              <Icon className="size-4" aria-hidden="true" />
-            </span>
-            <h2 id={headingId} className="truncate text-sm font-semibold tracking-tight text-foreground">
+        <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-2 @max-3xs/card:px-4 @max-3xs/card:pt-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <Icon className={cn("size-4 shrink-0", chip[tone])} aria-hidden="true" />
+            <h2
+              id={headingId}
+              className="truncate text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+            >
               {title}
             </h2>
           </div>

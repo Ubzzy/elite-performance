@@ -194,7 +194,7 @@ function Avg({
     <div className="rounded-xl border border-border bg-surface-2/50 p-3">
       <dt className="text-xs font-medium uppercase tracking-wider text-muted">{label}</dt>
       <dd className="mt-1 flex flex-col gap-0.5">
-        <span className="tabular text-xl font-bold leading-tight text-foreground">
+        <span className="tabular font-display text-[1.6rem] font-bold leading-tight text-foreground">
           {value}
           <span className="ml-1 text-sm font-medium text-muted">{unit}</span>
         </span>

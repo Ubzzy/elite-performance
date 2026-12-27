@@ -16,11 +16,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-accent text-accent-foreground hover:bg-accent-hover shadow-[0_0_0_1px_rgb(200_245_59/0.4)]",
+          "bg-accent text-accent-foreground hover:bg-accent-hover",
         secondary:
-          "bg-surface-2 text-foreground border border-border hover:bg-surface-3 hover:border-border-strong",
+          "bg-surface-3 text-foreground hover:bg-border-strong",
         ghost: "text-muted hover:text-foreground hover:bg-surface-2",
-        outline: "border border-border-strong text-foreground hover:bg-surface-2 hover:border-muted/60",
+        outline: "border border-border-strong text-foreground hover:bg-surface-2 hover:border-subtle",
         danger: "bg-danger text-danger-foreground hover:bg-danger/90",
       },
       size: {

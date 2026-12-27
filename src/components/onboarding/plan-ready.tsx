@@ -26,7 +26,7 @@ export function PlanReady({ plan, input }: { plan: TrainingPlan; input: ProfileI
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
-        <h1 tabIndex={-1} id="plan-ready-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 tabIndex={-1} id="plan-ready-title" className="font-display text-[1.875rem] leading-[1.02] font-bold sm:text-[2.375rem]">
           {name ? `Your plan is ready, ${name}` : "Your plan is ready"}
         </h1>
         <p className="text-muted">{plan.name}</p>

@@ -90,7 +90,7 @@ export function TargetsSummary({ targets, consumed, overrides, units, actions }:
                   : `Target ${kcal(targets.calories)} kcal`
               }
             >
-              <span className="tabular text-xl font-bold leading-none">
+              <span className="tabular font-display text-[1.6rem] font-bold leading-none">
                 {consumed ? kcal(consumed.calories) : kcal(targets.calories)}
               </span>
               <span className="mt-1 text-xs text-muted">
@@ -120,7 +120,7 @@ export function TargetsSummary({ targets, consumed, overrides, units, actions }:
                   : `Target ${grams(targets.proteinG)} g`
               }
             >
-              <span className="tabular text-xl font-bold leading-none">
+              <span className="tabular font-display text-[1.6rem] font-bold leading-none">
                 {consumed ? grams(consumed.proteinG) : grams(targets.proteinG)}
                 <span className="text-sm font-medium text-muted">g</span>
               </span>

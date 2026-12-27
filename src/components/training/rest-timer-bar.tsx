@@ -73,7 +73,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
                 <p
                   role="timer"
                   aria-label="Rest time remaining"
-                  className={`tabular text-2xl font-bold leading-none ${timer.paused ? "text-muted" : "text-foreground"}`}
+                  className={`tabular font-display text-[2rem] font-bold leading-none ${timer.paused ? "text-muted" : "text-foreground"}`}
                 >
                   {formatClock(timer.remaining)}
                 </p>

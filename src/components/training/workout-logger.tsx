@@ -585,8 +585,8 @@ function LoggerInner({ initial }: { initial: Loaded }) {
     <div className="pb-32">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent">Workout in progress</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{session.title}</h1>
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-accent"><span aria-hidden="true" className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse" />Workout in progress</p>
+          <h1 className="mt-1 font-display text-[1.875rem] leading-[1.02] font-bold sm:text-[2.375rem]">{session.title}</h1>
         </div>
         <Button
           variant="ghost"
@@ -602,10 +602,10 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       {/* Slim sticky session bar: elapsed time, sets done, progress, finish. */}
       <div
         ref={barRef}
-        className="sticky top-[calc(3.5rem+var(--safe-top))] z-20 -mx-4 mb-4 border-b border-border bg-background/90 px-4 pb-2.5 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
+        className="sticky top-[calc(3.5rem+var(--safe-top))] z-20 -mx-4 mb-4 border-b border-border/70 bg-background/92 px-4 pb-2.5 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
       >
         <div className="flex items-center gap-3">
-          <span className="tabular inline-flex items-center gap-1.5 text-base font-bold">
+          <span className="tabular inline-flex items-center gap-1.5 font-display text-[1.75rem] leading-none font-bold">
             <Timer className="size-4 text-accent" aria-hidden="true" />
             <span className="sr-only">Elapsed time </span>
             {formatClock(elapsed)}

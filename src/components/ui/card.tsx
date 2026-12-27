@@ -7,7 +7,7 @@ type DivProps = React.ComponentProps<"div">;
 export function Card({ className, ...props }: DivProps) {
   return (
     <div
-      className={cn("rounded-xl border border-border bg-surface text-foreground shadow-card", className)}
+      className={cn("rounded-xl bg-surface text-foreground", className)}
       {...props}
     />
   );
@@ -18,7 +18,7 @@ export function CardHeader({ className, ...props }: DivProps) {
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-base font-semibold leading-tight tracking-tight", className)} {...props} />;
+  return <h3 className={cn("font-display text-lg font-semibold leading-tight", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
@@ -31,6 +31,6 @@ export function CardContent({ className, ...props }: DivProps) {
 
 export function CardFooter({ className, ...props }: DivProps) {
   return (
-    <div className={cn("flex items-center gap-3 border-t border-border px-5 py-4", className)} {...props} />
+    <div className={cn("flex items-center gap-3 border-t border-border/70 px-5 py-4", className)} {...props} />
   );
 }

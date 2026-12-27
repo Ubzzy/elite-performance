@@ -102,9 +102,9 @@ function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: "reps
 }
 
 const toneClass = {
-  accent: "border-accent/30 bg-accent-soft text-accent",
-  secondary: "border-secondary/30 bg-secondary-soft text-secondary",
-  neutral: "border-border bg-surface-2 text-muted",
+  accent: "border-accent bg-accent-soft text-accent",
+  secondary: "border-secondary bg-secondary-soft text-secondary",
+  neutral: "border-border-strong bg-surface-3 text-muted",
 } as const;
 
 export function ExerciseCard({
@@ -166,19 +166,15 @@ export function ExerciseCard({
       aria-labelledby={headingId}
       data-active={active || undefined}
       className={cn(
-        "scroll-mt-40 rounded-2xl border bg-surface p-4 shadow-card transition-[border-color,box-shadow] duration-200 sm:p-5",
-        active
-          ? "border-accent/50 shadow-[0_0_0_1px_rgb(200_245_59/0.25),0_8px_24px_-12px_rgb(0_0_0/0.6)]"
-          : allDone
-            ? "border-accent/30"
-            : "border-border",
+        "scroll-mt-40 rounded-xl border-l-[3px] p-4 transition-[border-color,background-color] duration-200 sm:p-5",
+        active ? "border-accent bg-surface-2" : allDone ? "border-success/70 bg-surface" : "border-transparent bg-surface",
       )}
     >
       <header className="flex items-start gap-3">
         <span
           className={cn(
-            "tabular mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
-            allDone || active ? "bg-accent text-accent-foreground" : "bg-surface-3 text-muted",
+            "tabular mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-md font-display text-base font-bold",
+            allDone ? "bg-success text-background" : active ? "bg-accent text-accent-foreground" : "bg-surface-3 text-muted",
           )}
           aria-hidden="true"
         >
@@ -186,9 +182,9 @@ export function ExerciseCard({
         </span>
         <div className="min-w-0 flex-1">
           {active ? (
-            <p className="mb-0.5 text-xs font-semibold uppercase tracking-wider text-accent">Now</p>
+            <p className="mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">Now</p>
           ) : null}
-          <h2 id={headingId} className="text-lg font-semibold leading-tight tracking-tight">
+          <h2 id={headingId} className="font-display text-[1.5rem] leading-[1.02] font-bold">
             {name}
             {allDone ? <span className="sr-only"> (all sets done)</span> : null}
             {active ? <span className="sr-only"> (current exercise)</span> : null}
@@ -251,7 +247,7 @@ export function ExerciseCard({
       ) : null}
 
       {chip && ChipIcon && suggestion ? (
-        <div className={cn("mt-3 rounded-xl border px-3 py-2", toneClass[chip.tone])}>
+        <div className={cn("mt-3 rounded-md border-l-2 px-3 py-2", toneClass[chip.tone])}>
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <ChipIcon className="size-4 shrink-0" aria-hidden="true" />
             {chip.label}
@@ -261,7 +257,7 @@ export function ExerciseCard({
       ) : null}
 
       {previousNote ? (
-        <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-relaxed text-muted">
+        <p className="mt-3 flex items-start gap-1.5 rounded-md bg-surface-3/60 px-3 py-2 text-xs leading-relaxed text-muted">
           <History className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="font-semibold text-foreground">Last time:</span> {previousNote}
@@ -309,7 +305,7 @@ export function ExerciseCard({
       ) : null}
 
       {exercise && exercise.cues.length > 0 ? (
-        <details className="group mt-3 rounded-lg bg-surface-2 px-3 text-sm">
+        <details className="group mt-3 rounded-md bg-surface-3/60 px-3 text-sm">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-foreground">
             Technique cues
             <ChevronDown

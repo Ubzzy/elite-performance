@@ -298,7 +298,7 @@ export function OnboardingFlow() {
             ref={headingRef}
             id="onboarding-step-title"
             tabIndex={-1}
-            className="text-2xl font-bold tracking-tight text-balance focus:outline-none sm:text-3xl"
+            className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance focus:outline-none sm:text-3xl"
           >
             {current.title}
           </h1>

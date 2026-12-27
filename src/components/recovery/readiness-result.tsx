@@ -24,7 +24,7 @@ export function ReadinessResult({ readiness, painFlag }: ReadinessResultProps) {
           label="Readiness estimate"
           valueText={`${readiness.score} out of 100, ${READINESS_LABEL[readiness.level]}`}
         >
-          <span className="tabular text-2xl font-bold leading-none">{readiness.score}</span>
+          <span className="tabular font-display text-[2rem] font-bold leading-none">{readiness.score}</span>
           <span className="mt-0.5 text-[10px] uppercase tracking-wider text-muted">of 100</span>
         </RingProgress>
         <div className="flex min-w-0 flex-col gap-1.5">

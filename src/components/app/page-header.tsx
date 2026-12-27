@@ -23,12 +23,12 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <header className={cn("mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <header className={cn("mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="flex min-w-0 flex-col gap-1.5">
         {eyebrow ? (
-          <div className="text-xs font-semibold uppercase tracking-wider text-accent">{eyebrow}</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">{eyebrow}</div>
         ) : null}
-        <h1 className="text-2xl font-bold tracking-tight text-foreground text-balance sm:text-3xl">
+        <h1 className="font-display text-[2.125rem] leading-[0.95] font-bold text-foreground text-balance sm:text-[2.75rem]">
           {title}
         </h1>
         {description ? (

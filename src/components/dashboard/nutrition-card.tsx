@@ -93,7 +93,7 @@ export function NutritionCard({ entries, targets, className }: NutritionCardProp
                   label={`${r.label} today`}
                   valueText={`${r.value.toLocaleString("en-US")} of ${r.target.toLocaleString("en-US")} ${r.unit}, ${pct}% of target`}
                 >
-                  <span className="tabular text-xl leading-none font-bold">
+                  <span className="tabular font-display text-[1.6rem] leading-none font-bold">
                     {r.value.toLocaleString("en-US")}
                   </span>
                   <span className="tabular mt-1 text-xs text-subtle">

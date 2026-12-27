@@ -66,7 +66,7 @@ export function HydrationCard({
       <div className="flex flex-1 flex-col gap-5">
         <div className="flex flex-col gap-2.5">
           <div className="flex items-end justify-between gap-3">
-            <p className="tabular text-2xl font-bold tracking-tight">
+            <p className="tabular font-display text-[1.875rem] leading-[1.02] font-bold">
               {formatVolume(log.waterMl, units)}
               <span className="ml-1.5 text-sm font-medium text-muted">
                 of {formatVolume(waterTargetMl, units)}

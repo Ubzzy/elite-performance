@@ -70,7 +70,7 @@ export function WorkoutSummary({
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           {justFinished ? "Workout complete" : "Finished workout"}
         </p>
-        <h1 id="summary-title" className="mt-1 text-2xl font-bold tracking-tight">
+        <h1 id="summary-title" className="mt-1 font-display text-[1.875rem] leading-[1.02] font-bold">
           {session.title}
         </h1>
         <p className="mt-1 text-sm text-muted">

@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 sm:px-6">
         <header className="flex flex-col gap-3">
           <p className="text-sm font-semibold uppercase tracking-wider text-accent">Privacy</p>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your data, in plain language</h1>
+          <h1 className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">Your data, in plain language</h1>
           <p className="text-lg leading-relaxed text-muted">
             Fitness data is personal. This page explains what ELITE PERFORMANCE stores, where it lives, which
             services receive it and how you stay in control.

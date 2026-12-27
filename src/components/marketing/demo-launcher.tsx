@@ -36,7 +36,7 @@ export function DemoLauncher() {
         <div className="flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
           <AlertTriangle className="size-7" aria-hidden="true" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">Couldn&apos;t start the demo</h1>
+        <h1 className="font-display text-[1.875rem] leading-[1.02] font-bold">Couldn&apos;t start the demo</h1>
         <p className="max-w-sm text-muted">
           {error} The demo stores sample data in this browser, so it needs local storage to be available
           (private browsing modes can block it).

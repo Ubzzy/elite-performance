@@ -119,7 +119,7 @@ function ExerciseList({ day }: { day: PlanDay }) {
           <li
             key={`${pe.exerciseId}-${i}`}
             className={cn(
-              "flex items-center justify-between gap-3 rounded-lg bg-surface-2/60 px-3 py-2 text-sm",
+              "flex items-center justify-between gap-3 rounded-md bg-surface-3/60 px-3 py-2 text-sm",
               i >= LIST_LIMIT_MOBILE && "hidden sm:flex",
             )}
           >
@@ -234,7 +234,7 @@ export function TodayWorkoutCard({
               />
               In progress
             </Badge>
-            <p className="text-2xl font-bold tracking-tight text-balance">{inProgress.session.title}</p>
+            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance">{inProgress.session.title}</p>
             <p className="text-sm text-muted">
               {plural(logged, "working set")} logged so far. Everything is saved as you go.
             </p>
@@ -266,17 +266,17 @@ export function TodayWorkoutCard({
             <Badge variant="success" className="w-fit">
               Done today
             </Badge>
-            <p className="text-2xl font-bold tracking-tight text-balance">{doneToday.session.title}</p>
+            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance">{doneToday.session.title}</p>
           </div>
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
-          <div className="rounded-xl bg-surface-2/60 px-3.5 py-3">
+          <div className="rounded-lg bg-surface-3/60 px-3.5 py-3">
             <dt className="text-xs font-medium text-muted">Working sets</dt>
-            <dd className="tabular text-xl font-semibold">{sets.toLocaleString("en-US")}</dd>
+            <dd className="tabular font-display text-[1.6rem] leading-none font-semibold">{sets.toLocaleString("en-US")}</dd>
           </div>
-          <div className="rounded-xl bg-surface-2/60 px-3.5 py-3">
+          <div className="rounded-lg bg-surface-3/60 px-3.5 py-3">
             <dt className="text-xs font-medium text-muted">Volume</dt>
-            <dd className="tabular text-xl font-semibold">
+            <dd className="tabular font-display text-[1.6rem] leading-none font-semibold">
               {formatWeight(sessionVolumeKg(doneToday.sets), units)}
             </dd>
           </div>
@@ -304,7 +304,7 @@ export function TodayWorkoutCard({
             <Badge variant="secondary" className="w-fit">
               Paused
             </Badge>
-            <p className="text-2xl font-bold tracking-tight text-balance">Program paused</p>
+            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance">Program paused</p>
           </div>
         </div>
         <p className="text-sm text-muted">
@@ -336,7 +336,7 @@ export function TodayWorkoutCard({
               </span>
               <span className="text-xs text-muted">{plural(day.exercises.length, "exercise")}</span>
             </div>
-            <p className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{day.title}</p>
+            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance sm:text-3xl">{day.title}</p>
             <p className="hidden text-sm text-muted @md:block">{day.focus}</p>
             <ExercisePreview day={day} />
           </div>
@@ -374,7 +374,7 @@ export function TodayWorkoutCard({
             <Badge variant="secondary" className="w-fit">
               {active ? "Active recovery" : "Rest day"}
             </Badge>
-            <p className="text-2xl font-bold tracking-tight">
+            <p className="font-display text-[1.875rem] leading-[1.02] font-bold">
               {active ? "Easy movement today" : "Recover and recharge"}
             </p>
             <p className="text-sm text-muted">
@@ -393,7 +393,7 @@ export function TodayWorkoutCard({
             <span className="hidden @md:inline">Open recovery</span>
           </Link>
         </div>
-        <div className="hidden flex-col gap-2 rounded-xl border border-border bg-surface-2/60 p-4 @md:flex">
+        <div className="hidden flex-col gap-2 rounded-lg bg-surface-3/60 p-4 @md:flex">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <StretchHorizontal className="size-4 shrink-0 text-secondary" aria-hidden="true" />
             {mobility.title}
@@ -413,7 +413,7 @@ export function TodayWorkoutCard({
   }
 
   return (
-    <ModuleCard title="Today's training" icon={Dumbbell} link={link} className={className}>
+    <ModuleCard title="Today's training" icon={Dumbbell} link={link} hero className={className}>
       {body}
     </ModuleCard>
   );

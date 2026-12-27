@@ -118,14 +118,14 @@ export const SetRow = React.memo(function SetRow({
       id={`set-${set.id}`}
       data-active={active || undefined}
       className={cn(
-        "scroll-mt-40 rounded-xl border p-3 transition-[background-color,border-color,box-shadow] duration-200",
+        "scroll-mt-40 rounded-lg p-3 transition-[background-color,box-shadow] duration-200",
         set.completed
           ? record
-            ? "border-accent/50 bg-accent-soft/60"
-            : "border-accent/30 bg-accent-soft/40"
+            ? "bg-accent-soft"
+            : "bg-success-soft"
           : active
-            ? "border-accent/60 bg-surface-2 shadow-[0_0_0_3px_var(--accent-soft)]"
-            : "border-border bg-surface-2/50",
+            ? "bg-surface-3 shadow-[inset_0_0_0_1.5px_var(--accent)]"
+            : "bg-surface-2",
       )}
     >
       <div className="mb-2 flex items-center gap-2">
@@ -134,14 +134,14 @@ export const SetRow = React.memo(function SetRow({
           aria-pressed={set.isWarmup}
           onClick={() => onChange({ isWarmup: !set.isWarmup })}
           className={cn(
-            "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm font-bold tabular",
+            "inline-flex h-9 min-w-9 items-center justify-center rounded-md px-2 font-display text-base font-bold tabular",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             "relative before:absolute before:-inset-1 before:content-['']",
             set.isWarmup
-              ? "border-secondary/40 bg-secondary-soft text-secondary"
+              ? "bg-secondary-soft text-secondary"
               : active && !set.completed
-                ? "border-accent/50 bg-accent-soft text-accent"
-                : "border-border bg-surface-3 text-foreground",
+                ? "bg-accent-soft text-accent"
+                : "bg-background/40 text-foreground",
           )}
           aria-label={`Warm-up set (${exerciseName} ${setName})`}
           title="Toggle warm-up"
@@ -247,14 +247,14 @@ export const SetRow = React.memo(function SetRow({
           }
           className={cn(
             // Spans both stepper rows on phones (a big, easy target); 56px square from sm up.
-            "inline-flex min-h-14 w-16 items-center justify-center self-stretch rounded-xl border-2 sm:w-14 sm:self-end",
+            "inline-flex min-h-14 w-16 items-center justify-center self-stretch rounded-lg border-2 sm:w-14 sm:self-end",
             "transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-95",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40",
             set.completed
-              ? "border-accent bg-accent text-accent-foreground shadow-[0_0_0_4px_var(--accent-soft)]"
+              ? "border-success bg-success text-background"
               : active
                 ? "border-accent/70 bg-surface-3 text-accent hover:bg-accent-soft"
-                : "border-border-strong bg-surface-3 text-muted hover:border-accent/60 hover:text-foreground",
+                : "border-border-strong bg-background/40 text-muted hover:border-accent/60 hover:text-foreground",
           )}
         >
           {/* Remounts on toggle so the check pops in; global CSS turns animations off under reduced motion. */}

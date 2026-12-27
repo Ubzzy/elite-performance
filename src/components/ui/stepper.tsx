@@ -138,8 +138,8 @@ export function Stepper({
   }
 
   const btn = cn(
-    "inline-flex shrink-0 touch-manipulation select-none items-center justify-center rounded-lg border border-border bg-surface-2 text-foreground",
-    "transition-colors hover:bg-surface-3 active:bg-surface-3 disabled:opacity-40 disabled:pointer-events-none",
+    "inline-flex shrink-0 touch-manipulation select-none items-center justify-center rounded-md bg-surface-3 text-foreground",
+    "transition-colors hover:bg-border-strong active:bg-border-strong disabled:opacity-40 disabled:pointer-events-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     size === "lg" ? "size-14 [&_svg]:size-6" : "size-11 [&_svg]:size-5",
   );
@@ -216,10 +216,10 @@ export function Stepper({
               }
             }}
             className={cn(
-              "tabular w-full rounded-lg border border-field-border bg-surface-2 text-center font-semibold text-foreground",
+              "tabular w-full rounded-md border border-field-border bg-background/50 text-center font-display font-semibold text-foreground",
               "placeholder:text-subtle hover:border-muted focus-visible:border-accent focus-visible:outline-none",
               "focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50",
-              size === "lg" ? "h-14 text-xl" : "h-11 text-base",
+              size === "lg" ? "h-14 text-[1.625rem]" : "h-11 text-[1.375rem]",
               unit && "pr-10",
             )}
           />

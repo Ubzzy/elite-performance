@@ -27,9 +27,9 @@ export function Stat({ label, value, unit, delta, trend, tone = "neutral", hint,
   const Arrow = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : ArrowRight;
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <p className="text-xs font-medium uppercase tracking-wider text-muted">{label}</p>
+      <p className="text-xs font-medium text-muted">{label}</p>
       <div className="flex flex-col gap-1">
-        <span className="tabular text-2xl font-semibold tracking-tight text-foreground">
+        <span className="tabular font-display text-[2rem] leading-none font-semibold text-foreground">
           {value}
           {unit ? <span className="ml-1 text-sm font-medium text-muted">{unit}</span> : null}
         </span>

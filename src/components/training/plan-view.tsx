@@ -541,7 +541,7 @@ function HeroLayout({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-accent">{eyebrow}</p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h2>
+          <h2 className="mt-1 font-display text-[1.6rem] leading-[1.02] font-bold text-foreground sm:text-[1.875rem]">{title}</h2>
           <p className="mt-1 max-w-xl text-sm text-muted">{detail}</p>
         </div>
         <div className="shrink-0 [&>a]:w-full sm:[&>a]:w-auto">{action}</div>

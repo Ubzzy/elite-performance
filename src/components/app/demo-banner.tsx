@@ -1,14 +1,13 @@
 "use client";
 
-import { FlaskConical, RotateCcw, UserPlus } from "lucide-react";
+import { RotateCcw, UserPlus } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { useDataStore } from "@/lib/data/provider";
-import { cn } from "@/lib/utils";
 
 /** Persistent notice that the visitor is looking at sample data. */
 export function DemoBanner() {
@@ -32,31 +31,32 @@ export function DemoBanner() {
 
   return (
     <>
-      <div
-        role="region"
-        aria-label="Demo mode"
-        className="border-b border-secondary/25 bg-secondary-soft text-sm text-foreground"
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
-          <p className="flex min-w-0 flex-1 items-center gap-2">
-            <FlaskConical className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            <span>
-              <strong className="font-semibold">Demo mode</strong>
-              <span className="hidden text-muted sm:inline"> · sample data stored only in this browser</span>
+      <div role="region" aria-label="Demo mode" className="border-b border-border/60 bg-surface text-sm">
+        <div className="mx-auto flex h-10 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-muted">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-secondary" />
+            <span className="truncate">
+              <strong className="font-semibold text-foreground">Demo</strong>
+              <span className="hidden sm:inline"> · sample data stored only in this browser</span>
+              <span className="sm:hidden"> · sample data</span>
             </span>
           </p>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
-              <RotateCcw aria-hidden="true" />
-              <span className="sm:hidden">Reset</span>
-              <span className="hidden sm:inline">Reset demo</span>
-            </Button>
-            <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-              <UserPlus aria-hidden="true" />
-              <span className="sm:hidden">Sign up</span>
-              <span className="hidden sm:inline">Create account</span>
-            </Link>
-          </div>
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="-my-1 inline-flex h-10 items-center gap-1.5 rounded-md px-2 font-medium text-muted hover:text-foreground"
+          >
+            <RotateCcw className="size-4" aria-hidden="true" />
+            Reset<span className="hidden sm:inline"> demo</span>
+          </button>
+          <Link
+            href="/login"
+            className="-my-1 -mr-2 inline-flex h-10 items-center gap-1.5 rounded-md px-2 font-semibold text-accent hover:text-accent-hover"
+          >
+            <UserPlus className="size-4" aria-hidden="true" />
+            <span className="sm:hidden">Sign up</span>
+            <span className="hidden sm:inline">Create account</span>
+          </Link>
         </div>
       </div>
       <Dialog

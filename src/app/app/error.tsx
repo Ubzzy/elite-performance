@@ -22,7 +22,7 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
       <div className="flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
         <AlertTriangle className="size-7" aria-hidden="true" />
       </div>
-      <h1 className="text-2xl font-bold tracking-tight">Something went wrong</h1>
+      <h1 className="font-display text-[1.875rem] leading-[1.02] font-bold">Something went wrong</h1>
       <p className="text-muted">
         This screen hit an unexpected error. Your saved data is safe. Try again, or head back to the
         dashboard.

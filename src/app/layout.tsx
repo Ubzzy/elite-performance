@@ -19,6 +19,19 @@ const inter = localFont({
   fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
 });
 
+/**
+ * Archivo (variable weight and width, Latin subset) is the display face for
+ * headings and large numbers, used condensed. SIL Open Font License 1.1.
+ */
+const archivo = localFont({
+  src: "./fonts/ArchivoVariable-latin.woff2",
+  variable: "--font-archivo",
+  weight: "100 900",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+  fallback: ["ui-sans-serif", "system-ui", "Arial Narrow", "Arial", "sans-serif"],
+});
+
 export const metadata: Metadata = {
   title: {
     template: "%s · ELITE PERFORMANCE",
@@ -36,18 +49,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07080a",
+  themeColor: "#0c0b0a",
   colorScheme: "dark",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} h-full`}>
+    <html lang="en" className={`dark ${inter.variable} ${archivo.variable} h-full`}>
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-foreground"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-foreground"
         >
           Skip to content
         </a>

@@ -16,7 +16,7 @@ export function MobileHeader() {
   const coachActive = isActivePath(pathname, MOBILE_COACH.href);
   const CoachIcon = MOBILE_COACH.icon;
   return (
-    <header className="pt-safe sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md md:hidden">
+    <header className="pt-safe sticky top-0 z-30 bg-background/90 backdrop-blur-md md:hidden">
       <div className="flex h-14 items-center justify-between px-4">
         <Link href="/app" className="rounded-lg">
           <Wordmark compact />
@@ -28,7 +28,7 @@ export function MobileHeader() {
             className={cn(
               "inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors",
               coachActive
-                ? "bg-accent-soft text-accent"
+                ? "bg-surface-2 text-accent"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
@@ -42,7 +42,7 @@ export function MobileHeader() {
             className={cn(
               "inline-flex size-11 items-center justify-center rounded-lg transition-colors",
               settingsActive
-                ? "bg-accent-soft text-accent"
+                ? "bg-surface-2 text-accent"
                 : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
@@ -60,7 +60,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/95 backdrop-blur-md md:hidden"
     >
       <ul className="mx-auto grid h-[var(--tabbar-height)] max-w-lg grid-cols-5">
         {MOBILE_TABS.map((item) => {
@@ -73,17 +73,17 @@ export function MobileTabBar() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
-                  active ? "text-accent" : "text-muted hover:text-foreground",
+                  active ? "text-foreground" : "text-subtle hover:text-foreground",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute top-0 h-0.5 w-8 rounded-full bg-accent transition-opacity",
+                    "absolute -top-px h-[3px] w-10 rounded-b-full bg-accent transition-opacity",
                     active ? "opacity-100" : "opacity-0",
                   )}
                 />
-                <Icon className="size-[1.35rem]" aria-hidden="true" />
+                <Icon className={cn("size-[1.35rem]", active && "text-accent")} aria-hidden="true" />
                 {item.label}
               </Link>
             </li>

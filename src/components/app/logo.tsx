@@ -1,7 +1,21 @@
 import { cn } from "@/lib/utils";
 
-/** Geometric mark: a rising bar chart inside a rounded square. */
-export function LogoMark({ className, title }: { className?: string; title?: string }) {
+/**
+ * The ELITE PERFORMANCE mark: a split "E" whose middle bar points forward.
+ * One shape, one colour, drawn on a 32-unit grid so it stays crisp at 16 px.
+ */
+export const MARK_PATH = "M6 6h5v20H6zM13 6h12v5H13zM13 13.5h10l5 2.5-5 2.5H13zM13 21h12v5H13z";
+
+export function LogoMark({
+  className,
+  title,
+  tile = false,
+}: {
+  className?: string;
+  title?: string;
+  /** Draw the mark on a coal tile, as in the app icon. */
+  tile?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -10,26 +24,23 @@ export function LogoMark({ className, title }: { className?: string; title?: str
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
-      <rect width="32" height="32" rx="8" fill="var(--accent)" />
-      <path
-        d="M8 23v-4M13.33 23v-8M18.67 23v-11M24 23V9"
-        stroke="var(--accent-foreground)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
+      {tile ? <rect width="32" height="32" rx="7" fill="var(--surface-2)" /> : null}
+      <path d={MARK_PATH} fill="var(--accent)" transform={tile ? "translate(3 3) scale(0.8125)" : undefined} />
     </svg>
   );
 }
 
 export function Wordmark({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark />
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <LogoMark className="size-7" />
       <span className="flex flex-col leading-none">
-        <span className="text-[0.95rem] font-extrabold tracking-[0.14em] text-foreground">ELITE</span>
+        <span className="font-display text-[1.35rem] leading-[0.85] font-extrabold tracking-[0.02em] text-foreground">
+          ELITE
+        </span>
         {compact ? <span className="sr-only"> Performance, home</span> : null}
         {compact ? null : (
-          <span className="mt-0.5 text-[0.62rem] font-semibold tracking-[0.32em] text-muted">
+          <span className="mt-1 text-[0.56rem] font-semibold tracking-[0.36em] text-muted">
             {" "}PERFORMANCE<span className="sr-only">, home</span>
           </span>
         )}

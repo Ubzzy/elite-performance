@@ -83,7 +83,7 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
   if (inProgress && !startAnyway) {
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">You have a workout in progress</h1>
+        <h1 className="font-display text-[1.875rem] leading-[1.02] font-bold">You have a workout in progress</h1>
         <p className="text-muted">
           <span className="font-medium text-foreground">{inProgress.session.title}</span> isn&apos;t finished
           yet. Resume it, or start {day.title} as a new workout.

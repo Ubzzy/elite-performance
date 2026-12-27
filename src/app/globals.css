@@ -1,51 +1,51 @@
 @import "tailwindcss";
 
 /*
- * ELITE PERFORMANCE design tokens.
+ * ELITE PERFORMANCE design tokens: the "Ember" brand.
  *
- * A refined dark theme: near-black surfaces, high-contrast text, a confident
- * lime accent for primary actions and progress, and a cool cyan secondary
- * accent for data and recovery. Foreground/background pairings used for text
- * meet WCAG AA (most meet AAA).
+ * Warm coal surfaces that step up in tone instead of using outlines, bone
+ * text, and one ember accent reserved for the primary action, the current
+ * item and progress. Glacier is the data and recovery colour. Text pairings
+ * meet WCAG AA on every surface (measured in docs/DESIGN_SYSTEM.md).
  */
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --background: #07080a;
-  --surface: #0f1114;
-  --surface-2: #171a1f;
-  --surface-3: #1f232a;
-  --border: #262a31;
-  --border-strong: #363b44;
-  /* Text-field outline: 3.5:1 on surface, 3.3:1 on surface-2 (WCAG 1.4.11 needs 3:1). */
-  --field-border: #646b78;
+  /* Surfaces: each step is a little lighter, so depth comes from tone. */
+  --background: #0c0b0a;
+  --surface: #161412;
+  --surface-2: #1f1c19;
+  --surface-3: #2a2622;
+  --border: #2e2a25;
+  --border-strong: #423c35;
+  /* Text-field outline: 3.4:1 on surface, 3.1:1 on surface-2 (WCAG 1.4.11 needs 3:1). */
+  --field-border: #776e62;
 
   /* Text */
-  --foreground: #f3f5f7;
-  --muted: #a1a8b3; /* ~8:1 on --background */
-  --subtle: #8b93a0; /* secondary metadata: ≥4.5:1 on background, surface and surface-2 */
+  --foreground: #f2ede4; /* bone */
+  --muted: #b3aa9c; /* 7.4:1 or more on every surface */
+  --subtle: #9a9184; /* metadata: 4.8:1 or more on every surface */
 
   /* Accents */
-  --accent: #c8f53b; /* lime */
-  --accent-hover: #d6ff5c;
-  --accent-foreground: #0b0e03;
-  --accent-soft: rgb(200 245 59 / 0.12);
-  --secondary: #4fd8ff; /* electric cyan */
-  --secondary-foreground: #021218;
-  --secondary-soft: rgb(79 216 255 / 0.12);
+  --accent: #ff6b2c; /* ember */
+  --accent-hover: #ff8148;
+  --accent-foreground: #1a0800;
+  --accent-soft: rgb(255 107 44 / 0.14);
+  --secondary: #7cc4e8; /* glacier */
+  --secondary-foreground: #04131b;
+  --secondary-soft: rgb(124 196 232 / 0.13);
 
   /* Status */
-  --success: #3ddc97;
-  --success-soft: rgb(61 220 151 / 0.12);
-  --warning: #ffc53d;
-  --warning-soft: rgb(255 197 61 / 0.12);
-  --danger: #ff6b6b;
-  --danger-soft: rgb(255 107 107 / 0.12);
-  --danger-foreground: #1a0303;
+  --success: #4cc38a;
+  --success-soft: rgb(76 195 138 / 0.13);
+  --warning: #f2b441;
+  --warning-soft: rgb(242 180 65 / 0.13);
+  --danger: #ff5d6c;
+  --danger-soft: rgb(255 93 108 / 0.13);
+  --danger-foreground: #1c0306;
 
   /* Focus */
-  --ring: #c8f53b;
+  --ring: #ff6b2c;
 
   /* Fonts. --font-inter is injected by next/font/local in the root layout;
      the system stack keeps text readable before (or without) the web font. */
@@ -90,6 +90,7 @@
 
   --font-sans: var(--font-inter), var(--font-system);
   --font-mono: var(--font-mono-system);
+  --font-display: var(--font-archivo), var(--font-inter), var(--font-system);
 
   --animate-fade-in: ep-fade-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-rise: ep-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -99,15 +100,15 @@
 
 /* Radius scale and elevation (emitted as CSS variables, e.g. var(--radius-lg)). */
 @theme {
-  --radius-xs: 0.375rem;
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.75rem;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
 
-  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
-  --shadow-pop: 0 24px 64px -16px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-card: none;
+  --shadow-pop: 0 24px 64px -16px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
 @keyframes ep-fade-in {
@@ -176,7 +177,7 @@
   }
 
   ::selection {
-    background: rgb(200 245 59 / 0.3);
+    background: rgb(255 107 44 / 0.32);
     color: var(--foreground);
   }
 
@@ -219,6 +220,14 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
   }
+}
+
+/* Condensed display face for headings and big numbers. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-feature-settings: normal;
+  letter-spacing: 0;
 }
 
 @utility tabular {

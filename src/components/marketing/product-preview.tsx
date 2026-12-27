@@ -20,7 +20,7 @@ export function ProductPreview({ className }: { className?: string }) {
     <figure className={cn("relative", className)}>
       <div
         aria-hidden="true"
-        className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-[radial-gradient(60%_60%_at_50%_40%,rgb(200_245_59/0.16),transparent_70%)]"
+        className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-[radial-gradient(60%_60%_at_50%_40%,rgb(255_107_44/0.14),transparent_70%)]"
       />
       <div className="rounded-2xl border border-border-strong bg-surface p-4 shadow-pop sm:p-5">
         <div className="flex items-center justify-between gap-3">

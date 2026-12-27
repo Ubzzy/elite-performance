@@ -141,7 +141,7 @@ export default function LandingPage() {
         >
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <h2 id="features-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <h2 id="features-title" className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
                 Everything a serious lifter needs, nothing that wastes time
               </h2>
               <p className="mt-4 text-lg text-muted">
@@ -169,7 +169,7 @@ export default function LandingPage() {
               <p className="text-sm font-semibold uppercase tracking-wider text-secondary">
                 Minimal time commitment
               </p>
-              <h2 id="time-title" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              <h2 id="time-title" className="mt-3 font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
                 Less time managing the app than training
               </h2>
               <p className="mt-4 text-lg leading-relaxed text-muted">
@@ -189,7 +189,7 @@ export default function LandingPage() {
                   <Icon className="size-5 text-secondary" aria-hidden="true" />
                   <div>
                     <p className="text-sm text-muted">{label}</p>
-                    <p className="tabular mt-1 text-2xl font-bold tracking-tight">{target}</p>
+                    <p className="tabular mt-1 font-display text-[1.875rem] leading-[1.02] font-bold">{target}</p>
                   </div>
                   <p className="text-sm text-muted">{detail}</p>
                 </li>
@@ -201,7 +201,7 @@ export default function LandingPage() {
         {/* How it works */}
         <section aria-labelledby="how-title" className="border-t border-border">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
-            <h2 id="how-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 id="how-title" className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
               How it works
             </h2>
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
@@ -224,11 +224,11 @@ export default function LandingPage() {
             <div className="relative overflow-hidden rounded-2xl border border-border-strong bg-surface p-8 sm:p-12">
               <div
                 aria-hidden="true"
-                className="absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(200_245_59/0.18),transparent_70%)]"
+                className="absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(255_107_44/0.16),transparent_70%)]"
               />
               <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div className="max-w-2xl">
-                  <h2 id="cta-title" className="text-3xl font-bold tracking-tight">
+                  <h2 id="cta-title" className="font-display text-[2.25rem] leading-[1.02] font-bold">
                     See it with realistic sample data
                   </h2>
                   <p className="mt-3 text-muted">
