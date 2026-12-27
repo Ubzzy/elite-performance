@@ -33,11 +33,14 @@ async function addExercise(page: Page, query: string): Promise<string> {
     dialog.getByText("It goes at the end of this workout only. Your plan stays the same."),
   ).toBeVisible();
   await dialog.getByLabel("Search the exercise library").fill(query);
+  // Let the results settle on the search before reading the first one.
+  const results = dialog.getByRole("list").getByRole("button");
+  await expect(results.first()).toContainText(new RegExp(query, "i"));
+  await page.waitForTimeout(300);
   await shot(page, "picker");
-  const first = dialog.getByRole("list").getByRole("button").first();
-  const name = ((await first.locator("span span").first().textContent()) ?? "").trim();
-  await first.click();
-  await expect(page.getByText(`Added ${name}`)).toBeVisible();
+  const name = ((await results.first().locator("span.font-medium").textContent()) ?? "").trim();
+  await results.filter({ hasText: name }).first().click();
+  await expect(page.getByText(`Added ${name}`, { exact: true })).toBeVisible();
   return name;
 }
 
@@ -143,7 +146,7 @@ test("adds an exercise offline and keeps it through an offline reload", async ({
   await startWorkout(page);
 
   await context.setOffline(true);
-  const name = await addExercise(page, "row");
+  const name = await addExercise(page, "curl");
   await logFirstSetOf(page, name);
   await page.reload();
   await expect(card(page, name)).toContainText("Added today", { timeout: 15_000 });
