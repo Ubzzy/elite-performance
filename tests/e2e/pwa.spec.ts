@@ -78,7 +78,7 @@ test("opens the app and starts a workout offline, and shows the offline page els
 
   await page.goto(`/app/training/workout?day=${day}`);
   await page.waitForURL(/session=/, { timeout: 20_000 });
-  await expect(page.getByText(/Offline: saving on this device/)).toBeVisible();
+  await expect(page.getByText(/Offline: saving on this device/).first()).toBeVisible();
   await page
     .getByRole("button", { name: /^Log set 1/ })
     .first()
@@ -168,7 +168,7 @@ test.describe("screens for the report", () => {
     await context.setOffline(true);
     await page.goto(`/app/training/workout?day=${day}`);
     await page.waitForURL(/session=/, { timeout: 20_000 });
-    await expect(page.getByText(/Offline: saving on this device/)).toBeVisible();
+    await expect(page.getByText(/Offline: saving on this device/).first()).toBeVisible();
     await page.screenshot({ path: `${dir}/pwa-offline-workout.png` });
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
