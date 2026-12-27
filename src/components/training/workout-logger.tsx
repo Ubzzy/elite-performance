@@ -586,7 +586,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       {/* Slim sticky session bar: elapsed time, sets done, progress, finish. */}
       <div
         ref={barRef}
-        className="sticky top-0 z-20 -mx-4 -mt-6 mb-4 border-b border-border/70 bg-background/92 px-4 pb-2.5 pt-[calc(var(--safe-top)+0.5rem)] backdrop-blur-md md:-mt-0 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
+        className="sticky top-0 z-20 -mx-4 -mt-6 mb-4 border-b border-border/70 bg-background px-4 pb-2.5 pt-[calc(var(--safe-top)+0.5rem)] backdrop-blur-md md:-mt-0 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
       >
         <div className="flex items-center gap-3">
           <Link

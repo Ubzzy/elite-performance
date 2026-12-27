@@ -266,20 +266,23 @@ export function TodayWorkoutCard({
     body = (
       <div className="grid gap-6 @xl:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Badge variant="accent" className="w-fit">
-              <span
-                className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse"
-                aria-hidden="true"
-              />
-              In progress
-            </Badge>
-            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">
-              {inProgress.session.title}
-            </p>
-            <p className="text-sm text-muted">
-              {plural(logged, "working set")} logged so far. Everything is saved as you go.
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <Badge variant="accent" className="w-fit">
+                <span
+                  className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse"
+                  aria-hidden="true"
+                />
+                In progress
+              </Badge>
+              <p className="font-display text-[2.25rem] leading-[0.92] font-bold uppercase text-balance">
+                {inProgress.session.title}
+              </p>
+              <p className="text-sm text-muted">
+                {plural(logged, "working set")} logged so far. Everything is saved as you go.
+              </p>
+            </div>
+            {planned ? <DayFigure day={planned} caption="Today" /> : null}
           </div>
           <Link
             href={`/app/training/workout?session=${encodeURIComponent(inProgress.session.id)}`}

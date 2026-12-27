@@ -241,7 +241,7 @@ export const SetRow = React.memo(function SetRow({
             ? "bg-accent-soft"
             : "bg-success-soft"
           : active
-            ? "bg-surface-3 shadow-[inset_0_0_0_1.5px_var(--accent)]"
+            ? "bg-surface-3"
             : "bg-surface-2",
       )}
     >
