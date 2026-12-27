@@ -110,3 +110,16 @@ test.describe("critical journeys (demo mode)", () => {
     expect(res.status()).toBe(401);
   });
 });
+
+test("starting a different day from the plan leaves the workout usable", async ({ page }) => {
+  await enterDemo(page);
+  await page.goto("/app/training");
+  await page.getByRole("button", { name: /^Start a different day$|^Start a workout$/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Start a workout" });
+  await dialog.getByRole("link").first().click();
+  await page.waitForURL(/\/app\/training\/workout\?session=/);
+  // Before the fix, the dialog stayed open on the route kept in the background and
+  // left the whole page inert, so nothing on the workout could be pressed.
+  await page.getByRole("button", { name: /^Log set 1 of/i }).first().click({ timeout: 5000 });
+  await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeAttached();
+});

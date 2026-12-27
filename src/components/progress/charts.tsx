@@ -106,6 +106,8 @@ export interface ComparisonBarChartProps {
   footer?: (row: Record<string, unknown>) => React.ReactNode;
   /** Extra legend items (e.g. explaining a highlighted bar). */
   extraLegend?: LegendItem[];
+  /** Heading of the first column in the table view, e.g. "Week" or "Day". */
+  categoryLabel?: string;
   className?: string;
 }
 
@@ -122,6 +124,7 @@ export function ComparisonBarChart({
   categoryFormatter = shortDate,
   rowTone,
   footer,
+  categoryLabel = "Week",
   extraLegend = [],
   className,
 }: ComparisonBarChartProps) {
@@ -148,7 +151,7 @@ export function ComparisonBarChart({
           caption={label}
           rows={data as Record<string, string | number | null>[]}
           categoryKey={categoryKey}
-          categoryLabel="Week"
+          categoryLabel={categoryLabel}
           columns={[series, ...(comparison ? [comparison] : [])].map((c) => ({ key: c.key, label: c.label }))}
           formatCategory={categoryFormatter}
           formatValue={valueFormatter}

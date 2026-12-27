@@ -504,6 +504,8 @@ function TodayHero({
               <li key={d.key}>
                 <Link
                   href={startHref(d)}
+                  // Close before leaving: a route kept in the background must not keep the page locked.
+                  onClick={() => setAnyOpen(false)}
                   className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-transparent bg-surface-2 px-4 py-2 transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="min-w-0">

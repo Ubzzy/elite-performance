@@ -130,6 +130,7 @@ export function WeekTrendsCard({ days, targets, today, error, onRetry }: WeekTre
               key={metric}
               data={rows}
               categoryKey="date"
+              categoryLabel="Day"
               series={{
                 key: isCalories ? "calories" : "protein",
                 label: isCalories ? "Calories" : "Protein",

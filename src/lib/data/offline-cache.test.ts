@@ -199,6 +199,9 @@ describe("read cache on no signal and a weak signal", () => {
         .mockImplementationOnce(() => new Promise((r) => (release = r))) // slow request, started first
         .mockResolvedValueOnce({ v: "new" }); // quicker request, started later
       const store = withReadCache(fakeStore("a", { getProfile }), storage, { timeoutMs: 4000 });
+      // Fixed clock from the start, so the first saved answer is older than the
+      // later ones whatever the real time is when the test runs.
+      vi.setSystemTime(new Date("2026-12-27T09:59:00Z"));
       await store.getProfile();
       vi.setSystemTime(new Date("2026-12-27T10:00:00Z"));
       const slow = store.getProfile();

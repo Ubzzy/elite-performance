@@ -58,6 +58,11 @@ export function Dialog({
     } else if (!open && dialog.open) {
       dialog.close();
     }
+    // When the dialog's page is hidden or left (Next keeps visited routes in the
+    // background), close it: an open modal makes everything else on the page inert.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   React.useEffect(() => {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 
@@ -288,6 +288,12 @@ describe("when a replay is checked", () => {
   });
 
   it("doesn't report this device's own save as a clash when the set was edited during the send", async () => {
+    // The flush stamps a re-edit with the later of the real clock and `now`, so pin the clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at(0));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     let now = at(0);
     const server = fakeServer(() => now);
     const storage = memoryStorage();
