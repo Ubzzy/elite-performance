@@ -582,7 +582,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
         : "All changes saved";
 
   return (
-    <div className="pb-32">
+    <div className="mx-auto max-w-3xl pb-32">
       {/* Slim sticky session bar: elapsed time, sets done, progress, finish. */}
       <div
         ref={barRef}
