@@ -35,6 +35,8 @@ jobs:
       - run: SCREENSHOTS=1 npx playwright test pwa --project=mobile
       - run: SCREENSHOTS=1 npx playwright test overnight --project=mobile
         if: hashFiles('tests/e2e/overnight.spec.ts') != ''
+      - run: SCENE=1 npx playwright test scene --project=mobile
+        if: hashFiles('tests/e2e/scene.spec.ts') != ''
       - run: AUDIT=1 npx playwright test audit --project=mobile --project=narrow
         if: hashFiles('tests/e2e/audit.spec.ts') != ''
       - name: Lighthouse (pages that open without demo data)
