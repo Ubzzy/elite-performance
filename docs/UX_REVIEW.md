@@ -86,23 +86,22 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 
 **Goal:** see what was done this week, compared with last week and the plan, and what to change.
 
-**Where it lives:**
+**Where it lives (since the weekly review):**
 
-- **Dashboard → Weekly summary** (full-width module): each day's sessions or missed planned days, total working sets and volume with deltas "vs previous 7 days" (`dashboard/weekly-summary-card.tsx`). 0 taps (scroll).
-- **Coach → Weekly summary** card: a rule-based summary built from the same data (`coach/weekly-summary-card.tsx`). 1 tap.
-- **Progress → Overview** with range control, volume per week with previous-period overlay, sessions per week against plan and a training calendar. 1 tap; other tabs (Volume, Strength, Body, Nutrition, Records) 1 more each.
-- **Training → Muscles**: which muscles got how many weighted sets this week and which are under the typical range. 2 taps.
+- **Weekly review** (`/app/review`, `components/review/review-view.tsx`): reached from the dashboard's "This week" card (1 tap), the sidebar, the Progress header and the Coach weekly card. It opens on last week early in a new week (Monday to Wednesday, when last week has workouts) and on this week otherwise, with a two-way switch.
+- **Dashboard → This week**: a Monday-to-Sunday strip, sessions against the plan and working sets against the same days last week (`dashboard/week-card.tsx`).
+- **Coach → Weekly summary** stays a rolling "last 7 days" summary and is labelled that way; **Progress** keeps the long-range charts; **Training → Muscles** keeps the map.
 
-**Friction found:** the week's story is split across four screens with overlapping numbers; there is no single "review my week" flow that ends with a decision (for example, adjusting the plan). "This week" means two different things: the dashboard's weekly summary uses the last 7 days including today (`src/components/dashboard/weekly-stats.ts`), while the muscle map's "This week" runs Monday to today (`rangeFor` in `muscle-activity.ts`), so the two can show different numbers for the "same" week.
+**Friction found (before):** the week's story was split across four screens with overlapping numbers, with no flow that ended in a decision, and "this week" meant the last 7 days on the dashboard but Monday to today on the muscle map. A half-finished week was compared with a whole one, and "under-trained" listed muscles whose planned day hadn't come yet.
 
-**Changed during development:** weekly summary module with week-over-week deltas, records timeline, previous-period overlays and sessions-per-week chart (`f45a2aa`); the muscle map with under-trained recommendations; the plan editor, so insights can be acted on (`6848670`).
+**Changed:** one week definition (`lib/domain/coach/week.ts`: Monday to Sunday, compared with the same days of the week before); one screen that ends in suggestions with their reasons; plan changes only from a finished week, applied after approval in a dialog that lists each change, and undoable; a partial week compares each muscle group with what was planned by today. "Last 7 days" is now the label wherever a rolling window is meant (nutrition trend, coach summary, dashboard muscle map). The record count was too loose to mean anything (21 "new PRs" in one demo week); notable records now need a 2.5% estimated 1RM gain on a lift with history (5 in the same week).
 
-**Remaining issues:** one review screen that links findings to actions; consistent week definitions across screens.
+**Remaining issues:** suggestions come from fixed rules and only add sets; they don't move days, swap exercises or plan a lighter week. Undo is kept on the device that applied the change. Consistency is measured against the current plan, because earlier plans aren't stored per week.
 
 ## Cross-cutting observations
 
 - **Strengths:** consistent page structure (header, primary action, cards); skeletons shaped like the page; empty states that say what to do next; estimates labelled as estimates; destructive actions confirmed; large touch targets (44 px default, 56 px "touch" buttons in the logger).
-- **Dashboard density:** since `abd1021`, new profiles and the demo show six modules by default (today's workout, readiness, weekly summary, nutrition, muscle map, insight) instead of all nine; strength, the 6-week trend and hydration/supplements are available in Customize, and "Reset to default" restores that set. Existing stored profiles keep their layout.
+- **Dashboard density:** the phone dashboard was about 3,100 CSS px tall (3.4 screens on a Pixel 7) with all six default modules at full size. It is now about 1,800 px: readiness and nutrition sit side by side in compact form, the week is one compact card, the today card shows a one-line exercise preview, records only appear when there is one, and Customize moved below the content. A dashboard nobody customised (no saved order, and a hidden set that some version used as its default) follows the current default; saved layouts are kept.
 - **Onboarding:** each optional field says what its answer is used for, for example that body fat isn't used in calculations yet, the free-text limitation note isn't read by the plan generator, and allergies filter meal ideas but not food search (`abd1021`).
 - **Navigation:** five tabs on mobile leave Recovery, Supplements and Settings to the top bar (Settings only) and in-page links.
 - **Not done:** usability testing, first-run testing with someone new to the app, and testing on real phones in a gym.

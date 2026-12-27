@@ -72,14 +72,9 @@ export function DashboardView() {
       eyebrow={longDate(now)}
       title={`${greeting(now)}${name ? `, ${name}` : ""}`}
       description="Here's what matters today."
+      actionsClassName="hidden sm:flex"
       actions={
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setCustomizing(true)}
-          disabled={!data}
-          className="hidden sm:inline-flex"
-        >
+        <Button variant="secondary" size="sm" onClick={() => setCustomizing(true)} disabled={!data}>
           <SlidersHorizontal aria-hidden="true" />
           Customize
         </Button>

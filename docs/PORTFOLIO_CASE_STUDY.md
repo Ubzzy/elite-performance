@@ -29,7 +29,8 @@ Self-coached lifters typically split their training across a program from somewh
 - Progress analytics: overview, strength, records, weekly volume per muscle, body measurements, nutrition; progress photos for accounts.
 - Nutrition targets, quick add, from-a-label entry, one-tap saved meals, water, meal ideas, provenance badges, and food search over 252 foods from the Canadian Nutrient File 2026.
 - Recovery check-in → readiness estimate; mobility routines; supplements with sourced information.
-- Dashboard with nine modules that can be hidden and reordered; new profiles and the demo start with six of them, and the rest are available in Customize.
+- Dashboard with nine modules that can be hidden and reordered; the default answers what to do today first (workout, readiness, nutrition), then the week, records and one insight.
+- Weekly review: one screen for the week with a rule-based summary, muscle coverage, strength, nutrition and recovery, and suggestions for next week; plan changes only after approval, with undo.
 - Coach with rule-based insights, weekly summary and Q&A with citations; optional AI answers.
 
 Not implemented: offline page loads, notifications, barcode scanning, wearables. See [FEATURES.md](FEATURES.md).

@@ -259,7 +259,7 @@ function BriefCard({ review, units }: { review: WeeklyReview; units: UnitSystem 
       {previous.hasData && !snapshot.complete ? (
         <p className="-mt-2 text-xs text-subtle">Compared with the same days of last week.</p>
       ) : null}
-      <Findings achievements={review.achievements} attention={review.attention} />
+      <Findings achievements={review.achievements} attention={review.attention} skip={review.summary} />
     </Section>
   );
 }
@@ -444,8 +444,19 @@ function FindingList({ items, tone }: { items: Finding[]; tone: "good" | "watch"
 /** Findings shown elsewhere with their numbers (the Strength card) are left out here. */
 const SHOWN_ELSEWHERE = new Set(["records", "strength-up"]);
 
-function Findings({ achievements, attention }: { achievements: Finding[]; attention: Finding[] }) {
-  const good = achievements.filter((f) => !SHOWN_ELSEWHERE.has(f.id));
+function Findings({
+  achievements,
+  attention: allAttention,
+  skip,
+}: {
+  achievements: Finding[];
+  attention: Finding[];
+  /** Sentences already in the summary, so they aren't said twice. */
+  skip: string[];
+}) {
+  const said = new Set(skip);
+  const good = achievements.filter((f) => !SHOWN_ELSEWHERE.has(f.id) && !said.has(f.text));
+  const attention = allAttention.filter((f) => !said.has(f.text));
   if (good.length === 0 && attention.length === 0) return null;
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">

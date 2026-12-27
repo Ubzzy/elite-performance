@@ -13,7 +13,8 @@ As of 2026-12-26, commit `def3906` on `main`. Package version `0.1.0`; no tagged
 - Workout logger with prefilled progression suggestions, new sets starting at the plan's target RIR, a rest timer that can be paused and resumed, each exercise's best from earlier sessions, swaps, warm-ups, per-exercise notes, live personal-best feedback and offline-safe autosave; editing past workouts.
 - Exercise library of 78 original entries with body diagrams, technique guides and common mistakes.
 - Interactive muscle map (original SVG, 20 muscle groups, keyboard and screen-reader support) on its own page and as a dashboard module.
-- Dashboard with nine modules that can be hidden and reordered; new profiles and the demo show six by default (today's workout, readiness, weekly summary, nutrition, muscle map, insight), and the rest are available in Customize.
+- Dashboard with nine modules that can be hidden and reordered; the default answers what to do today first (workout, readiness, nutrition), then the week, records and one insight.
+- Weekly review: one screen for the week with a rule-based summary, muscle coverage, strength, nutrition and recovery, and suggestions for next week; plan changes only after approval, with undo.
 - Progress: overview, body, strength, records, volume, nutrition and photos (photos need an account). Weekly session averages and "planned, not logged" days start at the user's first session or program start.
 - Nutrition targets, quick add, from-a-label entry, saved meals, water, meal ideas, provenance badges (Verified · database, Verified · label, User-entered, Estimate) and food search over 252 foods from Health Canada's Canadian Nutrient File 2026 ([data/FOODS.md](data/FOODS.md)).
 - Recovery check-in with readiness estimate, mobility routines, supplements with sourced information and an evidence grade per supplement.

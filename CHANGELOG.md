@@ -4,6 +4,16 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ## [Unreleased]
 
+### Added
+
+- Weekly review screen with a rule-based summary, muscle coverage, strength, nutrition and recovery, and suggestions for next week; plan changes only after approval, with undo.
+
+### Changed
+
+- One week definition everywhere (Monday to Sunday, compared with the same days of the week before); rolling windows are labelled "Last 7 days".
+- Stricter rule for notable records.
+- Shorter phone dashboard: readiness and nutrition side by side, a compact week card, records only when there are some, Customize below the content; stock layouts follow the new default.
+
 ### Documentation
 
 - Architecture decision records 0001–0012, project status, design system (with measured contrast), accessibility review, UX review and quality gate; README, architecture, database, security, deployment, features and case study updated to match the code.
