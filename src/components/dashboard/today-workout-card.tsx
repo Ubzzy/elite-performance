@@ -402,7 +402,8 @@ export function TodayWorkoutCard({
                 <span aria-hidden="true">·</span>
                 <span>{plural(totalSets, "set")}</span>
               </p>
-              <ExercisePreview day={day} />
+              {/* Over the scene on a phone, Start and the numbers come first; the plan link has the list. */}
+              {inScene ? null : <ExercisePreview day={day} />}
             </div>
             <div className="@xl:hidden">
               <DayFigure day={day} caption="Today" />
