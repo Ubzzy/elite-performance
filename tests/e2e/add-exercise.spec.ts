@@ -110,7 +110,8 @@ test("adds an exercise to the end of the workout, and it stays after a reload an
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Finish workout" }).click();
   await expect(page.getByText("Workout complete")).toBeVisible({ timeout: 15_000 });
-  await page.goto("/app/training/history");
+  // The finished session in history lists it with its logged set.
+  await page.goto(`/app/training/history?session=${sessionId}`);
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 15_000 });
 });
 
