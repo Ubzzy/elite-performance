@@ -67,7 +67,7 @@ Measured with the WCAG formula on 2026-12-26 (details in [DESIGN_SYSTEM.md](DESI
 - Text tokens on all four surfaces: `foreground` 14.42–18.33, `muted` 6.58–8.36, `subtle` 5.09–6.47, `danger` 5.68–7.22, other accents ≥ 8.92. All meet 4.5:1.
 - Button text: primary 15.38, danger 7.15. Badge text on its tint: 5.86–11.41.
 - Focus outline: ≥ 13.77 on every surface.
-- **Non-text contrast gaps:** text-field fill and outline are 1.08:1 and 1.31:1 against cards; muscle-map adjacent levels differ by 1.58–2.08:1. Colour is not the only cue on the map (text legend, level in each muscle's name, numbers in the panel), but the field boundaries are a 1.4.11 gap.
+- **Non-text contrast:** since 2026-12-27, text-field outlines use the `--field-border` token (#646b78), 3.5:1 against cards and 3.3:1 against the field fill (they were 1.31:1). Muscle-map adjacent levels differ by 1.58–2.08:1; colour is not the only cue on the map (text legend, level in each muscle's name, numbers in the panel).
 - Status is never colour-only: readiness shows a word (Train / Reduce / Recover) and reasons; food entries show a text badge (Verified · database / Verified · label / User-entered / Estimate).
 
 ### Motion (2.3.3, 2.2.2)
@@ -88,13 +88,13 @@ Most controls are at least 44 × 44 px: `md` buttons, inputs, icon buttons, step
 ### Other
 
 - `lang="en"` on `<html>`; page titles follow "{Page} · ELITE PERFORMANCE".
-- Time limits: none, except that toasts disappear after 4 s (6 s for errors). The Undo action on food adds and deletes is only available for those 4 s; the entry can still be re-added or deleted by hand afterwards, but a user who needs more time can't reach Undo (possible 2.2.1 concern).
+- Time limits: toasts disappear after 4 s (6 s for errors). Since 2026-12-27 a toast with an action such as Undo stays at least 10 s, and every toast's timer pauses while the notifications are hovered, focused or touched. The Undo button is 44 px tall.
 
 ## Known gaps
 
-1. Text-field boundaries are below 3:1 (1.4.11).
-2. Overview and nutrition trend charts have no table or text list of their values.
-3. Small muscle shapes may be hard to tap on phones; target sizes not measured.
-4. Undo for food entries is only available while its 4-second toast is visible.
-5. Axe runs only on initial page states on desktop; dialogs, the workout logger, onboarding, the plan editor and the mobile layout are not scanned.
-6. No manual screen-reader pass (VoiceOver, TalkBack, NVDA), no 200 % zoom test, and no testing with disabled users.
+Fixed on 2026-12-27: text-field boundaries below 3:1, and the 4-second Undo.
+
+1. Overview and nutrition trend charts have no table or text list of their values.
+2. Small muscle shapes may be hard to tap on phones; target sizes not measured.
+3. Axe runs only on initial page states on desktop; dialogs, the workout logger, onboarding, the plan editor and the mobile layout are not scanned.
+4. No manual screen-reader pass (VoiceOver, TalkBack, NVDA), no 200 % zoom test, and no testing with disabled users.

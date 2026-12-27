@@ -105,3 +105,27 @@ Conventions: "tap" means one click or tap. Counts start with the app open on the
 - **Onboarding:** each optional field says what its answer is used for, for example that body fat isn't used in calculations yet, the free-text limitation note isn't read by the plan generator, and allergies filter meal ideas but not food search (`abd1021`).
 - **Navigation:** five tabs on mobile leave Recovery, Supplements and Settings to the top bar (Settings only) and in-page links.
 - **Not done:** usability testing, first-run testing with someone new to the app, and testing on real phones in a gym.
+
+## UX audit and fixes, 2026-12-27
+
+A second, prioritised audit re-checked the open items above against the code and phone screenshots (Pixel 7, demo mode), from five viewpoints: first-time gym-goer, fast lifter, between sets, small phone, and someone who wants progress in plain words. It is an expert review by the developer; no usability testing has been done. Design guidance and sources are in [UX_RESEARCH.md](UX_RESEARCH.md).
+
+**Fixed:**
+
+- Weight entry: hold − / + to repeat, the number is selected when the field is tapped, and an empty weight starts at the bar (20 kg / 45 lb) or four steps in. 60 kg from empty went from 25 taps to 17, or one hold.
+- The next set repeats the reps just done as well as the load (untouched sets only).
+- Rest timer: a "Rest over · Next: …" bar stays up for up to two minutes, and the screen is kept awake while resting where the browser supports it. Toasts move above the rest bar while it shows.
+- Undo toasts stay at least 10 s and pause on hover, focus or touch; Undo and close are 44 px.
+- The recovery check-in starts with no rating chosen and needs all four before Save, so untouched ratings are never saved as answers.
+- Text-field outlines meet 3:1; RIR buttons are 44 px; labels are at least 12 px.
+- Tab rows fade at the edge while more tabs are off-screen; the exercise library opens with the muscle list closed on phones; the dashboard's Log link opens nutrition at Log food; the plan page's duplicate History button is gone.
+- The plan page said the next workout was "today" on a rest day while the dashboard said "tomorrow".
+
+**Still open:**
+
+- Recovery is not in the phone tab bar (a navigation change, pending a decision).
+- Swap is disabled once a set of that exercise is logged.
+- Starting a workout and logging food wait on the network when signal is weak.
+- The workout card stacks several notes before its first set; layout at 360 px wide is not verified.
+- A saved meal needs its meal slot chosen first.
+- No table alternative for the overview and nutrition charts.

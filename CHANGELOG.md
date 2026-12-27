@@ -4,12 +4,22 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ## [Unreleased]
 
+### Fixed
+
+- The plan page no longer says the next workout is today on a rest day.
+- The weekly review counts every notable record, and an unfinished workout is shown as not finished instead of missed.
+
 ### Added
 
+- UX research notes ([docs/UX_RESEARCH.md](docs/UX_RESEARCH.md)).
 - Weekly review screen with a rule-based summary, muscle coverage, strength, nutrition and recovery, and suggestions for next week; plan changes only after approval, with undo.
 
 ### Changed
 
+- Faster set logging: hold-to-repeat steppers, select on focus, a starting weight for empty fields, and reps carried to the next set.
+- Rest timer keeps a "Rest over" state with the next set and keeps the screen awake while resting where supported; toasts sit above it.
+- Undo toasts last at least 10 s and pause on interaction; text-field outlines meet 3:1; recovery check-in starts unselected.
+- Tab rows show when they scroll; library filters start closed on phones; the dashboard's Log link opens at Log food.
 - One week definition everywhere (Monday to Sunday, compared with the same days of the week before); rolling windows are labelled "Last 7 days".
 - Stricter rule for notable records.
 - Shorter phone dashboard: readiness and nutrition side by side, a compact week card, records only when there are some, Customize below the content; stock layouts follow the new default.

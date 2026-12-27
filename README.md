@@ -231,6 +231,7 @@ Details and known gaps: [docs/SECURITY.md](docs/SECURITY.md).
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)                                     | Tokens, measured contrast, typography, layout, components, charts, muscle-map scale |
 | [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)                                     | Automated checks, CI results, expert WCAG 2.2 AA review, known gaps                 |
 | [docs/UX_REVIEW.md](docs/UX_REVIEW.md)                                             | Expert review of key journeys with tap counts                                       |
+| [docs/UX_RESEARCH.md](docs/UX_RESEARCH.md)                                         | Design guidance read (Apple, NN/g, Material, WCAG 2.2) and where the app stands      |
 | [docs/QUALITY_GATE.md](docs/QUALITY_GATE.md)                                       | Quality gate across twelve areas                                                    |
 | [docs/decisions/](docs/decisions/README.md)                                        | Architecture decision records 0001–0012                                             |
 | [docs/RESEARCH_SOURCES.md](docs/RESEARCH_SOURCES.md)                               | The verified research registry (generated)                                          |
