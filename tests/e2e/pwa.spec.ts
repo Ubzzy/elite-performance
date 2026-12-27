@@ -78,15 +78,22 @@ test("opens the app and starts a workout offline, and shows the offline page els
 
   await page.goto(`/app/training/workout?day=${day}`);
   await page.waitForURL(/session=/, { timeout: 20_000 });
-  await expect(page.getByText(/Offline: saving on this device/).first()).toBeVisible();
+  await expect(
+    page
+      .getByText(/Offline: saving on this device/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: /^Log set 1/ })
+    .getByRole("button", { name: /^Complete set 1 of/i })
     .first()
     .click();
+  const done = page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first();
+  await expect(done).toBeVisible();
 
   // A reload while still offline keeps the logged set.
   await page.reload();
-  await expect(page.getByText(/1\/\d+ sets/)).toBeVisible({ timeout: 15_000 });
+  await expect(done).toBeVisible({ timeout: 15_000 });
 
   // A page never visited and not precached shows the offline page.
   await page.goto("/privacy");
@@ -168,7 +175,12 @@ test.describe("screens for the report", () => {
     await context.setOffline(true);
     await page.goto(`/app/training/workout?day=${day}`);
     await page.waitForURL(/session=/, { timeout: 20_000 });
-    await expect(page.getByText(/Offline: saving on this device/).first()).toBeVisible();
+    await expect(
+      page
+        .getByText(/Offline: saving on this device/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
     await page.screenshot({ path: `${dir}/pwa-offline-workout.png` });
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
