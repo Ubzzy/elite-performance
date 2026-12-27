@@ -68,7 +68,7 @@ Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the 
 
 ## Known limitations
 
-- **Deployment:** connected to a hosted Supabase project with migrations 1–5 applied and RLS checked there with SQL; sign-up, logging, photos, export, two-account isolation and deletion haven't been checked from the browser yet. AI is not connected.
+- **Deployment:** connected to a hosted Supabase project with migrations 1–5 applied and RLS checked there with SQL; sign-up, logging, two-account isolation, photo upload, viewing and delete, export and account deletion were then checked with real accounts on 2026-12-26 and 2026-12-27 (deleting an account that still has photos is not tested there). AI is not connected.
 - **Food database:** 252 generic foods only; some popular items (for example Greek yogurt) aren't in CNF 2026 under a plain name and need Quick add or From a label; no barcode scanning or micronutrients.
 - **Plan editor session length:** the plan doesn't store its own session length, so after saving, the editor's over-time warnings use the profile's session length.
 - **Plan generator volume:** with too little weekly time (for example intermediate or advanced on 2 days) or with only dumbbells and a bench at home (up to 2.5 sets short), some groups stay below the minimum; the rationale says which. Maximums always hold.

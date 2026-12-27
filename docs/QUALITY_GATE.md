@@ -68,7 +68,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Remaining work**
 
-- Accounts, sync and progress photos are connected to a hosted Supabase project but not yet checked from the browser; AI answers are not live (no provider connected).
+- Accounts, sync and progress photos are connected to a hosted Supabase project and checked with real accounts (deleting an account that still has photos is not tested there); AI answers are not live (no provider connected).
 - Individual vitamin and mineral supplement cards are not done (one combined card).
 - No offline page loads, notifications, wearable integrations or barcode scanning.
 
@@ -123,7 +123,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Remaining work**
 
-- RLS checked on the hosted Supabase project with SQL; browser-level checks with real accounts pending.
+- RLS checked on the hosted Supabase project with SQL, and with real accounts from the browser: two-account isolation, private photos through signed links, export and account deletion.
 - No Content-Security-Policy, no automated secret scanning, non-atomic AI budget check.
 
 ## 9. Accessibility: Partly met

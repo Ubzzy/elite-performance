@@ -150,7 +150,7 @@ I learned how to deploy, from start to finish, an entire working app.
 
 ## 12. Future work
 
-1. Finish the real-account checks on the live site: a progress photo upload, a data export and deleting an account. Sign-up, logging a workout and isolation between two accounts are already confirmed.
+1. Test deleting an account that still has photos on the hosted project; the other real-account checks (sign-up, logging, isolation, photos, export, deletion) are done.
 2. Test the AI coach with a real provider key, and choose a licence.
 3. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
 4. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.

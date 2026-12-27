@@ -100,7 +100,7 @@ Record what you verified and when in [STATUS.md](STATUS.md) and the README's sta
 - The hosted Supabase project is connected to the Vercel production deployment, and migrations 1–5 are applied.
 - A SQL check on the hosted database, run in transactions that were rolled back, confirmed: a profile row is created on sign-up; a second user can't see the first user's food entries or programs; a forged `user_id` is blocked; the `anon` role is blocked; `delete_my_account` works.
 - Supabase's security advisor flagged two intended items only: `ai_cache` has no policies (service role only), and `delete_my_account` can be called by signed-in users.
-- None of the browser items above has been ticked on the live site yet. The Auth redirect URLs and the **Confirm email** setting haven't been confirmed. The AI coach is off: no provider key and no Supabase secret key are set.
+- Real accounts were checked on the live site on 2026-12-26 and 2026-12-27, in the hosted database and its logs: sign-up and onboarding; a logged workout saved; a second account sees none of the first account's data; a progress photo uploaded, viewed through a signed link and deleted (the bucket is private); an export where every table read returned 200 (the downloaded file itself wasn't inspected); and account deletion, which removed the account with its workouts, sets, plan and profile. That account had no photos, so deleting an account that still has photos hasn't been tested on the hosted project. The Auth redirect URLs and the **Confirm email** setting haven't been confirmed. The AI coach is off: no provider key and no Supabase secret key are set.
 
 ## (e) Keeping the free Supabase project from pausing
 

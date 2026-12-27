@@ -4,7 +4,7 @@ As of 2026-12-26, commit `def3906` on `main`. Package version `0.1.0`; no tagged
 
 ## Current milestone
 
-**0.1.0, portfolio release candidate.** The product is feature-complete for a first release. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account. It is not release-ready: real accounts haven't been checked from the browser yet (see [Real-account checks still to do](#real-account-checks-still-to-do)), and the AI coach is off. CI is green (all jobs passed on `def3906`).
+**0.1.0, portfolio release candidate.** The product is feature-complete for a first release. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account. Real accounts have been checked on the live site (see [Real-account checks](#real-account-checks)); the AI coach is off. CI is green (all jobs passed on `def3906`).
 
 ## Completed
 
@@ -31,10 +31,10 @@ As of 2026-12-26, commit `def3906` on `main`. Package version `0.1.0`; no tagged
 
 1. **Resolved in `50b8f8a`: accessibility test failure.** axe reported `label-content-name-mismatch` (serious) on 4 saved-meal buttons on `/app/nutrition` because their `aria-label` didn't contain the visible text. The `aria-label` was removed; the accessible name now starts with the visible text and ends with visually hidden text ", add to {slot}".
 2. **Resolved in `50b8f8a`: mobile navigation test failure.** On the Pixel 7 profile, a list in the Nutrition page's main content intercepted taps on the tab bar's **Progress** link. Cause: single-column grids used an implicit track whose minimum width is `auto`, so wide content (the saved-meal row, macro bars) widened the page past the viewport and over the tab bar. Single-column grids now use a shrinkable track (`grid-cols-1`, i.e. `minmax(0, 1fr)`) and `<main>` has `min-w-0`, so that content scrolls inside its card. The same change fixed horizontal overflow on Nutrition at narrow widths.
-3. **Connected, not yet checked in the browser:** a hosted Supabase project is linked to the deployment and migrations 1–5 are applied. A SQL check on the hosted database (in rolled-back transactions) confirmed that a profile row is created on sign-up, a second user can't see the first user's food entries or programs, a forged `user_id` is blocked, `anon` is blocked and `delete_my_account` works. Supabase's security advisor flagged two intended items only: `ai_cache` has no policies (service role only) and `delete_my_account` can be called by signed-in users. The checks from a real browser session are listed under [Real-account checks still to do](#real-account-checks-still-to-do). The AI coach is still off.
+3. **Connected and checked with real accounts:** a hosted Supabase project is linked to the deployment and migrations 1–5 are applied. A SQL check on the hosted database (in rolled-back transactions) confirmed that a profile row is created on sign-up, a second user can't see the first user's food entries or programs, a forged `user_id` is blocked, `anon` is blocked and `delete_my_account` works. Supabase's security advisor flagged two intended items only: `ai_cache` has no policies (service role only) and `delete_my_account` can be called by signed-in users. The checks from real browser sessions are listed under [Real-account checks](#real-account-checks). The AI coach is still off.
 4. **Resolved in `d59d10d`: food dataset empty.** `src/lib/domain/nutrition/foods/foods.json` now holds 252 foods built from the Canadian Nutrient File 2026, and the food search e2e test runs and passes. Some popular items, such as Greek yogurt, aren't in CNF 2026 under a plain name; Quick add and From a label cover those.
 5. **AI cost controls:** the budget check is not atomic across concurrent requests; the burst limiter is per server instance; expired `ai_cache` rows are never purged.
-6. **Non-text contrast:** text-field boundaries are 1.08–1.31:1 against cards ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#measured-contrast)).
+6. **Resolved on 2026-12-27: non-text contrast.** Text-field outlines now use a 3.5:1 token ([ACCESSIBILITY.md](ACCESSIBILITY.md)).
 7. **Copy and labels:** the readiness card says "Four quick sliders" but the form uses segmented buttons (`src/components/dashboard/readiness-card.tsx:90`). The dashboard's "This week" card covers the last 7 days (`src/components/dashboard/weekly-stats.ts:37`), while the muscle map's "This week" runs Monday to today (`src/lib/domain/training/muscle-activity.ts`, `rangeFor`).
 8. **No Content-Security-Policy** (baseline security headers only), no service worker, no secret scanning in CI. Production dependencies are checked with `npm audit` in CI since `abd1021`.
 9. **Resolved in `d173144`: stale docs outside `docs/`.** `supabase/README.md` now lists all four migrations and their rollback scripts.
@@ -47,7 +47,7 @@ Recorded as ADRs in [decisions/](decisions/README.md): client-side DataStore ([0
 
 ## Next priorities
 
-1. Work through [Real-account checks still to do](#real-account-checks-still-to-do) on the live site, using the post-deploy checklist in [DEPLOYMENT.md](DEPLOYMENT.md), and record the results here.
+1. Test deleting an account that still has photos on the live site (see [Real-account checks](#real-account-checks)), using the post-deploy checklist in [DEPLOYMENT.md](DEPLOYMENT.md).
 2. Optionally enable the AI coach with a provider-side spending limit, and test it with a real key.
 3. Choose a licence.
 4. Run Lighthouse and manual accessibility checks (screen readers, 200 % zoom, real phones); extend axe to the mobile profile and dialogs.
@@ -82,14 +82,18 @@ The end-to-end job failed on every run from the muscle-map and dashboard redesig
 - **Not configured:** the AI coach (no provider key and no Supabase secret key are set; the secret key is only needed for the coach), so the coach uses its built-in rules. The **Confirm email** setting and the Auth redirect URLs haven't been confirmed.
 - Steps to finish: [DEPLOYMENT.md](DEPLOYMENT.md).
 
-## Real-account checks still to do
+## Real-account checks
 
-None of these has been verified on the live site yet:
+Checked on the live site, in the hosted database and its logs:
 
-- A real sign-up from the browser.
-- Logging a workout to the hosted database.
-- Uploading a progress photo (Storage).
-- Export from _Settings_.
-- Isolation between two real accounts.
-- Account deletion from _Settings_.
+- Sign-up and onboarding from the browser (2026-12-26).
+- Logging a workout to the hosted database (2026-12-26).
+- Isolation between two real accounts: the second sees none of the first account's data (2026-12-26).
+- Progress photos: upload, viewing through a signed link, and deleting a single photo; the bucket is private (2026-12-27).
+- Export from _Settings_: every table read returned 200 (2026-12-27). The downloaded file itself wasn't inspected.
+- Account deletion from _Settings_: the account and its workouts, sets, plan and profile are gone (2026-12-27).
+
+Not checked yet:
+
+- Deleting an account that still has photos, on the hosted project (the deleted account had none; the database tests cover the storage cleanup rules).
 - The **Confirm email** setting and the Auth redirect URLs. Supabase's built-in email sender only delivers to the project's team (2 emails an hour), so confirmation emails won't reach visitors unless **Confirm email** is off or a custom SMTP sender is set up. Magic-link sign-in stays hidden unless `NEXT_PUBLIC_AUTH_MAGIC_LINK=on`.

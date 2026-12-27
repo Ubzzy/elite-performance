@@ -207,7 +207,7 @@ CI (`.github/workflows/ci.yml`) runs three jobs on every push to `main` and on p
 
 ## Deployment
 
-Deployed on Vercel in demo mode at <https://elite-performance-ashy.vercel.app>. Connecting Supabase (accounts, photos) and optionally an AI provider is still to do; steps, checklist and rollback: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Deployed on Vercel at <https://elite-performance-ashy.vercel.app>, connected to a hosted Supabase project for accounts and photos; demo mode needs no account. An AI provider is optional and not connected. Steps, checklist and rollback: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Privacy and security
 
@@ -242,7 +242,7 @@ Details and known gaps: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Known limitations
 
-- The deployment is connected to a hosted Supabase project and RLS was checked there with SQL, but real accounts haven't been checked from the browser yet (sign-up, logging, photos, export, two-account isolation, deletion). The AI coach is not connected.
+- The deployment is connected to a hosted Supabase project. RLS was checked there with SQL, and real accounts were checked from the browser (sign-up, logging, two-account isolation, photos, export, deletion); deleting an account that still has photos is not tested there. The AI coach is not connected.
 - The food dataset covers 252 generic foods; branded items and some popular foods (for example Greek yogurt) need Quick add or From a label. Vitamins and minerals are not tracked per food.
 - No service worker, notifications, barcode scanning or wearable integrations.
 - AI budget checks are not atomic, the burst limiter is per server instance, and expired cache rows are not purged.
