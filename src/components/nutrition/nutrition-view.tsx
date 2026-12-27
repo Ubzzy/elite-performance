@@ -201,15 +201,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
         description: `${entry.name} · ${kcal(entry.calories)} kcal`,
         tone: "success",
         action: { label: "Undo", onClick: () => void undoAdd(entry) },
-        content: (dismiss) => (
-          <MealSwitcher
-            current={entry.meal}
-            onPick={(meal) => {
-              dismiss();
-              void moveEntry(entry, meal);
-            }}
-          />
-        ),
+        content: <MealSwitcher current={entry.meal} onPick={(meal) => void moveEntry(entry, meal)} />,
       });
     } catch (err) {
       toast.error("Couldn't add that entry", "Check your connection and try again.");

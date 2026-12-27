@@ -18,10 +18,10 @@ export interface ToastOptions {
   duration?: number;
   action?: { label: string; onClick: () => void };
   /**
-   * Extra controls under the description (for example a meal picker). Gets
-   * the toast's dismiss function. Counts as an action for the auto-dismiss time.
+   * Extra buttons under the description (for example a meal picker). Pressing
+   * any of them closes the toast. Counts as an action for the auto-dismiss time.
    */
-  content?: (dismiss: () => void) => React.ReactNode;
+  content?: React.ReactNode;
 }
 
 interface ToastItem extends ToastOptions {
@@ -148,7 +148,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">{item.title}</p>
                 {item.description ? <p className="mt-0.5 text-sm text-muted">{item.description}</p> : null}
-                {item.content ? <div className="mt-2">{item.content(() => dismiss(item.id))}</div> : null}
+                {item.content ? (
+                  <div
+                    className="mt-2"
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) dismiss(item.id);
+                    }}
+                  >
+                    {item.content}
+                  </div>
+                ) : null}
                 {item.action ? (
                   <button
                     type="button"
