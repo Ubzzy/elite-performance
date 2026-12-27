@@ -119,6 +119,7 @@ test("audit main screens", async ({ browser }, info) => {
     "/app/progress",
     "/app/recovery",
     "/app/settings",
+    "/app/training",
   ];
   for (const path of paths) {
     const page = await ctx.newPage();
