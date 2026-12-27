@@ -99,7 +99,8 @@ export function PageScene({
   offset = 0,
   veilEnd,
 }: {
-  state: SceneState;
+  /** Null while the page doesn't know the day yet: the dark base shows, and no photo is fetched twice. */
+  state: SceneState | null;
   offset?: number;
   /** On phones, keep the top dark down to this many px, for text that runs lower than the dashboard's. */
   veilEnd?: number;
@@ -118,11 +119,11 @@ export function ScenePhotoLayer({
   offset = 0,
   veilEnd,
 }: {
-  state: SceneState;
+  state: SceneState | null;
   offset?: number;
   veilEnd?: number;
 }) {
-  const layout = PHOTO_LAYOUT[state.photo];
+  const layout = PHOTO_LAYOUT[state?.photo ?? "rest"];
   const vars = {
     // The quiet rest photo has no one in it, so it can start at the top.
     "--scene-photo-top": `${layout.top > 0 ? layout.top + offset : 0}px`,
@@ -130,19 +131,22 @@ export function ScenePhotoLayer({
     "--scene-photo-pos-lg": layout.desktop,
   } as React.CSSProperties;
   return (
-    <div aria-hidden="true" className="scene-base absolute inset-0" data-scene={state.mood} style={vars}>
+    <div aria-hidden="true" className="scene-base absolute inset-0" data-scene={state?.mood} style={vars}>
       {/* The slot fixes the box, so the photo arriving moves nothing on the page. */}
-      <div className="scene-photo absolute inset-x-0 bottom-0">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a pre-sized webp in the offline cache; next/image adds nothing here */}
-        <img
-          src={`/scene/${state.photo}-800.webp`}
-          srcSet={`/scene/${state.photo}-800.webp 800w, /scene/${state.photo}-1600.webp 1600w`}
-          sizes="(min-width: 1024px) 66vw, 100vw"
-          alt=""
-          decoding="async"
-          className="h-full w-full object-cover"
-        />
-      </div>
+      {state ? (
+        <div className="scene-photo absolute inset-x-0 bottom-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a pre-sized webp in the offline cache; next/image adds nothing here */}
+          <img
+            src={`/scene/${state.photo}-800.webp`}
+            fetchPriority="high"
+            srcSet={`/scene/${state.photo}-800.webp 800w, /scene/${state.photo}-1600.webp 1600w`}
+            sizes="(min-width: 1024px) 66vw, 100vw"
+            alt=""
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        </div>
+      ) : null}
       {/* Calm the top for the header and greeting, and fade into the page at the bottom. */}
       <div className="absolute inset-0" style={{ background: "var(--scene-veil)" }} />
       {veilEnd ? (

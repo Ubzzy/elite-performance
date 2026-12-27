@@ -78,10 +78,16 @@ export function PlanView() {
   const inProgress =
     program && now > 0 ? findInProgressSession(data.data?.sessions ?? [], new Date(now)) : null;
   // Today's photo, as on the dashboard; the quiet gym while loading, paused or with no plan.
-  const scene: SceneState =
-    program && now > 0 && !program.pausedAt
-      ? sceneFor(program.plan, new Date(now), inProgress?.session.dayKey)
-      : { mood: "idle", photo: "rest" };
+  // Until the plan and the clock are in, no photo: fetching the quiet gym first and
+  // then today's photo would load two pictures and slow the page down.
+  const scene: SceneState | null =
+    data.loading && !data.data
+      ? null
+      : program && now > 0 && !program.pausedAt
+        ? sceneFor(program.plan, new Date(now), inProgress?.session.dayKey)
+        : program && now === 0
+          ? null
+          : { mood: "idle", photo: "rest" };
 
   return (
     <SceneContext.Provider value>
@@ -89,7 +95,10 @@ export function PlanView() {
       <PageScene state={scene} offset={110} veilEnd={330} />
       <TrainingNav className="on-scene" />
       {data.loading && !data.data ? (
-        <LoadingBlock label="Loading your training plan" rows={5} />
+        <>
+          <PlanHeader eyebrow={"\u00a0"} name={"\u00a0"} />
+          <LoadingBlock label="Loading your training plan" rows={5} />
+        </>
       ) : data.error && !data.data ? (
         <ErrorBlock title="Couldn't load your plan" error={data.error} onRetry={data.reload} />
       ) : data.data?.program ? (
@@ -307,27 +316,7 @@ function ActivePlan({
 
   return (
     <>
-      <PageHeader
-        eyebrow={plan.splitName}
-        title="This week"
-        // On a phone the plan's name would run into the photo; it shows in Manage program there.
-        description={<span className="hidden sm:inline">{plan.name}</span>}
-        className="scene-header on-scene mb-0"
-        titleClassName="text-[1.75rem] sm:text-[2.25rem]"
-        // Editing and regenerating sit in Manage program, out of Start's way; this jumps there.
-        actionsClassName="hidden sm:flex"
-        actions={
-          <a
-            href="#manage-program"
-            className={buttonVariants({ variant: "ghost", size: "sm", className: "text-foreground" })}
-          >
-            <Settings2 aria-hidden="true" />
-            Manage plan
-          </a>
-        }
-      />
-      {/* Room for the scene: today's panel rises over its lower part. */}
-      <div aria-hidden="true" className="h-[max(1.5rem,calc(56svh-22rem))] max-h-40 lg:h-32" />
+      <PlanHeader eyebrow={plan.splitName} name={plan.name} />
       {paused && program.pausedAt ? (
         <section
           aria-label="Program paused"
@@ -396,6 +385,39 @@ function ActivePlan({
         onOpenChange={(o) => !o && setDetailId(null)}
         onSelectExercise={setDetailId}
       />
+    </>
+  );
+}
+
+/**
+ * The plan page's title on the photo, and the room under it where today's panel
+ * rises over the scene. Shared by the loaded page and its loading state, so
+ * nothing moves when the plan arrives.
+ */
+function PlanHeader({ eyebrow, name }: { eyebrow: string; name: string }) {
+  return (
+    <>
+      <PageHeader
+        eyebrow={eyebrow}
+        title="This week"
+        // On a phone the plan's name would run into the photo; it shows in Manage program there.
+        description={<span className="hidden sm:inline">{name}</span>}
+        className="scene-header on-scene mb-0"
+        titleClassName="text-[1.75rem] sm:text-[2.25rem]"
+        // Editing and regenerating sit in Manage program, out of Start's way; this jumps there.
+        actionsClassName="hidden sm:flex"
+        actions={
+          <a
+            href="#manage-program"
+            className={buttonVariants({ variant: "ghost", size: "sm", className: "text-foreground" })}
+          >
+            <Settings2 aria-hidden="true" />
+            Manage plan
+          </a>
+        }
+      />
+      {/* Room for the scene: today's panel rises over its lower part. */}
+      <div aria-hidden="true" className="h-[max(1.5rem,calc(56svh-22rem))] max-h-40 lg:h-32" />
     </>
   );
 }
