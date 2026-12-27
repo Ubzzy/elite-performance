@@ -74,8 +74,8 @@ export function PlanDayCard({
   return (
     <li
       className={cn(
-        "rounded-xl border bg-surface transition-colors",
-        isToday ? "border-accent/60" : "border-transparent",
+        "rounded-xl transition-colors",
+        isToday ? "bg-surface-2" : "bg-surface",
       )}
     >
       {expandable ? (

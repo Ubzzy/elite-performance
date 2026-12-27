@@ -62,7 +62,7 @@ export function WorkoutSummary({
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <section
         aria-labelledby="summary-title"
-        className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft via-surface to-surface p-6 text-center"
+        className="overflow-hidden rounded-xl bg-surface-2 p-6 text-center"
       >
         <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
           <PartyPopper className="size-6" aria-hidden="true" />

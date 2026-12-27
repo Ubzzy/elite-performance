@@ -4,7 +4,7 @@
 body{margin:0;font-family:Inter;display:flex}
 .d{width:640px;padding:40px;box-sizing:border-box;min-height:760px}
 .ember{background:#0d0c0b;color:#f2ede4;--a:#ff6b2c;--af:#1a0800;--m:#b0a799;--s1:#171513;--s2:#211e1b}
-.day{background:#f5f3ee;color:#16140f;--a:#2a44f5;--af:#fff;--m:#5e5a52;--s1:#ffffff;--s2:#ebe8e1}
+.day{background:#f5f3ee;color:#16140f;--a:#ff6b2c;--af:#1a0800;--m:#4f4a43;--s1:#ffffff;--s2:#efece6}
 .k{font:600 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--m);margin:28px 0 10px}
 .word{display:flex;align-items:center;gap:14px}
 .wm1{font-family:Archivo;font-stretch:72%;font-weight:800;font-size:44px;letter-spacing:.01em;line-height:.9}
@@ -22,13 +22,13 @@ function mark(fill,size,bg){return `<svg width="${size}" height="${size}" viewBo
 </script>
 <div class="d ember" id="A"></div><div class="d day" id="B"></div>
 <script>
-for(const [id,name,acc,cols] of [["A","Direction A · Ember (recommended)","#ff6b2c",[["#0d0c0b","Coal"],["#211e1b","Graphite"],["#f2ede4","Bone"],["#ff6b2c","Ember"],["#7cc4e8","Glacier"],["#4cc38a","Done"]]],["B","Direction B · Daylight","#2a44f5",[["#f5f3ee","Paper"],["#ebe8e1","Stone"],["#16140f","Ink"],["#2a44f5","Cobalt"],["#e8590c","Signal"],["#1f8a57","Done"]]]]){
+for(const [id,name,acc,cols] of [["A","Ember · dark theme","#ff6b2c",[["#0c0b0a","Coal"],["#1f1c19","Graphite"],["#f2ede4","Bone"],["#ff6b2c","Ember"],["#7cc4e8","Glacier"],["#4cc38a","Done"]]],["B","Ember · light theme","#ff6b2c",[["#f5f3ee","Paper"],["#efece6","Stone"],["#16140f","Ink"],["#ff6b2c","Ember"],["#b93d0a","Ember text"],["#2a52be","Cobalt"]]]]){
  const el=document.getElementById(id); const fg=id=="A"?"#f2ede4":"#16140f";
  el.innerHTML=`<div class="title">${name}</div>
  <div class="word">${mark(acc,72)}<div><div class="wm1">ELITE</div><div class="wm2">PERFORMANCE</div></div></div>
  <div class="k">Mark at small sizes and in one colour</div>
- <div class="sizes">${mark(acc,48)}${mark(fg,32)}${mark(id=="A"?"#1a0800":"#fff",32,acc)}${mark(fg,16)}${mark(acc,16,null)}</div>
- <div class="k">Palette</div><div class="sw">${cols.map(([c,n])=>`<div style="background:${c};color:${['#f2ede4','#f5f3ee','#ebe8e1','#7cc4e8','#4cc38a','#ff6b2c'].includes(c)?'#111':'#eee'};outline:1px solid #8884">${n}<br>${c}</div>`).join('')}</div>
+ <div class="sizes">${mark(acc,48)}${mark(fg,32)}${mark("#1a0800",32,acc)}${mark(fg,16)}${mark(acc,16,null)}</div>
+ <div class="k">Palette</div><div class="sw">${cols.map(([c,n])=>`<div style="background:${c};color:${['#f2ede4','#f5f3ee','#efece6','#7cc4e8','#4cc38a','#ff6b2c'].includes(c)?'#111':'#eee'};outline:1px solid #8884">${n}<br>${c}</div>`).join('')}</div>
  <div class="k">Type · Archivo Condensed for headings and numbers, Inter for text</div>
  <div class="h">Upper A · Push day</div><div class="sizes" style="margin-top:8px"><div class="n">82.5<span style="font-size:28px;color:var(--m)"> kg</span></div><div class="n" style="font-size:44px">×8</div></div>
  <p class="b">Plain, direct, encouraging. Tell people what to do next and why, in a sentence.</p>

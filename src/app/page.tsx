@@ -51,6 +51,28 @@ const features: { icon: LucideIcon; title: string; body: string }[] = [
   },
 ];
 
+/** Real screens from the demo, captured by CI from the running app. */
+const screens = [
+  {
+    name: "dashboard",
+    title: "Today, at a glance",
+    body: "Your session drawn on the body, with time, sets and one button to start. Readiness and food sit underneath.",
+    alt: "The dashboard on a phone: today's session with the muscles it works highlighted on a body figure, and readiness, calories and protein below.",
+  },
+  {
+    name: "workout",
+    title: "Log a set in one tap",
+    body: "The current set fills the screen with last time's numbers beside it. Done sets fold away.",
+    alt: "The workout screen on a phone: Barbell Bench Press with large weight and reps fields, last time's result and a Log set button.",
+  },
+  {
+    name: "progress",
+    title: "Progress you can trust",
+    body: "Estimated one-rep max, heaviest sets and plateaus, with how each number is worked out.",
+    alt: "The strength progress screen on a phone: the chosen exercise, a possible plateau note, and estimated one-rep max and heaviest set.",
+  },
+];
+
 const timeGoals: { icon: LucideIcon; label: string; target: string; detail: string }[] = [
   {
     icon: CalendarCheck,
@@ -137,12 +159,34 @@ export default function LandingPage() {
                 Evidence-informed defaults, clear numbers and a single obvious next step.
               </p>
             </div>
-            <ul className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="border-t border-border-strong pt-5">
+            <ul className="mt-12 grid gap-10 md:grid-cols-3">
+              {screens.map((sc) => (
+                <li key={sc.name} className="flex flex-col gap-4">
+                  <picture>
+                    <source media="(prefers-color-scheme: light)" srcSet={`/screens/${sc.name}-light.webp`} />
+                    <img
+                      src={`/screens/${sc.name}-dark.webp`}
+                      alt={sc.alt}
+                      width={540}
+                      height={998}
+                      loading="lazy"
+                      decoding="async"
+                      className="mx-auto w-full max-w-[17rem] rounded-2xl bg-surface shadow-pop"
+                    />
+                  </picture>
+                  <div>
+                    <h3 className="font-display text-[1.5rem] leading-none font-bold">{sc.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{sc.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <ul className="mt-14 grid gap-x-8 gap-y-6 border-t border-border/70 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+              {features.slice(2).map(({ icon: Icon, title, body }) => (
+                <li key={title}>
                   <Icon className="size-5 text-accent-ink" aria-hidden="true" />
-                  <h3 className="mt-4 font-display text-[1.5rem] leading-none font-bold">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
+                  <h3 className="mt-3 font-display text-lg leading-none font-bold">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
                 </li>
               ))}
             </ul>

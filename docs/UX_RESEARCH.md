@@ -219,7 +219,30 @@ apps was installed or used**, so nothing here describes how the features actuall
 | Charts: units, a text summary, a table view, estimates marked | **Partly.** Units and text summaries exist, and estimates are labelled. There is no table view for the overview and nutrition charts. |
 | Small usability test (about 5 people, in a gym) | **Not done.** |
 
+## 5a. Redesign research, 2026-12-27
+
+The first pass fixed layout and behaviour but kept the look, and the change wasn't noticeable. For the redesign I opened the sources again and looked at the rendered screens afresh ([UX_AUDIT.md](UX_AUDIT.md)). Findings first, then what I did with them; "(my call)" marks a design decision rather than a research finding.
+
+| Source (opened) | Finding | How it applies here |
+| --- | --- | --- |
+| Apple HIG, Design principles | Simplicity is "include just what's necessary", not minimalism; establish hierarchy; keep controls in consistent, predictable places; don't mistake delight for decoration; a fitness app might energise. | The workout screen shows only the current exercise and set; extra information sits behind one line. Ember and the condensed face give energy without decoration (my call). |
+| Apple HIG, Typography | Use few typefaces; avoid light weights; adjust weight and size to show hierarchy; keep hierarchy when text grows. | Two faces only: a condensed display face for headings and numbers, Inter for text. No light weights. |
+| NN/g, 10 usability heuristics | Aesthetic and minimalist design: remove what isn't needed so the essentials stand out; recognition over recall; user control and undo. | Last time's numbers beside the current set; logged sets fold but stay one tap away; discard moved out of the thumb zone. |
+| NN/g, Photos as web content | People study photos that carry information and ignore generic stock and filler images. | Pictures only where they inform: the body diagram, exercise figures and real product screens. No stock photography on the landing page, no food photos. |
+| WCAG 2.2 (W3C TR) | 4.5:1 text, 3:1 large text and UI boundaries (1.4.3, 1.4.11); targets at least 24 × 24 px (2.5.8); auto-starting motion over 5 s needs pause (2.2.2). | Both themes measured (DESIGN_SYSTEM.md); orange text on paper uses a deeper shade; controls are 44 px or more; exercise figures play only on tap and have stills for reduced motion. |
+| Linear, "How we redesigned the Linear UI" | Cut colourful chrome for a calmer, neutral base; generate themes from a few inputs; tighten alignment and reduce visual noise in headers and panels. | One accent instead of accent-everywhere; neutral labels and navigation; themes built from one token set with two values each. |
+| Hevy (product page) | Previous weights and reps beside every set; quick marking of warm-up and failure sets. | Confirms showing last time beside the current set as the core of fast logging. |
+| Strong (product page) | Positions logging as "simpler than a notebook"; charts, 1RM and a muscle heat map behind it. | Logging first; analysis one level down. |
+| Exercise demonstrations | See [EXERCISE_DEMOS.md](EXERCISE_DEMOS.md). | Original figures drawn in code, tap to play. |
+
+Not opened: Material Design 3 pages (m3.material.io needs JavaScript and returned no content), Apple Fitness, Fitbod, MyFitnessPal, Stripe and Notion product pages (not tried, to keep usage low). Their influence here comes only from general knowledge and is not cited.
+
+No real user testing took place. Everything above is checked by automated tests, axe scans in both themes and my own look at rendered screenshots.
+
 ## 6. Sources
+
+Redesign sources (2026-12-27): <https://developer.apple.com/design/human-interface-guidelines/design-principles>, <https://developer.apple.com/design/human-interface-guidelines/typography>, <https://www.nngroup.com/articles/ten-usability-heuristics/>, <https://www.nngroup.com/articles/photos-as-web-content/>, <https://www.w3.org/TR/WCAG22/>, <https://linear.app/now/how-we-redesigned-the-linear-ui>, <https://www.hevyapp.com/>, <https://www.strong.app/>.
+
 
 All read on 2026-12-27 via an automated fetch tool. "Opened" means readable text came back.
 Some responses were the tool's cached copy from earlier in December 2026.

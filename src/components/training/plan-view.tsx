@@ -536,7 +536,7 @@ function HeroLayout({
   return (
     <section
       aria-label="Today"
-      className="relative mb-6 overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft via-surface to-surface p-5 sm:p-6"
+      className="relative mb-6 overflow-hidden rounded-xl bg-surface-2 p-5 sm:p-6"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">

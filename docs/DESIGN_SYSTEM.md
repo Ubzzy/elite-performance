@@ -1,89 +1,71 @@
 # Design system
 
-This documents the design system as implemented in `src/app/globals.css`, `src/components/ui/**`, `src/components/charts/**` and the muscle map. It describes what the code does on 2026-12-26; where something is a known gap it says so. Accessibility findings are in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+This documents the design system as implemented in `src/app/globals.css`, `src/components/ui/**`, `src/components/charts/**` and the muscle map. It describes what the code does on 2026-12-27; where something is a known gap it says so. Accessibility findings are in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
-The app has one theme: dark (`color-scheme: dark`, `<html class="dark">`, `themeColor #07080a`). There is no light theme.
+The app has two themes of one brand, **Ember**: dark (warm coal) and light (paper and ink). It follows the device's setting; Settings → Appearance offers System, Light and Dark, kept on the device only (`localStorage` key `ep-theme`, applied to `<html data-theme>` by a small script in `<head>` before first paint, so there is no flash of the other theme).
+
+## Brand
+
+- **Name:** ELITE PERFORMANCE. Wordmark: "ELITE" in the condensed display face, extra bold, with "PERFORMANCE" spaced out underneath at small size. In tight spaces "ELITE" alone, with "Performance" kept for screen readers.
+- **Mark:** a split "E" whose middle bar points forward (`MARK_PATH` in `src/components/app/logo.tsx`), on a 32-unit grid so it stays crisp at 16 px. One shape, one colour: ember on coal or paper, or coal on ember. App icon: the mark on a graphite tile (`src/app/icon.svg`). Share image: `src/app/opengraph-image.tsx`. Don't outline, rotate, recolour per section or add effects. A quick search found no well-known fitness mark it could be confused with; it has not been legally cleared.
+- **Colour:** ember is the one signature colour, used for the main action on a screen, the current item, progress and the logo. Labels and navigation stay neutral. Glacier (dark) and cobalt (light) are the second data colour.
+- **Type:** Archivo (condensed, variable, SIL OFL 1.1) for headings and numbers; Inter for text. Uppercase only for page titles, the dashboard hero and the exercise name in a workout.
+- **Imagery:** pictures only where they carry information: the body diagram, the exercise figures and real product screens. No stock photography (people ignore filler photos; see UX_RESEARCH.md), no food photos (they misstate portions), nothing behind numbers or text, and nothing in the set-logging area.
+- **Voice:** plain, direct and encouraging. Say what to do next and why in one sentence; label estimates as estimates; no hype, streak pressure or medical claims.
+- Brand board: [brand/board.html](brand/board.html).
 
 ## Colour tokens
 
-Tokens are CSS custom properties on `:root` and are exposed to Tailwind through `@theme inline` (for example `--surface-2` → `bg-surface-2`).
+Tokens are CSS custom properties on `:root` (dark) and `[data-theme="light"]` / `prefers-color-scheme: light` (light), exposed to Tailwind through `@theme inline` (for example `--surface-2` → `bg-surface-2`). Screens are designed once against the tokens.
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--background` | `#07080a` | Page background |
-| `--surface` | `#0f1114` | Cards, dialogs, sidebar, tab bar |
-| `--surface-2` | `#171a1f` | Raised areas inside cards, secondary buttons, inputs' hover, toasts |
-| `--surface-3` | `#1f232a` | Hover on `surface-2`, untrained muscles, chart and ring tracks, skeleton highlight |
-| `--border` | `#262a31` | Default border and chart grid |
-| `--border-strong` | `#363b44` | Emphasised borders, outline buttons, "plan" comparison marks |
-| `--foreground` | `#f3f5f7` | Primary text |
-| `--muted` | `#a1a8b3` | Secondary text (descriptions, labels), chart reference lines |
-| `--subtle` | `#8b93a0` | Tertiary metadata, chart axis ticks, legends |
-| `--accent` | `#c8f53b` (lime) | Primary actions, progress, active navigation, focus ring, muscle-map scale |
-| `--accent-hover` | `#d6ff5c` | Primary button hover |
-| `--accent-foreground` | `#0b0e03` | Text on `accent` |
-| `--accent-soft` | lime at 12 % alpha | Tinted backgrounds (active nav, accent badges) |
-| `--secondary` | `#4fd8ff` (cyan) | Second data series, protein, recovery data |
-| `--secondary-foreground` | `#021218` | Text on `secondary` |
-| `--secondary-soft` | cyan at 12 % | Tinted backgrounds |
-| `--success` / `--success-soft` | `#3ddc97` / 12 % | Positive states |
-| `--warning` / `--warning-soft` | `#ffc53d` / 12 % | Attention states; fat in the macro donut |
-| `--danger` / `--danger-soft` | `#ff6b6b` / 12 % | Errors, destructive actions |
-| `--danger-foreground` | `#1a0303` | Text on `danger` |
-| `--ring` | `#c8f53b` | Focus outline |
+| Token | Dark | Light | Role |
+| --- | --- | --- | --- |
+| `--background` | `#0c0b0a` coal | `#f5f3ee` paper | Page |
+| `--surface` | `#161412` | `#ffffff` | Cards |
+| `--surface-2` | `#1f1c19` | `#efece6` | Hero card, tiles inside cards, active workout card |
+| `--surface-3` | `#2a2622` | `#e5e1d9` | Controls on `surface-2`, figure fill, tracks |
+| `--border` / `--border-strong` | `#2e2a25` / `#423c35` | `#dcd7ce` / `#c2bcb1` | Hairlines, figure outlines |
+| `--field-border` | `#776e62` | `#857e72` | Text-field outline (3:1 or more on its surface) |
+| `--foreground` | `#f2ede4` bone | `#16140f` ink | Text |
+| `--muted` / `--subtle` | `#b3aa9c` / `#9a9184` | `#4f4a43` / `#5f594f` | Secondary text / metadata |
+| `--accent` | `#ff6b2c` ember | `#ff6b2c` ember | Fills: main button, current item, progress, logo |
+| `--accent-ink` | `#ff6b2c` | `#b93d0a` | Orange text (deeper on paper for contrast) |
+| `--accent-foreground` | `#1a0800` | `#1a0800` | Text on ember |
+| `--secondary` | `#7cc4e8` glacier | `#2a52be` cobalt | Second data series, recovery |
+| `--success` / `--warning` / `--danger` | `#4cc38a` / `#f2b441` / `#ff5d6c` | `#1a7a4c` / `#8a5a00` / `#c22f3d` | States |
+
+Depth comes from tone, not outlines or shadows: each surface step is a little lighter (dark) or darker (light). Only dialogs and toasts keep a shadow.
 
 ### Measured contrast
 
-Ratios computed on 2026-12-26 with the WCAG 2.x relative-luminance formula (a small Node script, not a browser tool). Alpha tokens were composited over the base colour first. WCAG AA needs 4.5:1 for normal text, 3:1 for large text and for UI component boundaries.
+Computed on 2026-12-27 with the WCAG 2.x relative-luminance formula (a Python script, not a browser tool). AA needs 4.5:1 for text and 3:1 for large text and UI boundaries.
 
-Text tokens on each surface:
+| Pair | Dark (on background … surface-3) | Light (on background … surface-3) |
+| --- | --- | --- |
+| foreground | 16.9 … 12.9 | 16.6 … 14.0 |
+| muted | 8.6 … 6.5 | 7.0 … 5.9 (as `#4f4a43`: higher) |
+| subtle | 6.3 … 4.8 | 5.2 … 4.4 on surface-3; metadata on surface-3 is avoided |
+| accent-ink | 6.9 … 5.3 | 5.1 … 4.3 on surface-3 (large text only there) |
+| text on ember (`#1a0800`) | 6.9 | 6.9 |
+| field-border | 3.5 … 2.7 on surface-3 | 3.4 … 2.9 on surface-3 |
 
-| Text \ background | `background` | `surface` | `surface-2` | `surface-3` |
-| --- | --- | --- | --- | --- |
-| `foreground` | 18.33 | 17.30 | 15.96 | 14.42 |
-| `muted` | 8.36 | 7.89 | 7.28 | 6.58 |
-| `subtle` | 6.47 | 6.10 | 5.63 | 5.09 |
-| `accent` | 15.82 | 14.93 | 13.77 | 12.45 |
-| `secondary` | 12.02 | 11.34 | 10.46 | 9.46 |
-| `success` | 11.34 | 10.70 | 9.87 | 8.92 |
-| `warning` | 12.69 | 11.98 | 11.05 | 9.99 |
-| `danger` | 7.22 | 6.81 | 6.29 | 5.68 |
-
-Other pairs:
-
-| Pair | Ratio |
-| --- | --- |
-| `accent-foreground` on `accent` (primary button) | 15.38 |
-| `accent-foreground` on `accent-hover` | 16.99 |
-| `secondary-foreground` on `secondary` | 11.43 |
-| `danger-foreground` on `danger` (danger button) | 7.15 |
-| Status text on its own `-soft` tint over `surface` (badges): accent / secondary / success / warning / danger | 11.41 / 9.02 / 8.64 / 9.43 / 5.86 |
-| `subtle` on `surface-2` at 50 % and 60 % over `surface` (inset panels) | 5.86 / 5.84 |
-| `ring` (focus outline) on `background` / `surface` / `surface-2` | 15.82 / 14.93 / 13.77 |
-| `border` on `background` / `surface` / `surface-2` | 1.39 / 1.31 / 1.21 |
-| `border-strong` on `background` / `surface` / `surface-2` | 1.78 / 1.68 / 1.55 |
-
-Every text token meets AA (4.5:1) on every surface. The lowest pairs are `subtle` (5.09–6.47:1) and `danger` on `surface-3` (5.68:1). `subtle` was raised from `#757d89` to `#8b93a0` in the latest commit after axe reported `color-contrast` failures on `surface-2` panels.
-
-Borders are decorative separators and are well below 3:1. Text fields are `surface-2` with a `border` outline; neither the fill (1.08:1 against `surface`) nor the outline (1.31:1) reaches the 3:1 non-text contrast guideline at rest, although every field has a visible label and the focus state is strong. See [ACCESSIBILITY.md](ACCESSIBILITY.md#known-gaps).
+Known gaps: ember as a progress fill on paper is about 2.6:1 against the page; the number beside every bar carries the value. Fields are never placed on `surface-3`.
 
 ## Typography
 
-- **Font:** Inter variable (Latin subset, weights 100–900), self-hosted from `src/app/fonts/InterVariable-latin.woff2` (48,368 bytes) with `next/font/local` and `display: swap`. Fallback: the system UI stack. Font features `cv11` and `ss01` are on for the whole body. Monospace uses the system stack.
-- **Numbers:** a `tabular` utility (`font-variant-numeric: tabular-nums`) is used for weights, reps, macros and other figures that change in place.
-- **Scale in use** (Tailwind defaults; counts of class uses in `src` on 2026-12-26):
+- **Display:** Archivo variable (weights 100–900, widths 62–125 %, Latin subset, 93 KB woff2) from `src/app/fonts/ArchivoVariable-latin.woff2`, used through the `font-display` utility at 75 % width. Headings, big numbers, stepper values, set rows and the session timer.
+- **Text:** Inter variable (Latin subset) for body and controls. Monospace uses the system stack.
+- **Numbers:** `tabular` (`font-variant-numeric: tabular-nums`) for figures that change in place.
 
 | Use | Classes |
 | --- | --- |
-| Landing hero | `text-4xl` → `sm:text-5xl` → `lg:text-6xl`, `font-extrabold`, `tracking-tight` |
-| Page title (`PageHeader`, `h1`) | `text-2xl sm:text-3xl font-bold tracking-tight text-balance` |
-| Eyebrow above titles | `text-xs font-semibold uppercase tracking-wider text-accent` |
-| Card title (`CardTitle`, `h3`) | `text-base font-semibold tracking-tight` |
-| Body and controls | `text-sm` (269 uses); descriptions in `text-muted` |
-| Metadata, badges, axis labels | `text-xs` (215 uses) |
-| Compact labels | `text-[11px]` / `text-[10px]` / `text-[0.7rem]` in 17 places (set-row labels, chart and muscle-map legends, mobile tab labels, macro donut, muscle detail, calendar heatmap, logo) |
-
-The 10–11 px labels are below the 12 px used elsewhere for metadata; they are short labels next to larger values, but they are the first candidates to enlarge.
+| Landing hero | `font-display` 3 → 4.5 → 5.25 rem, extra bold, uppercase |
+| Page title (`PageHeader`) | `font-display` 2.25 → 3 rem, bold, uppercase |
+| Dashboard hero title, exercise name in a workout | `font-display` about 2.1–2.75 rem, bold, uppercase |
+| Card title | `font-display text-lg`, sentence case |
+| Section labels on dashboard cards | `text-xs` semibold uppercase, spaced, muted |
+| Body and controls | `text-sm`; descriptions `text-muted` |
+| Badges | `text-xs` semibold, sentence case |
 
 ## Spacing and layout
 
@@ -98,10 +80,10 @@ Tailwind 4 defaults, no custom breakpoints: `sm` 40 rem (640 px), `md` 48 rem (7
 
 ## Radii, borders and elevation
 
-- Radius tokens: `--radius-xs` 0.375 rem, `sm` 0.5 rem, `md` 0.75 rem, `lg` 1 rem, `xl` 1.25 rem, `2xl` 1.75 rem. In practice: buttons and inputs `rounded-lg`, cards `rounded-xl`, dialogs `rounded-2xl`, badges, chips and pills `rounded-full`.
-- Borders are 1 px, `border` by default (set globally on every element), `border-strong` for emphasis.
-- Elevation: `shadow-card` (a 3 % white inset highlight plus a soft dark drop) on cards; `shadow-pop` (a large dark drop plus a 4 % white ring) on dialogs and toasts. The primary button adds a 1 px lime glow.
-- Dialog backdrop: `rgb(3 4 5 / 0.72)` with a 4 px blur.
+- Radius tokens (tighter than before, for a more precise feel): `--radius-xs` 0.25 rem, `sm` 0.375, `md` 0.5, `lg` 0.625, `xl` 0.75, `2xl` 1 rem. Buttons `rounded-lg`, cards `rounded-xl`, badges `rounded-sm`.
+- Cards have no outline and no shadow; surfaces step in tone. Outlines remain on text fields (for 3:1 boundaries) and dashed empty states.
+- Elevation: only `shadow-pop` on dialogs and toasts.
+- Dialog backdrop: coal at 60 % with a 4 px blur.
 
 ## Iconography
 
