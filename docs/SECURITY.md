@@ -69,6 +69,18 @@ The system prompt tells the model to treat the summary as data, not instructions
 - Only `NEXT_PUBLIC_SUPABASE_URL` and the publishable (or legacy anon) key reach the browser. That key is designed to be public; RLS is what protects data. `src/lib/supabase/keys.ts` refuses a secret or service-role key placed in the public variable, and refuses a publishable or anon key where the server needs elevated access.
 - **Bundle check (2026-12-26):** after `npx next build`, `grep` over `.next/static` found no occurrence of `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `service_role`, `x-api-key` or `api.anthropic.com`. This is a manual check, not an automated CI step.
 - `AI_BASE_URL` must be `https` (plain `http` only for localhost) and may not contain credentials, so a typo can't send the key in clear text.
+- **Secret scanning:** CI's `secrets` job runs gitleaks 8.21.2 (a pinned release, checked against its published SHA-256) over every commit in the history and fails the run on anything that looks like a key or token. The first full scan (2026-12-27, 120 commits) found none.
+
+## Content-Security-Policy
+
+Production builds send a `Content-Security-Policy-Report-Only` header (built in `next.config.ts`). In Report-Only mode the browser logs what it would block in the console and blocks nothing, so sign-in, progress photos, offline use and the theme script can't break while the policy is checked. `tests/e2e/csp.spec.ts` walks the main pages in demo mode, including a light-theme load, and fails if the browser reports any violation.
+
+The policy: `default-src 'self'`; scripts and styles from the site itself plus inline; images from the site, `data:`, `blob:` and the Supabase project; network requests to the site and the Supabase project (HTTPS and its realtime WebSocket); the service worker and manifest from the site; no frames, plugins or embedding in other sites (`frame-ancestors 'none'`); `base-uri` and form posts limited to the site. The Supabase origin is read from `NEXT_PUBLIC_SUPABASE_URL` at build time, so the project's address is never written in the repo.
+
+What enforcing it takes:
+
+1. **The policy as it stands:** rename the header to `Content-Security-Policy` once a real account has been checked on the live site with the Report-Only header in place (sign-in, a synced workout, a progress photo upload and view, offline reload) and the browser console shows no reports. This blocks scripts, frames and connections to any other site.
+2. **A strict policy without `'unsafe-inline'` for scripts:** Next.js streams page data in inline scripts, so each response needs a fresh nonce from a proxy (`src/proxy.ts`), passed to Next.js and added to the theme script. A nonce makes every page render on request, which gives up the static and partially prerendered pages the app uses now and adds a function call per page view on Vercel. The theme script could instead be allowed by its SHA-256 hash, but the streamed page data still needs the nonce.
 
 ## Rate limiting and AI caps
 
@@ -124,9 +136,9 @@ The coach must not show references or links that weren't checked by hand ([ADR 0
 - **Browser-level checks on hosted Supabase.** RLS was checked on the hosted project with SQL on 2026-12-26 (in rolled-back transactions: profile row on sign-up, a second user can't see the first user's food entries or programs, a forged `user_id` is blocked, `anon` is blocked, `delete_my_account` works). Supabase's security advisor flagged two intended items only: `ai_cache` has no policies (service role only) and `delete_my_account` can be called by signed-in users. Real accounts were checked on the live site on 2026-12-26 and 2026-12-27, in the hosted database and its logs: sign-up and onboarding; a logged workout saved; a second account sees none of the first account's data; a progress photo uploaded, viewed through a signed link and deleted (the bucket is private); an export where every table read returned 200 (the downloaded file itself wasn't inspected); and account deletion, which removed the account with its workouts, sets, plan and profile. That account had no photos, so deleting an account that still has photos hasn't been tested on the hosted project.
 - **Concurrency:** the budget check and the usage insert are not atomic, so simultaneous requests can overshoot a cap slightly.
 - **Burst limiter is per instance** and resets when a serverless instance is recycled.
-- **Security headers:** `next.config.ts` sets `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and HSTS on every route. There is no Content-Security-Policy yet (it needs nonces for Next.js inline scripts).
+- **Security headers:** `next.config.ts` sets `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and HSTS on every route. The Content-Security-Policy is Report-Only for now and allows inline scripts (see above).
 - **Shared devices:** the `ep-pending-sets` queue is cleared on sign-out, so any edits not yet synced at that moment are discarded rather than left in a shared browser. Supabase session tokens are in `localStorage`, as is usual for supabase-js.
-- **AI cache retention:** expired `ai_cache` rows are not deleted automatically (there is an index on `expires_at` for a future cleanup job).
+- **AI cache retention:** after each new coach answer, that user's expired `ai_cache` rows are deleted (`pruneCache` in `src/lib/ai/budget.ts`). Rows of people who stop using the coach stay until their account is deleted.
 - **Export scope:** AI usage rows and cached AI replies are not part of the export.
 - **Status endpoint** (`/api/coach/status`) is authenticated but not burst-limited.
-- **No automated secret scanning** in CI. Production dependencies are checked for known high or critical vulnerabilities by `npm audit --omit=dev --audit-level=high` in CI's first job (0 found on `abd1021`); development dependencies are not checked.
+- **Dependency checks:** production dependencies are checked for known high or critical vulnerabilities by `npm audit --omit=dev --audit-level=high` in CI's first job (0 found on `abd1021`); development dependencies are not checked.
