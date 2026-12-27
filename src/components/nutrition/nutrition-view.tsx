@@ -717,7 +717,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
             {foodAttribution}.{" "}
             <a
               href={foodSource.url}
-              className="underline underline-offset-2"
+              className="inline-flex min-h-6 items-center underline underline-offset-2"
               target="_blank"
               rel="noreferrer"
             >
@@ -726,7 +726,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
             ·{" "}
             <a
               href={foodSource.licenceUrl}
-              className="underline underline-offset-2"
+              className="inline-flex min-h-6 items-center underline underline-offset-2"
               target="_blank"
               rel="noreferrer"
             >

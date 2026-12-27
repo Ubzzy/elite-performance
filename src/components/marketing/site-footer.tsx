@@ -8,14 +8,14 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <Wordmark />
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-            <Link href="/demo" className="hover:text-foreground">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+            <Link href="/demo" className="inline-flex min-h-11 items-center px-1 hover:text-foreground">
               Demo
             </Link>
-            <Link href="/login" className="hover:text-foreground">
+            <Link href="/login" className="inline-flex min-h-11 items-center px-1 hover:text-foreground">
               Sign in
             </Link>
-            <Link href="/privacy" className="hover:text-foreground">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center px-1 hover:text-foreground">
               Privacy
             </Link>
           </nav>

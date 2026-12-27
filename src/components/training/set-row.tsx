@@ -264,7 +264,7 @@ export const SetRow = React.memo(function SetRow({
                 ? "bg-accent-soft text-accent-ink"
                 : "bg-background/40 text-foreground",
           )}
-          aria-label={`Warm-up set (${exerciseName} ${setName})`}
+          aria-label={`${label}: warm-up toggle for ${setName} of ${exerciseName}`}
           title="Toggle warm-up"
         >
           {label}
@@ -292,7 +292,9 @@ export const SetRow = React.memo(function SetRow({
               >
                 <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
                 <span className="tabular truncate font-semibold text-foreground">{previous}</span>
-                <span className="shrink-0 font-semibold text-accent-ink group-hover:underline">Use</span>
+                <span className="shrink-0 font-semibold text-foreground underline decoration-accent decoration-2 underline-offset-2">
+                  Use
+                </span>
               </button>
             ) : (
               <p className="flex min-w-0 items-center gap-1.5 text-xs">
