@@ -16,13 +16,13 @@ export default defineConfig({
     {
       name: "mobile",
       use: { ...devices["Pixel 7"] },
-      testMatch: /(screenshots|mobile|auth-screens|pwa|overnight|before)\.spec\.ts/,
+      testMatch: /(screenshots|mobile|auth-screens|pwa|overnight|before|audit)\.spec\.ts/,
     },
     // A common small Android width, for layout checks in the screenshot run.
     {
       name: "narrow",
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 760 } },
-      testMatch: /(screenshots|auth-screens)\.spec\.ts/,
+      testMatch: /(screenshots|auth-screens|audit)\.spec\.ts/,
     },
     {
       name: "tablet",
