@@ -112,7 +112,7 @@ const MD_CLASS: Record<number, string> = { 1: "md:col-span-1", 2: "md:col-span-2
 const SM_CLASS: Record<number, string> = { 1: "col-span-1", 2: "col-span-2" };
 
 /** Grid classes for the module container. */
-export const DASHBOARD_GRID = "grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12";
+export const DASHBOARD_GRID = "grid grid-cols-2 gap-4 lg:grid-cols-12 lg:gap-6";
 
 /** Column-span classes for each module, in the given (visible) order. */
 export function moduleSpans(modules: readonly DashboardModule[]): Map<DashboardModule, string> {

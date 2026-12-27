@@ -5,6 +5,8 @@ import * as React from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+import { useInScene } from "./scene";
+
 export interface ModuleCardProps {
   title: string;
   icon: LucideIcon;
@@ -36,19 +38,36 @@ export function ModuleCard({
   children,
 }: ModuleCardProps) {
   const headingId = React.useId();
+  // Over the dashboard's scene: glass panes on an 8-point rhythm, and the hero
+  // drops its small label (its title already says what it is).
+  const glass = useInScene();
   return (
-    <Card className={cn("flex h-full min-w-0 flex-col", hero && "bg-surface-2", className)}>
+    <Card
+      className={cn(
+        "flex h-full min-w-0 flex-col",
+        glass ? (hero ? "glass-hero rounded-2xl" : "glass-panel rounded-2xl") : hero && "bg-surface-2",
+        className,
+      )}
+    >
       <section aria-labelledby={headingId} className="@container/card flex flex-1 flex-col">
         <header
           className={cn(
             "flex items-center justify-between gap-2 px-5 pt-5 pb-2 @max-3xs/card:px-4 @max-3xs/card:pt-4",
+            glass && "px-6 pt-6 @max-3xs/card:px-4 @max-3xs/card:pt-4",
+            glass && hero && "pb-0",
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <Icon className={cn("size-4 shrink-0", chip[tone])} aria-hidden="true" />
+            <Icon
+              className={cn("size-4 shrink-0", chip[tone], glass && hero && "hidden")}
+              aria-hidden="true"
+            />
             <h2
               id={headingId}
-              className="truncate text-xs font-semibold uppercase tracking-[0.12em] text-muted"
+              className={cn(
+                "truncate text-xs font-semibold uppercase tracking-[0.12em] text-muted",
+                glass && hero && "sr-only",
+              )}
             >
               {title}
             </h2>
@@ -65,7 +84,10 @@ export function ModuleCard({
           ) : null}
         </header>
         <div
-          className={cn("@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4")}
+          className={cn(
+            "@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4",
+            glass && "px-6 pb-6 @max-3xs/card:px-4 @max-3xs/card:pb-4",
+          )}
         >
           {children}
         </div>

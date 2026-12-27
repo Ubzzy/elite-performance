@@ -69,18 +69,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // A running workout gets the whole phone screen: no top bar, tab bar or demo strip.
   const focus = pathname.startsWith(WORKOUT_PATH);
+  const scene = pathname === "/app";
 
   return (
     <div className={cn("min-h-dvh", focus && "max-md:[--tabbar-height:0px]")}>
       <Sidebar />
-      <div className="flex min-h-dvh flex-col md:pl-[var(--sidebar-width)]">
+      <div className="relative flex min-h-dvh flex-col md:pl-[var(--sidebar-width)]">
+        {/* The dashboard draws its scene here, full width behind the header. */}
+        {scene ? (
+          <div
+            id="dashboard-scene"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[min(62svh,560px)] overflow-hidden md:left-[var(--sidebar-width)] lg:h-[600px]"
+          />
+        ) : null}
         {focus ? null : <MobileHeader />}
-        {mode === "demo" && !focus ? <DemoBanner /> : null}
+        {mode === "demo" && !focus ? <DemoBanner glass={scene} /> : null}
         <SyncStatus hidden={focus} />
         <main
           id="main-content"
           tabIndex={-1}
-          className="isolate mx-auto w-full min-w-0 max-w-6xl flex-1 animate-fade-in px-4 pb-[calc(var(--tabbar-height)+var(--safe-bottom)+1.5rem)] pt-6 focus:outline-none sm:px-6 md:pb-12 lg:px-8 lg:pt-10"
+          className="relative isolate mx-auto w-full min-w-0 max-w-6xl flex-1 animate-fade-in px-4 pb-[calc(var(--tabbar-height)+var(--safe-bottom)+1.5rem)] pt-6 focus:outline-none sm:px-6 md:pb-12 lg:px-8 lg:pt-10"
         >
           {children}
         </main>

@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { plural, relativeDay } from "./format";
 import { StatusBand, type StatusBandProps } from "./status-band";
 import { ModuleCard } from "./module-card";
+import { useInScene } from "./scene";
 
 export interface TodayWorkoutCardProps {
   plan: TrainingPlan | null;
@@ -117,7 +118,9 @@ function dayMuscles(day: PlanDay) {
 /** The session drawn on the body: what today (or the next session) works. */
 function DayFigure({ day, caption, className }: { day: PlanDay; caption: string; className?: string }) {
   const muscles = dayMuscles(day);
-  if (muscles.primary.length === 0) return null;
+  // Over the dashboard's scene the large figure already shows today's muscles.
+  const inScene = useInScene();
+  if (muscles.primary.length === 0 || inScene) return null;
   return (
     <figure className="flex shrink-0 flex-col items-center gap-1">
       <MuscleMap

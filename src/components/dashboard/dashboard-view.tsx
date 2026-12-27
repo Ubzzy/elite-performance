@@ -20,6 +20,7 @@ import { generateInsights, notableRecords, plannedSessionsPerWeek } from "@/lib/
 import { weekSnapshot } from "@/lib/domain/coach/week";
 import { applyOverrides, calculateTargets, sumMacros } from "@/lib/domain/nutrition";
 import { assessReadiness, readinessTrend } from "@/lib/domain/recovery";
+import { findInProgressSession } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import {
   effectiveHiddenModules,
@@ -37,6 +38,7 @@ import { InsightCard } from "./insight-card";
 import { DASHBOARD_GRID, moduleSpans } from "./layout";
 import { loadDashboard, type DashboardData } from "./load-dashboard";
 import { NutritionCard } from "./nutrition-card";
+import { DashboardScene, SceneContext, sceneFor, type SceneState } from "./scene";
 import { ReadinessCard } from "./readiness-card";
 import { StrengthCard } from "./strength-card";
 import { TodayWorkoutCard } from "./today-workout-card";
@@ -68,6 +70,14 @@ export function DashboardView() {
   if (!profile) return null;
 
   const now = data?.loadedAt ?? mountedAt;
+  const scene: SceneState = data
+    ? sceneFor(
+        data.context.program?.plan ?? null,
+        data.context.sessions,
+        now,
+        findInProgressSession(data.context.sessions, now)?.session.dayKey,
+      )
+    : { mood: "idle", hot: [], warm: [] };
   const name = profile.displayName?.trim().split(/\s+/)[0];
   const header = (
     <PageHeader
@@ -105,8 +115,11 @@ export function DashboardView() {
   }
 
   return (
-    <>
+    <SceneContext.Provider value>
+      <DashboardScene state={scene} />
       {header}
+      {/* Room for the scene: the first panel rises over its lower part. */}
+      <div aria-hidden="true" className="h-[22svh] max-h-56 min-h-28 lg:h-52" />
       {content}
       {/* On phones the layout control sits after the content, out of the way of today's actions. */}
       {data ? (
@@ -118,7 +131,7 @@ export function DashboardView() {
         </div>
       ) : null}
       <CustomizeDialog open={customizing} onOpenChange={setCustomizing} profile={profile} />
-    </>
+    </SceneContext.Provider>
   );
 }
 

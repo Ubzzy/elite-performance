@@ -16,7 +16,13 @@ export function MobileHeader() {
   const coachActive = isActivePath(pathname, MOBILE_COACH.href);
   const CoachIcon = MOBILE_COACH.icon;
   return (
-    <header className="pt-safe sticky top-0 z-30 bg-background/90 backdrop-blur-md md:hidden">
+    <header
+      className={cn(
+        "pt-safe sticky top-0 z-30 backdrop-blur-md md:hidden",
+        // Over the dashboard's scene the bar is glass, so the scene runs behind it.
+        pathname === "/app" ? "bg-background/35 backdrop-saturate-150" : "bg-background/90",
+      )}
+    >
       <div className="flex h-14 items-center justify-between px-4">
         <Link href="/app" className="rounded-lg">
           <Wordmark compact />

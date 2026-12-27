@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { useDataStore } from "@/lib/data/provider";
+import { cn } from "@/lib/utils";
 
 /** Persistent notice that the visitor is looking at sample data. */
-export function DemoBanner() {
+export function DemoBanner({ glass = false }: { glass?: boolean }) {
   const { resetDemo } = useDataStore();
   const toast = useToast();
   const [confirming, setConfirming] = React.useState(false);
@@ -31,7 +32,14 @@ export function DemoBanner() {
 
   return (
     <>
-      <div role="region" aria-label="Demo mode" className="border-b border-border/60 bg-surface text-sm">
+      <div
+        role="region"
+        aria-label="Demo mode"
+        className={cn(
+          "border-b border-border/60 text-sm",
+          glass ? "relative z-10 bg-background/35 backdrop-blur-md backdrop-saturate-150" : "bg-surface",
+        )}
+      >
         <div className="mx-auto flex h-10 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">
           <p className="flex min-w-0 flex-1 items-center gap-2 text-muted">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-secondary" />
