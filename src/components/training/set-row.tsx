@@ -288,7 +288,7 @@ export const SetRow = React.memo(function SetRow({
                   })
                 }
                 className="group -my-1 flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-xs hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                aria-label={`Use last time's ${previous} for ${setName} of ${exerciseName}`}
+                aria-label={`Last time ${previous}. Use it for ${setName} of ${exerciseName}`}
               >
                 <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
                 <span className="tabular truncate font-semibold text-foreground">{previous}</span>

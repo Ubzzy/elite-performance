@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { enterDemo } from "./helpers";
+import { demoDoc, enterDemo } from "./helpers";
 
 // Automated WCAG 2.x A/AA checks (axe-core) on the main screens in demo mode.
 // Automated checks catch only part of WCAG; see docs/ACCESSIBILITY.md for the manual review.
@@ -47,4 +47,23 @@ for (const colorScheme of ["light", "dark"] as const)
         expect(summary).toEqual([]);
       });
     }
+
+    test("workout logger has no detectable violations", async ({ page }) => {
+      await enterDemo(page);
+      const doc = await demoDoc(page);
+      const programs = doc.programs as {
+        isActive: boolean;
+        plan: { days: { key: string; kind: string }[] };
+      }[];
+      const day = programs.find((p) => p.isActive)?.plan.days.find((d) => d.kind === "training")?.key;
+      await page.goto(`/app/training/workout?day=${day}`);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(800);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`),
+      ).toEqual([]);
+    });
   });
