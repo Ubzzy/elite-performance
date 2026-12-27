@@ -49,18 +49,15 @@ test("swap an exercise after its first set: the logged set stays, the rest chang
   await shot(page, "swap-dialog");
   await dialog.getByRole("list").getByRole("button").first().click();
   await expect(page.getByText(/^Swapped the (last set|last \d+ sets) to/)).toBeVisible();
-  // The logged set is still on the original exercise.
-  await expect(
-    page.getByRole("button", { name: new RegExp(`^Mark set 1 of ${escape(original)} as not done`, "i") }),
-  ).toBeAttached();
+  // The logged set stays on the original exercise, now folded as finished (1/1 sets),
+  // and the swapped exercise is the one to do next.
+  const kept = page.getByText("1/1 sets").first();
+  await expect(kept).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${escape(original)}$`, "i")).first()).toBeVisible();
   await shot(page, "swap-done");
   // A reload keeps both.
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: new RegExp(`^Mark set 1 of ${escape(original)} as not done`, "i") }),
-  ).toBeAttached({
-    timeout: 15_000,
-  });
+  await expect(page.getByText("1/1 sets").first()).toBeVisible({ timeout: 15_000 });
 });
 
 test("move a food to another meal from the toast", async ({ page }) => {
