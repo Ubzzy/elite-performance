@@ -69,7 +69,7 @@ test("capture screenshots", async ({ page }, info) => {
   }
 
   // The light theme (device set to light) on the screens that carry the brand most.
-  if (process.env.BRAND_PREVIEW) {
+  if (process.env.BOTH_THEMES) {
     const dir = `screenshots/${info.project.name}`;
     const workoutUrl = page.url();
     await page.emulateMedia({ colorScheme: "light" });

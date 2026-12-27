@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { ProductPreview } from "@/components/marketing/product-preview";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -56,14 +55,14 @@ const screens = [
   {
     name: "dashboard",
     title: "Today, at a glance",
-    body: "Your session drawn on the body, with time, sets and one button to start. Readiness and food sit underneath.",
-    alt: "The dashboard on a phone: today's session with the muscles it works highlighted on a body figure, and readiness, calories and protein below.",
+    body: "Today's session drawn on the body with one button to start, or on a rest day, what's next and a short mobility routine. Readiness and food sit underneath.",
+    alt: "The dashboard on a phone on a rest day: the next session with its muscles highlighted on a body figure, a mobility suggestion, and readiness, calories and protein below.",
   },
   {
-    name: "workout",
-    title: "Log a set in one tap",
-    body: "The current set fills the screen with last time's numbers beside it. Done sets fold away.",
-    alt: "The workout screen on a phone: Barbell Bench Press with large weight and reps fields, last time's result and a Log set button.",
+    name: "nutrition",
+    title: "Food without the fuss",
+    body: "Calorie and protein targets labelled as estimates, quick logging and saved meals. Switch it off if you don't track food.",
+    alt: "The nutrition screen on a phone: today's calorie and protein rings against targets marked as calculated estimates.",
   },
   {
     name: "progress",
@@ -137,7 +136,21 @@ export default function LandingPage() {
                 <p className="text-sm text-subtle">No sign-up. Sample data stays in your browser.</p>
               </div>
             </div>
-            <ProductPreview className="mx-auto w-full max-w-sm animate-rise [animation-delay:120ms] lg:max-w-md" />
+            <figure className="mx-auto w-full max-w-[19rem] animate-rise [animation-delay:120ms] lg:max-w-[21rem]">
+              <picture>
+                <source media="(prefers-color-scheme: light)" srcSet="/screens/workout-light.webp" />
+                <img
+                  src="/screens/workout-dark.webp"
+                  alt="The workout screen on a phone: Barbell Bench Press with large weight and reps fields, last time's result and a Log set button."
+                  width={540}
+                  height={998}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="w-full rounded-2xl bg-surface shadow-pop"
+                />
+              </picture>
+              <figcaption className="mt-3 text-center text-xs text-subtle">The workout screen, with demo data</figcaption>
+            </figure>
           </div>
         </section>
 

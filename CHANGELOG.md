@@ -4,6 +4,20 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ## [Unreleased]
 
+### Changed (redesign, 2026-12-27)
+
+- New "Ember" brand: forward-E mark, ember accent, condensed Archivo display type with Inter for text, tonal surfaces instead of outlined cards, tighter radii.
+- Light theme alongside the dark one; follows the device, with System, Light and Dark in Settings (stored on the device, no flash on load).
+- Workout focus mode: no tab bar, tabs or demo strip while a workout runs; the current set fills the screen with large weight and reps fields and one Log button; logged sets and other exercises fold away; tips, notes and technique sit behind one line; discard moved out of the thumb zone.
+- Dashboard hero draws today's session on the body figure; rest days lead with rest, the next session and a mobility routine; readiness, calories and protein share one row on phones.
+- Landing page: one-line intro, one main button, real product screens.
+
+### Added (redesign)
+
+- Exercise demonstrations drawn in code from joint angles for 13 exercises, checked by form tests; tap to play, stills for reduced motion, thumbnails in the library and swap list.
+- Branded share image.
+- docs/UX_AUDIT.md, docs/EXERCISE_DEMOS.md; brand section in docs/DESIGN_SYSTEM.md.
+
 ### Fixed
 
 - The plan page no longer says the next workout is today on a rest day.

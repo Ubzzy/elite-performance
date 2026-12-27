@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: SCREENSHOTS=1 BRAND_PREVIEW=1 npx playwright test screenshots
+      - run: SCREENSHOTS=1 BOTH_THEMES=1 npx playwright test screenshots
       - name: Publish to ci-screenshots branch
         run: |
           mkdir /tmp/shots && cp -r screenshots/* /tmp/shots/
