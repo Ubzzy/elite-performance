@@ -219,7 +219,7 @@ describe("flushQueue", () => {
   it("does nothing when the queue is empty", async () => {
     const t = target();
     const result = await flushQueue(memoryStorage(), t, USER);
-    expect(result).toEqual({ saved: [], failed: [], error: null });
+    expect(result).toEqual({ saved: [], failed: [], conflicts: [], error: null });
     expect(t.saveSession).not.toHaveBeenCalled();
     expect(t.saveSets).not.toHaveBeenCalled();
   });

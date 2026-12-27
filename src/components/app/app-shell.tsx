@@ -11,6 +11,7 @@ import { DemoBanner } from "./demo-banner";
 import { Wordmark } from "./logo";
 import { MobileHeader, MobileTabBar } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
+import { SyncStatus } from "./sync-status";
 
 const ONBOARDING_PATH = "/app/onboarding";
 const WORKOUT_PATH = "/app/training/workout";
@@ -75,6 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh flex-col md:pl-[var(--sidebar-width)]">
         {focus ? null : <MobileHeader />}
         {mode === "demo" && !focus ? <DemoBanner /> : null}
+        <SyncStatus hidden={focus} />
         <main
           id="main-content"
           tabIndex={-1}

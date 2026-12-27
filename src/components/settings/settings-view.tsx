@@ -3,6 +3,8 @@
 import { PageHeader } from "@/components/app/page-header";
 import { useDataStore } from "@/lib/data/provider";
 
+import { InstallSection } from "@/components/app/install-app";
+
 import { AboutSection, AccountSection } from "./account-section";
 import { DataSection } from "./data-section";
 import {
@@ -25,6 +27,7 @@ export function SettingsView({ version }: { version: string }) {
           <ProfileSection profile={profile} />
           <UnitsSection profile={profile} />
           <ThemeSection />
+          <InstallSection />
           <NutritionSection profile={profile} />
           <ModulesSection profile={profile} />
           <AiSection profile={profile} />

@@ -2,7 +2,9 @@
 
 import { CalendarDays, History, Layers, PartyPopper, Trophy } from "lucide-react";
 import Link from "next/link";
+import * as React from "react";
 
+import { markInstallEligible } from "@/components/app/install-app";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,6 +60,9 @@ export function WorkoutSummary({
 }) {
   const muscles = muscleBreakdown(sets);
   const maxMuscle = muscles[0]?.sets ?? 0;
+  React.useEffect(() => {
+    if (justFinished) markInstallEligible();
+  }, [justFinished]);
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <section

@@ -4,6 +4,12 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ## [Unreleased]
 
+### Added (install and offline, 2026-12-27)
+
+- Installable app: manifest with PNG and maskable icons, iPhone icon, install offer in Settings and once on the dashboard after a finished workout (Share, then Add to Home Screen on iPhone).
+- Service worker: pages and build files stored so the dashboard, plan and a workout open with no signal; offline page for anything else; never stores the coach API or Supabase responses; "Update available" notice that reloads only when tapped and waits until a workout is over.
+- Signed-in reads kept per account on the device; offline workout changes replayed with a version check and a conditional update, so a newer change from another device is never overwritten (both versions shown to choose from); sign-out warns about unsynced changes. Details: docs/OFFLINE.md.
+
 ### Changed (redesign, 2026-12-27)
 
 - New "Ember" brand: forward-E mark, ember accent, condensed Archivo display type with Inter for text, tonal surfaces instead of outlined cards, tighter radii.

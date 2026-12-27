@@ -22,10 +22,42 @@ import { getBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client"
 import type { Profile } from "@/lib/types";
 
 import { clearDemoFlag, isDemoFlagSet, resetDemo as resetDemoData, startDemo } from "./demo-mode";
-import { PENDING_KEY } from "@/lib/training/pending-queue";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { dropUserPending, pendingFor } from "@/lib/training/pending-queue";
+import { browserStorage } from "@/lib/training/use-workout-sync";
+
+import { clearOtherReadCaches, clearReadCache, warmReadCache, withReadCache } from "./offline-cache";
 
 import { LocalDataStore } from "./local-store";
 import type { DataStore, StoreMode } from "./store";
+
+type UnsyncedChoice = "stay" | "keep" | "discard";
+
+function offlineError(error: { name?: string; status?: number }): boolean {
+  return (
+    error.name === "AuthRetryableFetchError" ||
+    error.status === 0 ||
+    (typeof navigator !== "undefined" && navigator.onLine === false)
+  );
+}
+
+/** The signed-in user saved by Supabase on this device, for opening the app offline. */
+function storedSession(): Session | null {
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key || !/^sb-.+-auth-token$/.test(key)) continue;
+      const parsed = JSON.parse(window.localStorage.getItem(key) ?? "null") as {
+        user?: { id?: string };
+      } | null;
+      if (parsed?.user?.id) return parsed as unknown as Session;
+    }
+  } catch {
+    /* storage blocked or unreadable */
+  }
+  return null;
+}
 
 export type DataStoreStatus = "loading" | "ready" | "signed_out";
 
@@ -151,7 +183,10 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
       if (supabase && session?.user) {
         if (userIdRef.current === session.user.id) return; // token refresh etc.
         userIdRef.current = session.user.id;
-        await activate(new SupabaseDataStore(supabase, session.user.id), session.user.email ?? null);
+        clearOtherReadCaches(browserStorage(), session.user.id);
+        const store = withReadCache(new SupabaseDataStore(supabase, session.user.id), browserStorage());
+        await activate(store, session.user.email ?? null);
+        void warmReadCache(store, browserStorage());
         return;
       }
       userIdRef.current = null;
@@ -174,8 +209,13 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         try {
           const supabase = getBrowserSupabase();
           supabaseRef.current = supabase;
-          const { data } = await supabase.auth.getSession();
+          const { data, error } = await supabase.auth.getSession();
           session = data.session;
+          // Offline with an expired access token: Supabase can't refresh it, but the
+          // saved sign-in is still on this device. Open the app on it (reads come
+          // from the per-account cache, writes queue) and let Supabase refresh the
+          // token once the connection is back.
+          if (!session && error && offlineError(error)) session = storedSession();
           const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
             if (cancelled || event === "INITIAL_SESSION") return;
             if (event === "SIGNED_IN" && next) clearDemoFlag();
@@ -207,8 +247,24 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
     return profile;
   }, [state.rawStore, setProfile]);
 
+  const [unsynced, setUnsynced] = React.useState<{
+    count: number;
+    decide: (d: UnsyncedChoice) => void;
+  } | null>(null);
+
   const signOut = React.useCallback(async () => {
     if (state.mode === "supabase" && supabaseRef.current) {
+      const userId = userIdRef.current;
+      const storage = browserStorage();
+      const waiting = userId ? pendingFor(storage, userId).length : 0;
+      let choice: UnsyncedChoice = "keep";
+      if (waiting > 0) {
+        choice = await new Promise<UnsyncedChoice>((resolve) =>
+          setUnsynced({ count: waiting, decide: resolve }),
+        );
+        setUnsynced(null);
+        if (choice === "stay") return;
+      }
       try {
         await supabaseRef.current.auth.signOut();
       } catch (err) {
@@ -216,12 +272,12 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         console.error("Sign-out request failed", err);
       }
       clearDemoFlag();
-      // Don't leave another account's unsynced workout edits in a shared browser.
-      try {
-        window.localStorage.removeItem(PENDING_KEY);
-      } catch {
-        /* storage blocked: nothing to clear */
-      }
+      // Saved reads are this account's data: never leave them for the next person.
+      clearReadCache(storage, userId);
+      // Unsynced sets stay only if the user chose to keep them. They are tagged
+      // with this account's id, so another account on this device never sees or
+      // sends them; they sync when this account signs in again.
+      if (choice === "discard" && userId) dropUserPending(storage, userId);
       toSignedOut("/login");
       return;
     }
@@ -257,7 +313,37 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
     [state, refreshProfile, signOut, enterDemo, resetDemo],
   );
 
-  return <DataStoreContext.Provider value={value}>{children}</DataStoreContext.Provider>;
+  return (
+    <DataStoreContext.Provider value={value}>
+      {children}
+      <Dialog
+        open={!!unsynced}
+        onOpenChange={(o) => {
+          if (!o) unsynced?.decide("stay");
+        }}
+        title="Some sets haven't synced yet"
+        description={
+          unsynced
+            ? `${unsynced.count} ${unsynced.count === 1 ? "change is" : "changes are"} saved only on this device. Stay signed in so ${unsynced.count === 1 ? "it syncs" : "they sync"} when you're back online, or sign out and choose what happens to ${unsynced.count === 1 ? "it" : "them"}.`
+            : undefined
+        }
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => unsynced?.decide("stay")}>
+              Stay signed in
+            </Button>
+            <Button variant="secondary" onClick={() => unsynced?.decide("keep")}>
+              Sign out, keep for later
+            </Button>
+            <Button variant="danger" onClick={() => unsynced?.decide("discard")}>
+              Sign out and delete
+            </Button>
+          </>
+        }
+      />
+    </DataStoreContext.Provider>
+  );
 }
 
 /** Full data-layer state: status, store, mode, profile and session actions. */

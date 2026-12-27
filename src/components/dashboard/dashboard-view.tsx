@@ -3,6 +3,7 @@
 import { AlertTriangle, RotateCcw, SlidersHorizontal } from "lucide-react";
 import * as React from "react";
 
+import { InstallNudge } from "@/components/app/install-app";
 import { PageHeader } from "@/components/app/page-header";
 import { MuscleMapCard } from "@/components/muscle-map/muscle-map-card";
 import { Button } from "@/components/ui/button";
@@ -253,6 +254,9 @@ export function DashboardModules({
 
   return (
     <div className={DASHBOARD_GRID}>
+      <div className="col-span-full empty:hidden">
+        <InstallNudge />
+      </div>
       {visible.map((m, i) => (
         <div
           key={m}

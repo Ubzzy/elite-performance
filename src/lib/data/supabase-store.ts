@@ -45,6 +45,7 @@ import {
   savedMealToRow,
   sessionFromRow,
   sessionToRow,
+  setFromRow,
   sessionWithSetsFromRow,
   setToRow,
   supplementFromRow,
@@ -290,6 +291,67 @@ export class SupabaseDataStore implements DataStore {
     });
     const { error } = await this.client.from("workout_sets").upsert(rows, { onConflict: "id" });
     check("save your sets", error);
+  }
+
+  // Version checks used when replaying writes queued offline (see pending-queue.ts).
+
+  async sessionVersions(ids: string[]): Promise<Map<string, { value: WorkoutSession; updatedAt: string }>> {
+    const out = new Map<string, { value: WorkoutSession; updatedAt: string }>();
+    if (ids.length === 0) return out;
+    const { data, error } = await this.client
+      .from("workout_sessions")
+      .select("*")
+      .eq("user_id", this.userId)
+      .in("id", ids);
+    check("check your workout for changes", error);
+    for (const row of (data ?? []) as WorkoutSessionRow[]) {
+      out.set(row.id, { value: sessionFromRow(row), updatedAt: String(row.updated_at) });
+    }
+    return out;
+  }
+
+  async setVersions(ids: string[]): Promise<Map<string, { value: WorkoutSet; updatedAt: string }>> {
+    const out = new Map<string, { value: WorkoutSet; updatedAt: string }>();
+    if (ids.length === 0) return out;
+    const { data, error } = await this.client
+      .from("workout_sets")
+      .select("*")
+      .eq("user_id", this.userId)
+      .in("id", ids);
+    check("check your sets for changes", error);
+    for (const row of (data ?? []) as WorkoutSetRow[]) {
+      out.set(row.id, { value: setFromRow(row), updatedAt: String(row.updated_at) });
+    }
+    return out;
+  }
+
+  /** Updates only if updated_at still equals `expected`; false when another write got there first. */
+  async saveSessionIfUnchanged(session: WorkoutSession, expected: string): Promise<boolean> {
+    const row: Partial<WorkoutSessionRow> = sessionToRow(session, this.userId);
+    delete row.updated_at;
+    const { data, error } = await this.client
+      .from("workout_sessions")
+      .update(row)
+      .eq("user_id", this.userId)
+      .eq("id", session.id)
+      .eq("updated_at", expected)
+      .select("id");
+    check("save your workout", error);
+    return (data ?? []).length > 0;
+  }
+
+  async saveSetIfUnchanged(set: WorkoutSet, expected: string): Promise<boolean> {
+    const row: Partial<WorkoutSetRow> = setToRow(set, this.userId);
+    delete row.updated_at;
+    const { data, error } = await this.client
+      .from("workout_sets")
+      .update(row)
+      .eq("user_id", this.userId)
+      .eq("id", set.id)
+      .eq("updated_at", expected)
+      .select("id");
+    check("save your sets", error);
+    return (data ?? []).length > 0;
   }
 
   async deleteSet(setId: string): Promise<void> {

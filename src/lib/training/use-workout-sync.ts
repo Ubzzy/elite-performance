@@ -1,18 +1,12 @@
 "use client";
 
+import { flushWithLock } from "./sync-runner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DataStore } from "@/lib/data/store";
 import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 
-import {
-  enqueue,
-  flushQueue,
-  memoryStorage,
-  pendingFor,
-  type PendingOp,
-  type StorageLike,
-} from "./pending-queue";
+import { enqueue, memoryStorage, pendingFor, type PendingOp, type StorageLike } from "./pending-queue";
 
 export type SaveStatus = "pending" | "saved" | "failed";
 
@@ -43,7 +37,7 @@ export function browserStorage(): StorageLike {
 export function queueAndFlush(store: DataStore, ops: PendingOp[]): Promise<void> {
   const storage = browserStorage();
   for (const op of ops) enqueue(storage, op);
-  return flushQueue(storage, store, store.userId).then(() => undefined);
+  return flushWithLock(storage, store, store.userId).then(() => undefined);
 }
 
 export interface WorkoutSync {
@@ -105,7 +99,7 @@ export function useWorkoutSync(store: DataStore): WorkoutSync {
           setOnline(false);
           return pendingFor(s, target.userId).length === 0;
         }
-        const result = await flushQueue(s, target, target.userId);
+        const result = await flushWithLock(s, target, target.userId);
         const stillPending = new Set(pendingFor(s, target.userId).map((e) => e.key));
         setStatuses((prev) => {
           const next = { ...prev };

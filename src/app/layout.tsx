@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
+import { PwaManager } from "@/components/app/pwa-manager";
 import { ToastProvider } from "@/components/ui/toast";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
@@ -72,7 +73,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          <PwaManager />
+        </ToastProvider>
       </body>
     </html>
   );
