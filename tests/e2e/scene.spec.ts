@@ -68,3 +68,37 @@ for (const colorScheme of ["dark", "light"] as const)
         await shoot(page, `${dir}/scene-short-${c.name}`);
       }
     });
+
+// The training plan page: a training day with earlier days done this week (Wednesday), and a rest day.
+const PLAN_CASES = [
+  { name: "legs", at: "2026-12-30T09:00:00" },
+  { name: "rest", at: "2026-12-27T09:00:00" },
+] as const;
+
+for (const colorScheme of ["dark", "light"] as const)
+  for (const c of PLAN_CASES)
+    test(`plan scene: ${colorScheme}, ${c.name}`, async ({ page }, info) => {
+      const project = info.project.name;
+      if (project !== "mobile" && colorScheme === "light") test.skip();
+      const dir = `screenshots/${project}`;
+      mkdirSync(dir, { recursive: true });
+      await page.clock.setFixedTime(new Date(c.at));
+      await page.emulateMedia({ colorScheme });
+      await enterDemo(page);
+      await page.goto("/app/training");
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("heading", { name: "Your week" }).waitFor();
+      await page.waitForTimeout(1200);
+      await shoot(page, `${dir}/plan-${colorScheme}-${c.name}`);
+      if (project === "mobile") {
+        await page.getByRole("heading", { name: "Your week" }).evaluate((el) => el.scrollIntoView());
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: `${dir}/plan-${colorScheme}-${c.name}-week.png` });
+        if (colorScheme === "dark") {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.setViewportSize({ width: 360, height: 640 });
+          await page.waitForTimeout(600);
+          await shoot(page, `${dir}/plan-short-${c.name}`);
+        }
+      }
+    });
