@@ -18,6 +18,7 @@ import {
   resolveConflict,
   type PendingEntry,
 } from "@/lib/training/pending-queue";
+import { syncBannerKind } from "@/lib/training/sync-banner";
 import { flushWithLock } from "@/lib/training/sync-runner";
 import { browserStorage } from "@/lib/training/use-workout-sync";
 import type { WorkoutSession, WorkoutSet } from "@/lib/types";
@@ -104,20 +105,27 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
   if (store.mode !== "supabase") return null;
   const { pending, conflicts, refused, online } = summary;
   const waiting = pending - conflicts.length - refused.length;
+  const kind = syncBannerKind({
+    conflicts: conflicts.length,
+    refused: refused.length,
+    waiting,
+    online,
+    hidden,
+  });
 
   return (
     <>
-      {conflicts.length > 0 || refused.length > 0 || (!hidden && (waiting > 0 || !online)) ? (
+      {kind ? (
         <div
           role="status"
           className={cn(
             "flex min-h-10 items-center gap-2 px-4 text-sm sm:px-6",
-            conflicts.length > 0 || refused.length > 0
+            kind === "conflict" || kind === "refused"
               ? "bg-warning-soft text-foreground"
               : "bg-surface text-muted",
           )}
         >
-          {conflicts.length > 0 ? (
+          {kind === "conflict" ? (
             <>
               <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
               <span className="min-w-0 flex-1">
@@ -129,7 +137,7 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
                 Review
               </Button>
             </>
-          ) : refused.length > 0 ? (
+          ) : kind === "refused" ? (
             <>
               <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
               <span className="min-w-0 flex-1">
@@ -141,7 +149,7 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
                 Fix
               </Button>
             </>
-          ) : !online ? (
+          ) : kind === "offline" ? (
             <>
               <CloudOff className="size-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">
@@ -165,7 +173,7 @@ export function SyncStatus({ hidden }: { hidden: boolean }) {
         </div>
       ) : null}
       <RefusedDialog
-        open={fixing && refused.length > 0}
+        open={fixing && kind === "refused"}
         onOpenChange={setFixing}
         refused={refused}
         onSave={(fixed) => {

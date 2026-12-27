@@ -21,14 +21,20 @@ export interface NutrientInfo {
   grade: EvidenceGrade;
   /** What a supplement can realistically do, and for whom. */
   benefit: string;
-  /** Daily need, upper limit and how people use it, as the sources state. */
+  /** Daily need, upper limit and how people use it, as the sources state, for adults 19–50. */
   usage: string[];
+  /** What changes from age 51, from Health Canada's tables; absent where the card has no age-based values. */
+  from51?: string;
   /** Who should be careful: upper limits, medicine interactions, pregnancy, conditions. */
   careful: string[];
   /** What is specific to Canada. */
   canada: string;
   sourceIds: string[];
 }
+
+/** Shown once above the cards. */
+export const NUTRIENT_AGE_NOTE =
+  "Daily needs and upper limits are for adults 19 to 50 and count food and supplements together. They are not a suggested dose. Where they change from age 51, the card says so.";
 
 export const NUTRIENT_OPTIONAL_NOTE =
   "Optional. Most people get enough from a varied diet, and a blood test ordered by your healthcare provider is the reliable way to know if you are low.";
@@ -46,6 +52,7 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "Daily need: 600 IU (15 µg) for adults up to 70.",
       "Upper limit: 4,000 IU (100 µg) a day from all sources.",
     ],
+    from51: "From age 71 the daily need is 800 IU (20 µg); the upper limit stays 4,000 IU.",
     careful: [
       "Too much, almost always from supplements, raises blood calcium and can cause nausea, weakness, kidney stones and, in extreme cases, kidney failure.",
       "Can interact with orlistat, statins, steroid medicines like prednisone and thiazide diuretics; ask a pharmacist if you take any of these.",
@@ -72,6 +79,8 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "No upper limit has been set, because B12 has a low risk of harm.",
       "Vegans can get it from fortified foods or a supplement.",
     ],
+    from51:
+      "Over 50, Health Canada advises getting B12 mainly from fortified foods or a supplement, because 10 to 30% of older people absorb the B12 in food poorly. The daily need stays 2.4 µg.",
     careful: [
       "Long-term acid-reducing medicines (such as omeprazole) and metformin can lower B12; ask your doctor whether to check it.",
       "Vegans who are pregnant or breastfeeding should make sure they get enough, since the baby depends on it.",
@@ -92,6 +101,7 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "Upper limit: 45 mg a day from all sources.",
       "A ferritin blood test shows low iron stores earlier than the usual haemoglobin test.",
     ],
+    from51: "From age 51 women need 8 mg, the same as men (after menopause); the upper limit stays 45 mg.",
     careful: [
       "Don't take iron without a test: too much is harmful, and people with haemochromatosis should avoid it.",
       "Iron pills are a leading cause of fatal poisoning in children under 6. Keep them locked away.",
@@ -114,6 +124,7 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "Daily need: 400 to 420 mg for men and 310 to 320 mg for women.",
       "Upper limit: 350 mg a day from supplements and medicines only; magnesium in food doesn't count towards it.",
     ],
+    from51: "From age 51: 420 mg for men and 320 mg for women; the 350 mg supplement limit stays.",
     careful: [
       "High supplement doses often cause diarrhoea, nausea and stomach cramps.",
       "If you have kidney disease, ask your doctor first: weak kidneys can't clear extra magnesium.",
@@ -135,6 +146,7 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "Daily need: 11 mg for men and 8 mg for women (11 mg in pregnancy).",
       "Upper limit: 40 mg a day from all sources.",
     ],
+    from51: "From age 51 the values don't change.",
     careful: [
       "50 mg or more a day for weeks can cause low copper, weaker immunity and lower HDL (good) cholesterol.",
       "Can interact with some antibiotics (quinolones, tetracyclines) and penicillamine; thiazide diuretics lower zinc.",
@@ -156,6 +168,7 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "Upper limit: 2,500 mg a day from all sources.",
       "Supplements absorb best at 500 mg or less at a time; calcium carbonate works best with a meal.",
     ],
+    from51: "From age 51 women need 1,200 mg (men from age 71), and the upper limit drops to 2,000 mg.",
     careful: [
       "Can interfere with thyroid medicine (levothyroxine), some antibiotics (quinolones), lithium and the HIV medicine dolutegravir; space them apart as your pharmacist advises.",
       "Large supplement amounts have been linked with kidney stones in some studies; stay under the upper limit.",
@@ -176,6 +189,7 @@ export const NUTRIENTS: readonly NutrientInfo[] = [
       "Daily need: 150 µg (220 µg in pregnancy, 290 µg when breastfeeding).",
       "Upper limit: 1,100 µg a day from all sources.",
     ],
+    from51: "From age 51 the values don't change.",
     careful: [
       "Too much can cause thyroid problems; people with autoimmune thyroid disease can react to amounts safe for others.",
       "Seaweed and kelp supplements vary hugely in iodine, so the dose is hard to know.",

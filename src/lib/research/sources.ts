@@ -629,6 +629,7 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     topics: ["vitamin_d"],
     supports: [
       "Adults 19–50: vitamin D RDA 15 µg (600 IU) and upper limit 100 µg (4,000 IU), assuming minimal sun; vitamin B12 RDA 2.4 µg with no upper limit set.",
+      "Over 70: vitamin D RDA 20 µg (800 IU). Over 50: B12 is best met mainly from fortified foods or a supplement, since 10 to 30 percent of older people may malabsorb food-bound B12.",
     ],
     limitations: "Reference values for healthy populations, not individual advice.",
   },
@@ -645,6 +646,7 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     supports: [
       "Adults 19–50: calcium RDA 1,000 mg (upper limit 2,500 mg); iodine 150 µg (upper limit 1,100 µg); iron 8 mg men, 18 mg women, 27 mg in pregnancy (upper limit 45 mg); zinc 11 mg men, 8 mg women (upper limit 40 mg); magnesium 400–420 mg men, 310–320 mg women.",
       "The magnesium upper limit of 350 mg applies only to magnesium from supplements or medicines, not food and water.",
+      "From 51: calcium upper limit 2,000 mg and RDA 1,200 mg for women (men from 71); iron 8 mg for women (assumed post-menopausal); magnesium 420 mg men, 320 mg women; iodine and zinc unchanged.",
     ],
     limitations: "Reference values for healthy populations, not individual advice.",
   },

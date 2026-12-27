@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isKnownSourceId } from "@/lib/research/sources";
 
-import { NUTRIENTS } from "./nutrients";
+import { NUTRIENT_AGE_NOTE, NUTRIENTS } from "./nutrients";
 
 describe("vitamin and mineral cards", () => {
   it("has the eight cards, each complete and backed by registry sources", () => {
@@ -34,6 +34,17 @@ describe("vitamin and mineral cards", () => {
     for (const n of NUTRIENTS.filter((x) => x.id !== "multivitamin")) {
       expect(n.usage.join(" ")).toMatch(/upper limit/i);
     }
+  });
+
+  it("says which ages the values are for, and what changes from 51", () => {
+    expect(NUTRIENT_AGE_NOTE).toMatch(/adults 19 to 50/);
+    expect(NUTRIENT_AGE_NOTE).toMatch(/from age 51/i);
+    expect(NUTRIENT_AGE_NOTE).toMatch(/not a suggested dose/);
+    for (const n of NUTRIENTS.filter((x) => x.usage.join(" ").match(/Daily need:/))) {
+      expect(n.from51, n.id).toBeTruthy();
+    }
+    const calcium = NUTRIENTS.find((n) => n.id === "calcium")!;
+    expect(calcium.from51).toMatch(/2,000 mg/);
   });
 
   it("never suggests iron without a test, and warns about children", () => {

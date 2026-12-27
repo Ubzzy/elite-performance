@@ -4,7 +4,12 @@ import { AlertTriangle, ChevronDown } from "lucide-react";
 
 import { SourceList } from "@/components/research/source-list";
 import { Badge } from "@/components/ui/badge";
-import { NUTRIENT_OPTIONAL_NOTE, NUTRIENTS, type NutrientInfo } from "@/lib/domain/supplements";
+import {
+  NUTRIENT_AGE_NOTE,
+  NUTRIENT_OPTIONAL_NOTE,
+  NUTRIENTS,
+  type NutrientInfo,
+} from "@/lib/domain/supplements";
 import { EVIDENCE_GRADE_LABEL, EVIDENCE_GRADE_MEANING, sourcesByIds } from "@/lib/research/evidence";
 
 /** One card per common vitamin or mineral, closed until opened. */
@@ -13,6 +18,7 @@ export function NutrientCards() {
     <div className="flex flex-col gap-2">
       <h4 className="font-semibold">Vitamins and minerals, one at a time</h4>
       <p className="text-muted">{NUTRIENT_OPTIONAL_NOTE}</p>
+      <p className="text-muted">{NUTRIENT_AGE_NOTE}</p>
       <ul className="flex flex-col gap-2">
         {NUTRIENTS.map((n) => (
           <li key={n.id}>
@@ -51,11 +57,12 @@ function NutrientCard({ info }: { info: NutrientInfo }) {
           {info.claim} {EVIDENCE_GRADE_MEANING[info.grade]}
         </p>
         <div>
-          <h5 className="mb-1 font-semibold">How it&apos;s used</h5>
+          <h5 className="mb-1 font-semibold">Daily need and limits</h5>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-muted marker:text-subtle">
             {info.usage.map((t) => (
               <li key={t}>{t}</li>
             ))}
+            {info.from51 ? <li>{info.from51}</li> : null}
           </ul>
         </div>
         <div className="rounded-lg border border-warning/30 bg-warning-soft p-3">

@@ -65,7 +65,7 @@ Run on 2026-12-27 on branch `finish-left`, on the machine used to write these do
 
 | Check                | Command               | Result                                                                                                                                                              |
 | -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit tests           | `npx vitest run`      | 72 files, 961 tests passed                                                                                                                                          |
+| Unit tests           | `npx vitest run`      | 73 files, 966 tests passed                                                                                                                                          |
 | Database / RLS tests | `npm run test:db`     | 1 file, 142 tests passed, then the rollback round trip (every rollback newest first, then every migration again) succeeded (PostgreSQL 16, throwaway local cluster) |
 | Typecheck            | `npx tsc --noEmit`    | No errors                                                                                                                                                           |
 | Lint                 | `npx eslint .`        | No problems reported                                                                                                                                                |

@@ -639,7 +639,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
         toast.toast({
           title: "A set wasn't saved",
           description:
-            "One of the numbers is outside what can be stored. It's kept on this device. Use Fix at the top of the app to change it and save.",
+            "One of the numbers is outside what can be stored. It's kept on this device. Open any other page and use Fix to change it and save.",
           tone: "warning",
         });
       } else if (!synced) {

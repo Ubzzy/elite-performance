@@ -76,7 +76,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Evidence**
 
 - TypeScript `strict`; `npx tsc --noEmit` and `npx eslint .` clean.
-- `npx vitest run`: 72 files, 961 tests passed. `npm run test:db`: 142 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
+- `npx vitest run`: 73 files, 966 tests passed. `npm run test:db`: 142 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
 - CI: all jobs passed on `finish-left`; a secret scan (gitleaks) checks every commit (none found in 120), and the first job runs `npm audit --omit=dev --audit-level=high` on production dependencies (0 vulnerabilities found).
 - Pure domain logic with tests beside it; dependency-injected coach handler; 12 ADRs in [decisions/](decisions/README.md).
 - `npx next build` succeeds.
