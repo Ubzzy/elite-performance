@@ -577,8 +577,8 @@ function NutritionScreen({ profile }: { profile: Profile }) {
               <div className="flex flex-col gap-1">
                 <CardTitle>{dayLabel === "Today" ? "Today's food" : `Food · ${dayLabel}`}</CardTitle>
                 <CardDescription>
-                  Each entry shows where its numbers came from: Database, Label, User, or Estimate (rough, not
-                  measured).
+                  Each entry shows where its numbers came from: Verified · database, Verified · label,
+                  User-entered or Estimate (rough, not measured).
                 </CardDescription>
               </div>
               {dayEmpty && yesterdayEntries.length > 0 ? (

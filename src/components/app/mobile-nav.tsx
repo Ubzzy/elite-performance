@@ -55,7 +55,7 @@ export function MobileTabBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium transition-colors",
+                  "relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
                   active ? "text-accent" : "text-muted hover:text-foreground",
                 )}
               >

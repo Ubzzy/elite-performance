@@ -9,7 +9,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { assessReadiness } from "@/lib/domain/recovery";
-import { CHECKIN_SCALES, READINESS_LABEL, type CheckinDraft } from "@/lib/nutrition-ui/recovery";
+import { CHECKIN_SCALES, READINESS_LABEL, type CheckinDraft, type ScaleKey } from "@/lib/nutrition-ui/recovery";
 import type { RecoveryCheckin } from "@/lib/types";
 
 export interface CheckinFormProps {
@@ -24,17 +24,25 @@ export interface CheckinFormProps {
 const VALUES = ["1", "2", "3", "4", "5"] as const;
 type V = (typeof VALUES)[number];
 
-/** A sub-30-second check-in: one stepper, four taps, one switch. */
+/** A sub-30-second check-in: one stepper, four taps (all required), one switch. */
 export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: CheckinFormProps) {
   const id = React.useId();
   const [draft, setDraft] = React.useState<CheckinDraft>(initial);
   const [noteOpen, setNoteOpen] = React.useState(!!initial.note);
   const [saving, setSaving] = React.useState(false);
+  // A new check-in starts with nothing chosen, so an untouched rating is never
+  // saved as if it were an answer. Editing starts from the saved answers.
+  const [chosen, setChosen] = React.useState<ReadonlySet<ScaleKey>>(
+    () => new Set(editing ? CHECKIN_SCALES.map((s) => s.key) : []),
+  );
+  const complete = chosen.size === CHECKIN_SCALES.length;
+  const left = CHECKIN_SCALES.length - chosen.size;
 
   const preview = assessReadiness(draft, recent);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!complete) return;
     setSaving(true);
     try {
       await onSubmit(draft);
@@ -60,6 +68,7 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
 
       {CHECKIN_SCALES.map((scale) => {
         const value = draft[scale.key];
+        const picked = chosen.has(scale.key);
         return (
           <div key={scale.key} className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-2">
@@ -67,14 +76,17 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
                 {scale.label}
               </span>
               <span className="text-sm font-semibold text-foreground" aria-hidden="true">
-                {scale.labels[value - 1]}
+                {picked ? scale.labels[value - 1] : <span className="font-normal text-subtle">Not chosen</span>}
               </span>
             </div>
             <Segmented<V>
               label={`${scale.label}, 1 ${scale.labels[0]} to 5 ${scale.labels[4]}`}
               block
-              value={String(value) as V}
-              onValueChange={(v) => setDraft((d) => ({ ...d, [scale.key]: Number(v) }))}
+              value={(picked ? String(value) : "") as V}
+              onValueChange={(v) => {
+                setDraft((d) => ({ ...d, [scale.key]: Number(v) }));
+                setChosen((prev) => new Set(prev).add(scale.key));
+              }}
               options={VALUES.map((v, i) => ({
                 value: v,
                 label: v,
@@ -124,8 +136,14 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
       )}
 
       <p className="text-sm text-muted" aria-live="polite">
-        Estimated readiness: <span className="tabular font-semibold text-foreground">{preview.score}</span> ·{" "}
-        {READINESS_LABEL[preview.level]}
+        {complete ? (
+          <>
+            Estimated readiness: <span className="tabular font-semibold text-foreground">{preview.score}</span> ·{" "}
+            {READINESS_LABEL[preview.level]}
+          </>
+        ) : (
+          `Choose ${left === 1 ? "the last rating" : `${left} more ratings`} to see your readiness estimate.`
+        )}
       </p>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -134,7 +152,7 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
             Cancel
           </Button>
         ) : null}
-        <Button type="submit" size="lg" block loading={saving} className="sm:w-auto sm:flex-1">
+        <Button type="submit" size="lg" block loading={saving} disabled={!complete} className="sm:w-auto sm:flex-1">
           {editing ? "Update check-in" : "Save check-in"}
         </Button>
       </div>

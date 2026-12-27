@@ -61,6 +61,13 @@ test.describe("critical journeys (demo mode)", () => {
     const save = page.getByRole("button", { name: /(Save|Update) check-in/i });
     await expect(edit.or(save).first()).toBeVisible();
     if (await edit.isVisible()) await edit.click();
+    else {
+      // A new check-in needs all four ratings before it can be saved.
+      await expect(save).toBeDisabled();
+      for (const name of ["Sleep quality", "Energy", "Soreness", "Stress"]) {
+        await page.getByRole("radiogroup", { name: new RegExp(`^${name}`) }).getByRole("radio").nth(2).click();
+      }
+    }
     await save.click();
     await expect(page.getByText(/estimate/i).first()).toBeVisible();
   });

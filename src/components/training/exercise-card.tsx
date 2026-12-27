@@ -33,6 +33,7 @@ import {
   repsUnit,
   tracksEffort,
   tracksLoad,
+  weightStart,
   weightStep,
 } from "@/lib/training/workout";
 import type { PlannedExercise, ProgressionSuggestion, UnitSystem, WorkoutSet } from "@/lib/types";
@@ -185,7 +186,7 @@ export function ExerciseCard({
         </span>
         <div className="min-w-0 flex-1">
           {active ? (
-            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Now</p>
+            <p className="mb-0.5 text-xs font-semibold uppercase tracking-wider text-accent">Now</p>
           ) : null}
           <h2 id={headingId} className="text-lg font-semibold leading-tight tracking-tight">
             {name}
@@ -337,6 +338,7 @@ export function ExerciseCard({
               record={records?.get(set.id)}
               units={units}
               weightStep={step}
+              weightStart={weightStart(exercise, units)}
               showLoad={load}
               showRir={effort}
               repsUnit={unit}

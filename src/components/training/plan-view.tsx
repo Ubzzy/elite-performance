@@ -395,7 +395,11 @@ function TodayHero({
   );
   const tomorrow = new Date(date);
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const next = nextTrainingDay(plan, doneToday || today?.kind !== "training" ? tomorrow : date);
+  // The search starts tomorrow when today is done or not a training day, so
+  // its daysAway counts from tomorrow; nextIn counts from today.
+  const fromTomorrow = Boolean(doneToday || today?.kind !== "training");
+  const next = nextTrainingDay(plan, fromTomorrow ? tomorrow : date);
+  const nextIn = next ? next.daysAway + (fromTomorrow ? 1 : 0) : 0;
   const startable = plan.days.filter((d) => d.exercises.length > 0);
 
   let content: React.ReactNode;
@@ -447,11 +451,11 @@ function TodayHero({
     );
   } else {
     const nextLabel = next
-      ? next.daysAway === 0
+      ? nextIn === 0
         ? `Next: ${next.day.title} today`
-        : next.daysAway === 1
+        : nextIn === 1
           ? `Next: ${next.day.title} tomorrow`
-          : `Next: ${weekdayLabel(next.day.weekday)} in ${next.daysAway} days`
+          : `Next: ${weekdayLabel(next.day.weekday)} in ${nextIn} days`
       : "No training days scheduled";
     const eyebrow = doneToday
       ? "Today's workout is done"

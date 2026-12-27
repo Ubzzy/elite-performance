@@ -21,6 +21,8 @@ export interface StepperProps {
   placeholder?: string;
   /** Decimal places kept when stepping (default inferred from step). */
   precision?: number;
+  /** Value an empty field jumps to on its first + (default: the minimum). */
+  emptyStart?: number;
   size?: "md" | "lg";
   disabled?: boolean;
   id?: string;
@@ -60,6 +62,7 @@ export function Stepper({
   unit,
   placeholder = "–",
   precision,
+  emptyStart,
   size = "lg",
   disabled = false,
   id,
@@ -87,16 +90,53 @@ export function Stepper({
     onValueChange(v);
   }
 
+  // The latest value, for repeats started by a held button.
+  const valueRef = React.useRef(value);
+  React.useLayoutEffect(() => {
+    valueRef.current = value;
+  });
+
   function bump(direction: 1 | -1) {
-    if (value == null) {
-      commit(direction === 1 ? Math.max(min, 0) : min);
-      return;
-    }
-    commit(value + direction * step);
+    const current = valueRef.current;
+    let next: number;
+    if (current == null) next = direction === 1 ? (emptyStart ?? Math.max(min, 0)) : min;
+    else next = current + direction * step;
+    const v = round(clamp(next));
+    valueRef.current = v;
+    commit(v);
+  }
+
+  // Press and hold − / + to repeat: a short pause, then faster steps.
+  const repeat = React.useRef<{ timer: ReturnType<typeof setTimeout> | null; count: number }>({
+    timer: null,
+    count: 0,
+  });
+  const stopRepeat = React.useCallback(() => {
+    if (repeat.current.timer) clearTimeout(repeat.current.timer);
+    repeat.current = { timer: null, count: 0 };
+  }, []);
+  React.useEffect(() => stopRepeat, [stopRepeat]);
+
+  function startRepeat(direction: 1 | -1) {
+    stopRepeat();
+    bump(direction);
+    const tick = () => {
+      repeat.current.count += 1;
+      bump(direction);
+      const delay = repeat.current.count > 8 ? 60 : 120;
+      repeat.current.timer = setTimeout(tick, delay);
+    };
+    repeat.current.timer = setTimeout(tick, 400);
+  }
+
+  function pointerDown(e: React.PointerEvent<HTMLButtonElement>, direction: 1 | -1) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    startRepeat(direction);
   }
 
   const btn = cn(
-    "inline-flex shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-foreground",
+    "inline-flex shrink-0 touch-manipulation select-none items-center justify-center rounded-lg border border-border bg-surface-2 text-foreground",
     "transition-colors hover:bg-surface-3 active:bg-surface-3 disabled:opacity-40 disabled:pointer-events-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     size === "lg" ? "size-14 [&_svg]:size-6" : "size-11 [&_svg]:size-5",
@@ -111,7 +151,16 @@ export function Stepper({
         <button
           type="button"
           className={btn}
-          onClick={() => bump(-1)}
+          onPointerDown={(e) => pointerDown(e, -1)}
+          onPointerUp={stopRepeat}
+          onPointerLeave={stopRepeat}
+          onPointerCancel={stopRepeat}
+          onContextMenu={(e) => e.preventDefault()}
+          // Keyboard (Enter / Space) arrives as a click with detail 0; pointer
+          // presses were already handled on pointer down.
+          onClick={(e) => {
+            if (e.detail === 0) bump(-1);
+          }}
           disabled={disabled || (value != null && value <= min)}
           aria-label={`Decrease ${label} by ${step}`}
           aria-controls={inputId}
@@ -147,6 +196,8 @@ export function Stepper({
               setLastValue(v);
               onValueChange(v);
             }}
+            // Select the number on focus, so typing replaces it.
+            onFocus={(e) => e.currentTarget.select()}
             onBlur={() => {
               const parsed = draftValue(draft);
               commit(parsed === undefined ? null : parsed);
@@ -163,8 +214,8 @@ export function Stepper({
               }
             }}
             className={cn(
-              "tabular w-full rounded-lg border border-border bg-surface-2 text-center font-semibold text-foreground",
-              "placeholder:text-subtle hover:border-border-strong focus-visible:border-accent focus-visible:outline-none",
+              "tabular w-full rounded-lg border border-field-border bg-surface-2 text-center font-semibold text-foreground",
+              "placeholder:text-subtle hover:border-muted focus-visible:border-accent focus-visible:outline-none",
               "focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50",
               size === "lg" ? "h-14 text-xl" : "h-11 text-base",
               unit && "pr-10",
@@ -182,7 +233,16 @@ export function Stepper({
         <button
           type="button"
           className={btn}
-          onClick={() => bump(1)}
+          onPointerDown={(e) => pointerDown(e, 1)}
+          onPointerUp={stopRepeat}
+          onPointerLeave={stopRepeat}
+          onPointerCancel={stopRepeat}
+          onContextMenu={(e) => e.preventDefault()}
+          // Keyboard (Enter / Space) arrives as a click with detail 0; pointer
+          // presses were already handled on pointer down.
+          onClick={(e) => {
+            if (e.detail === 0) bump(1);
+          }}
           disabled={disabled || (value != null && value >= max)}
           aria-label={`Increase ${label} by ${step}`}
           aria-controls={inputId}

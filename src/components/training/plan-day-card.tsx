@@ -47,7 +47,7 @@ export function PlanDayCard({
         >
           {weekdayLabel(day.weekday, "short")}
         </span>
-        {isToday ? <span className="text-[0.7rem] font-medium text-accent">Today</span> : null}
+        {isToday ? <span className="text-xs font-medium text-accent">Today</span> : null}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">

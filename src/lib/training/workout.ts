@@ -141,6 +141,19 @@ export function weightStep(
   return inc;
 }
 
+/**
+ * Where an empty weight field starts on its first +: the empty bar for
+ * barbell lifts (20 kg / 45 lb), otherwise four steps, so a first session
+ * needs a few taps instead of dozens.
+ */
+export function weightStart(
+  exercise: Pick<Exercise, "loadIncrementKg" | "equipment"> | undefined,
+  units: UnitSystem,
+): number {
+  if (exercise?.equipment.includes("barbell")) return units === "imperial" ? 45 : 20;
+  return weightStep(exercise, units) * 4;
+}
+
 // ---------------------------------------------------------------------------
 // History
 // ---------------------------------------------------------------------------
@@ -271,8 +284,8 @@ export function appendSet(
 
 /**
  * After a set is completed, later sets of the same exercise that the user has
- * not edited follow its load (people often adjust on the first set). Returns
- * only the sets that changed.
+ * not edited follow its load and reps (people often adjust on the first set,
+ * and the next set usually repeats it). Returns only the sets that changed.
  */
 export function carryForward(
   sets: WorkoutSet[],
@@ -288,9 +301,9 @@ export function carryForward(
         !s.completed &&
         !s.isWarmup &&
         !touched.has(s.id) &&
-        s.weightKg !== completed.weightKg,
+        (s.weightKg !== completed.weightKg || s.reps !== completed.reps),
     )
-    .map((s) => ({ ...s, weightKg: completed.weightKg }));
+    .map((s) => ({ ...s, weightKg: completed.weightKg, reps: completed.reps }));
 }
 
 /** Renumbers an exercise's sets 1..n in their current order. */

@@ -3,9 +3,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const fieldBase = [
-  "w-full rounded-lg border border-border bg-surface-2 px-3.5 text-base text-foreground sm:text-sm",
+  "w-full rounded-lg border border-field-border bg-surface-2 px-3.5 text-base text-foreground sm:text-sm",
   "placeholder:text-subtle transition-[border-color,box-shadow] duration-150",
-  "hover:border-border-strong focus-visible:border-accent focus-visible:outline-none",
+  "hover:border-muted focus-visible:border-accent focus-visible:outline-none",
   "focus-visible:ring-2 focus-visible:ring-accent/40",
   "disabled:cursor-not-allowed disabled:opacity-50",
   "aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:ring-danger/40",

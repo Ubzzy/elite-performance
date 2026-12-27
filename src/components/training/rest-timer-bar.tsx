@@ -1,6 +1,7 @@
 "use client";
 
-import { Minus, Pause, Play, Plus, SkipForward, Timer } from "lucide-react";
+import { BellRing, Minus, Pause, Play, Plus, SkipForward, Timer, X } from "lucide-react";
+import * as React from "react";
 
 import type { RestTimer } from "@/lib/training/use-rest-timer";
 import { formatClock } from "@/lib/training/workout";
@@ -12,11 +13,47 @@ import { formatClock } from "@/lib/training/workout";
  */
 export function RestTimerBar({ timer }: { timer: RestTimer }) {
   const pct = timer.total > 0 ? Math.min(100, Math.max(0, (timer.remaining / timer.total) * 100)) : 0;
+  const visible = timer.active || timer.over !== null;
+
+  // Toasts read this offset so they sit above the bar instead of covering it.
+  React.useEffect(() => {
+    if (!visible) return;
+    const root = document.documentElement;
+    root.style.setProperty("--rest-bar-offset", "5.25rem");
+    return () => {
+      root.style.removeProperty("--rest-bar-offset");
+    };
+  }, [visible]);
+
   return (
     <>
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {timer.announcement}
       </div>
+      {!timer.active && timer.over ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height)+var(--safe-bottom)+0.5rem)] z-40 px-3 md:bottom-4 md:left-[var(--sidebar-width)] md:px-6">
+          <section
+            aria-label="Rest over"
+            className="pointer-events-auto mx-auto flex max-w-3xl animate-rise items-center gap-3 rounded-2xl border border-accent/50 bg-accent-soft p-2 pl-4 shadow-pop backdrop-blur"
+          >
+            <BellRing className="size-5 shrink-0 text-accent" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-base leading-tight font-bold text-foreground">Rest over</p>
+              <p className="truncate text-sm text-muted">
+                {timer.over.label ? `Next: ${timer.over.label}` : "Time for your next set"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={timer.dismiss}
+              aria-label="Dismiss rest over"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-3 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </section>
+        </div>
+      ) : null}
       {timer.active ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height)+var(--safe-bottom)+0.5rem)] z-40 px-3 md:bottom-4 md:left-[var(--sidebar-width)] md:px-6">
           <section

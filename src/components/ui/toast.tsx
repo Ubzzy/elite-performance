@@ -11,7 +11,10 @@ export interface ToastOptions {
   title: string;
   description?: string;
   tone?: ToastTone;
-  /** Milliseconds before auto-dismiss; 0 keeps it until dismissed. Default 4000. */
+  /**
+   * Milliseconds before auto-dismiss; 0 keeps it until dismissed. Default
+   * 4000, and at least 10000 when the toast has an action such as Undo.
+   */
   duration?: number;
   action?: { label: string; onClick: () => void };
 }
@@ -48,33 +51,56 @@ const MAX_VISIBLE = 3;
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = React.useState<ToastItem[]>([]);
   const nextId = React.useRef(1);
-  const timers = React.useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const timers = React.useRef(
+    new Map<number, { timer: ReturnType<typeof setTimeout> | null; endsAt: number; left: number }>(),
+  );
 
   const dismiss = React.useCallback((id: number) => {
     const t = timers.current.get(id);
-    if (t) clearTimeout(t);
+    if (t?.timer) clearTimeout(t.timer);
     timers.current.delete(id);
     setItems((prev) => prev.filter((i) => i.id !== id));
   }, []);
+
+  const schedule = React.useCallback(
+    (id: number, ms: number) => {
+      timers.current.set(id, { timer: setTimeout(() => dismiss(id), ms), endsAt: Date.now() + ms, left: ms });
+    },
+    [dismiss],
+  );
+
+  /** Hold every auto-dismiss while a toast is hovered, focused or touched (WCAG 2.2.1). */
+  const pauseAll = React.useCallback(() => {
+    for (const t of timers.current.values()) {
+      if (!t.timer) continue;
+      clearTimeout(t.timer);
+      t.timer = null;
+      t.left = Math.max(1500, t.endsAt - Date.now());
+    }
+  }, []);
+  const resumeAll = React.useCallback(() => {
+    for (const [id, t] of timers.current) if (!t.timer) schedule(id, t.left);
+  }, [schedule]);
 
   const toast = React.useCallback(
     (options: ToastOptions) => {
       const id = nextId.current++;
       setItems((prev) => [...prev, { ...options, id }].slice(-MAX_VISIBLE));
-      const duration = options.duration ?? 4000;
-      if (duration > 0)
-        timers.current.set(
-          id,
-          setTimeout(() => dismiss(id), duration),
-        );
+      const requested = options.duration ?? 4000;
+      // Give people time to reach an Undo.
+      const duration = requested > 0 && options.action ? Math.max(requested, 10_000) : requested;
+      if (duration > 0) schedule(id, duration);
       return id;
     },
-    [dismiss],
+    [schedule],
   );
 
   React.useEffect(() => {
     const map = timers.current;
-    return () => map.forEach((t) => clearTimeout(t));
+    return () =>
+      map.forEach((t) => {
+        if (t.timer) clearTimeout(t.timer);
+      });
   }, []);
 
   const value = React.useMemo<ToastContextValue>(
@@ -96,7 +122,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         aria-label="Notifications"
         aria-live="polite"
         aria-relevant="additions"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height)+var(--safe-bottom)+0.75rem)] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6 md:items-end md:px-6"
+        onPointerEnter={pauseAll}
+        onPointerLeave={resumeAll}
+        onFocus={pauseAll}
+        onBlur={resumeAll}
+        onTouchStart={pauseAll}
+        // Sits above the rest timer while it is showing (see RestTimerBar).
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height)+var(--safe-bottom)+0.75rem+var(--rest-bar-offset,0px))] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-[calc(1.5rem+var(--rest-bar-offset,0px))] md:items-end md:px-6"
       >
         {items.map((item) => {
           const tone = item.tone ?? "info";
@@ -117,7 +149,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                       item.action?.onClick();
                       dismiss(item.id);
                     }}
-                    className="mt-2 text-sm font-semibold text-accent hover:underline"
+                    className="-ml-2 mt-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:bg-surface-3"
                   >
                     {item.action.label}
                   </button>
@@ -127,7 +159,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="-m-2 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-3 hover:text-foreground"
+                className="-m-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-3 hover:text-foreground"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

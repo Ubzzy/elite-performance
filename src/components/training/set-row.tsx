@@ -21,6 +21,8 @@ export interface SetRowProps {
   previousSet?: Pick<WorkoutSet, "weightKg" | "reps"> | null;
   units: UnitSystem;
   weightStep: number;
+  /** Where an empty weight field starts on its first +. */
+  weightStart?: number;
   showLoad: boolean;
   showRir: boolean;
   repsUnit: "reps" | "min";
@@ -87,6 +89,7 @@ export const SetRow = React.memo(function SetRow({
   previousSet,
   units,
   weightStep,
+  weightStart,
   showLoad,
   showRir,
   repsUnit,
@@ -182,7 +185,7 @@ export const SetRow = React.memo(function SetRow({
         </div>
         {record ? (
           <span
-            className="inline-flex shrink-0 animate-pop items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground"
+            className="inline-flex shrink-0 animate-pop items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-foreground"
             title={liveRecordText(record, units)}
           >
             <Trophy className="size-3" aria-hidden="true" />
@@ -211,6 +214,7 @@ export const SetRow = React.memo(function SetRow({
               value={set.weightKg === null ? null : fromKg(set.weightKg, units)}
               onValueChange={(v) => onChange({ weightKg: v === null ? null : toKg(v, units) })}
               step={weightStep}
+              emptyStart={weightStart}
               precision={1}
               min={0}
               max={units === "imperial" ? 2000 : 900}
@@ -274,7 +278,7 @@ export const SetRow = React.memo(function SetRow({
         <div className="mt-2 flex items-center gap-2">
           <span id={rirLabelId} className="w-14 shrink-0 text-xs leading-tight text-muted">
             Reps left
-            <span className="block text-[10px] uppercase tracking-wider text-subtle">RIR</span>
+            <span className="block text-xs uppercase tracking-wider text-subtle">RIR</span>
             <span className="sr-only">
               {" "}
               in reserve, {exerciseName} {setName}
@@ -295,7 +299,7 @@ export const SetRow = React.memo(function SetRow({
                   aria-label={n === 4 ? "4 or more" : String(n)}
                   onClick={() => onChange({ rir: selected ? null : n })}
                   className={cn(
-                    "tabular inline-flex h-10 items-center justify-center rounded-md text-sm font-semibold transition-colors duration-150",
+                    "tabular inline-flex h-11 items-center justify-center rounded-md text-sm font-semibold transition-colors duration-150",
                     "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
                     selected
                       ? "bg-accent text-accent-foreground shadow-sm"

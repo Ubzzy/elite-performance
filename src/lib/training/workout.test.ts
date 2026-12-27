@@ -6,6 +6,7 @@ import type { Exercise, PlannedExercise, SessionWithSets, WorkoutSession, Workou
 import {
   appendSet,
   carryForward,
+  weightStart,
   describeTarget,
   exerciseStats,
   formatClock,
@@ -221,6 +222,23 @@ describe("prefill", () => {
     const changed = carryForward([a, b, c, d], a, new Set([c.id]));
     expect(changed.map((s) => [s.id, s.weightKg])).toEqual([[b.id, 82.5]]);
     expect(carryForward([a, b], { ...a, isWarmup: true }, new Set())).toEqual([]);
+  });
+
+  it("carries the reps just done forward too, so the next set repeats it", () => {
+    const a = set({ setNumber: 1, weightKg: 80, reps: 7, completed: true });
+    const b = set({ setNumber: 2, weightKg: 80, reps: 8, completed: false });
+    expect(carryForward([a, b], a, new Set()).map((s) => [s.weightKg, s.reps])).toEqual([[80, 7]]);
+    // Nothing to change when the next set already matches.
+    expect(carryForward([a, { ...b, reps: 7 }], a, new Set())).toEqual([]);
+  });
+
+  it("starts an empty weight at the bar for barbell lifts, otherwise four steps in", () => {
+    const bar = { loadIncrementKg: 2.5, equipment: ["barbell", "bench"] } as never;
+    const db = { loadIncrementKg: 2, equipment: ["dumbbell"] } as never;
+    expect(weightStart(bar, "metric")).toBe(20);
+    expect(weightStart(bar, "imperial")).toBe(45);
+    expect(weightStart(db, "metric")).toBe(8);
+    expect(weightStart(undefined, "metric")).toBe(10);
   });
 
   it("renumbers sets after a removal", () => {

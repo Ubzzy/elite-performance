@@ -107,7 +107,7 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
       ) : (
         <div className="hidden flex-col gap-3 @3xs:flex">
           <p className="text-sm text-muted">
-            How did you sleep, and how do you feel? Four quick sliders give today&apos;s readiness estimate.
+            How did you sleep, and how do you feel? Four quick ratings give today&apos;s readiness estimate.
           </p>
           <Link href="/app/recovery" className={buttonVariants({ className: "w-full @sm:w-fit" })}>
             <Timer aria-hidden="true" />
