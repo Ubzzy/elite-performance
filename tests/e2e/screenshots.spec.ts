@@ -16,6 +16,11 @@ const PAGES: [string, string][] = [
   ["library", "/app/training/library"],
 ];
 
+const FULL_PAGES: [string, string][] = [
+  ["dashboard", "/app"],
+  ["review", "/app/review"],
+];
+
 test("capture screenshots", async ({ page }, info) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -26,5 +31,13 @@ test("capture screenshots", async ({ page }, info) => {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1200); // charts animate in
     await page.screenshot({ path: `screenshots/${info.project.name}/${name}.png`, fullPage: false });
+  }
+  // Whole-page captures show how far each screen scrolls.
+  for (const [name, path] of FULL_PAGES) {
+    const res = await page.goto(path);
+    if (!res || res.status() >= 400) continue;
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `screenshots/${info.project.name}/${name}-full.png`, fullPage: true });
   }
 });

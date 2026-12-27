@@ -14,6 +14,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /(screenshots|mobile)\.spec\.ts/ },
+    { name: "tablet", use: { ...devices["iPad Mini"] }, testMatch: /screenshots\.spec\.ts/ },
   ],
   webServer: {
     // Expects `npm run build` to have run first.
