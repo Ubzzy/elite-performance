@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Stat } from "@/components/ui/stat";
 import { parseIsoDate, sessionLocalDate } from "@/lib/domain/coach/context";
-import { findPersonalRecords, getExercise } from "@/lib/domain/training";
+import { amountRecordLabel, findPersonalRecords, getExercise, recordAmount } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import { recordTimeline, type RecordEvent, type RecordKind, type RecordValue } from "@/lib/training/records";
 import type { PersonalRecord, Profile, SessionWithSets, UnitSystem } from "@/lib/types";
@@ -38,13 +38,19 @@ const KIND_LABEL: Record<RecordKind, string> = {
 
 const nameOf = (id: string) => getExercise(id)?.name ?? id.replace(/-/g, " ");
 
-function valueText(kind: RecordKind, value: number, units: UnitSystem): string {
-  return kind === "reps_at_weight" ? `${value} reps` : formatWeight(value, units);
+function valueText(kind: RecordKind, value: number, units: UnitSystem, exerciseId: string): string {
+  return kind === "reps_at_weight" ? recordAmount(exerciseId, value) : formatWeight(value, units);
 }
 
-function deltaText(r: RecordValue, units: UnitSystem): string {
+function kindLabel(kind: RecordKind, exerciseId: string): string {
+  return kind === "reps_at_weight" ? amountRecordLabel(exerciseId) : KIND_LABEL[kind];
+}
+
+function deltaText(r: RecordValue, units: UnitSystem, exerciseId: string): string {
   const d = r.value - r.previous;
-  return r.kind === "reps_at_weight" ? `+${d} ${d === 1 ? "rep" : "reps"}` : `+${formatWeight(d, units)}`;
+  if (r.kind !== "reps_at_weight") return `+${formatWeight(d, units)}`;
+  const text = recordAmount(exerciseId, d);
+  return `+${d === 1 && text.endsWith(" reps") ? "1 rep" : text}`;
 }
 
 function setText(e: RecordEvent, units: UnitSystem): string {
@@ -208,15 +214,16 @@ export function RecordsTab({ profile, range, today, sessions }: RecordsTabProps)
                                 key={r.kind}
                                 className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-xs"
                               >
-                                <span className="text-muted">{KIND_LABEL[r.kind]}</span>
+                                <span className="text-muted">{kindLabel(r.kind, e.exerciseId)}</span>
                                 <span className="tabular font-semibold text-foreground">
-                                  {valueText(r.kind, r.value, units)}
+                                  {valueText(r.kind, r.value, units, e.exerciseId)}
                                 </span>
                                 <span className="tabular font-medium text-success">
-                                  {deltaText(r, units)}
+                                  {deltaText(r, units, e.exerciseId)}
                                   <span className="sr-only">
                                     {" "}
-                                    over the previous best of {valueText(r.kind, r.previous, units)}
+                                    over the previous best of{" "}
+                                    {valueText(r.kind, r.previous, units, e.exerciseId)}
                                   </span>
                                 </span>
                               </li>

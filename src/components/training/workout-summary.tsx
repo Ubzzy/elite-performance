@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stat, StatGroup } from "@/components/ui/stat";
-import { getExercise } from "@/lib/domain/training";
+import { amountRecordLabel, getExercise, recordAmount } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import { muscleLabel } from "@/lib/training/labels";
 import { muscleBreakdown } from "@/lib/training/records";
@@ -27,11 +27,14 @@ function prText(pr: PersonalRecord, units: UnitSystem): { label: string; detail:
     case "weight":
       return {
         label: `${name}: heaviest set ${formatWeight(pr.value, units)}`,
-        detail: `for ${pr.reps} reps`,
+        detail: `for ${recordAmount(pr.exerciseId, pr.reps ?? 0)}`,
       };
     case "reps_at_weight":
     default:
-      return { label: `${name}: ${pr.value} reps`, detail: "most reps in a set" };
+      return {
+        label: `${name}: ${recordAmount(pr.exerciseId, pr.value)}`,
+        detail: `${amountRecordLabel(pr.exerciseId).toLowerCase()} in a set`,
+      };
   }
 }
 

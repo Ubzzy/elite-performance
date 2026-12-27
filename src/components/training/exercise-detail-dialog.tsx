@@ -15,7 +15,7 @@ import { findPersonalRecords, getExercise, isExerciseAllowed } from "@/lib/domai
 import { formatWeight } from "@/lib/domain/units";
 import { useAsync } from "@/lib/hooks/use-async";
 import { EXERCISE_KIND_LABELS, LIMITATION_TEXT, muscleLabel, weekdayLabel } from "@/lib/training/labels";
-import { exerciseStats, formatSetResult, repsUnit } from "@/lib/training/workout";
+import { exerciseStats, formatSetResult } from "@/lib/training/workout";
 import type { Exercise, MuscleGroup, SessionWithSets, UnitSystem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -285,7 +285,6 @@ function summarize(history: SessionWithSets[], exerciseId: string): HistorySumma
 function HistorySection({ exercise, units }: { exercise: Exercise; units: UnitSystem }) {
   const store = useStore();
   const history = useAsync(() => store.listExerciseHistory(exercise.id, 200), [store, exercise.id]);
-  const unit = repsUnit(exercise);
   const summary = history.data ? summarize(history.data, exercise.id) : null;
 
   return (
@@ -324,7 +323,7 @@ function HistorySection({ exercise, units }: { exercise: Exercise; units: UnitSy
             <div>
               <dt className="text-muted">{summary.bestSet.weightKg ? "Heaviest set" : "Best set"}</dt>
               <dd className="tabular mt-0.5 font-semibold">
-                {formatSetResult(summary.bestSet, units, unit)}
+                {formatSetResult(summary.bestSet, units, exercise)}
                 <span className="block text-xs font-normal text-subtle">
                   {formatDay(summary.bestSet.achievedOn)}
                 </span>
@@ -336,7 +335,7 @@ function HistorySection({ exercise, units }: { exercise: Exercise; units: UnitSy
             <dd className="tabular mt-0.5 font-semibold">
               {formatDay(summary.last.session.startedAt)}
               <span className="block text-xs font-normal text-subtle">
-                {summary.last.sets.map((s) => formatSetResult(s, units, unit)).join(", ")}
+                {summary.last.sets.map((s) => formatSetResult(s, units, exercise)).join(", ")}
               </span>
             </dd>
           </div>

@@ -10,7 +10,13 @@
  *
  * Pure and framework-free.
  */
-import { estimate1RM, findPersonalRecords, workingSets } from "@/lib/domain/training";
+import {
+  e1rmApplies,
+  estimate1RM,
+  recordsApply,
+  findPersonalRecords,
+  workingSets,
+} from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import type { SessionWithSets, UnitSystem, WorkoutSet } from "@/lib/types";
 
@@ -111,14 +117,14 @@ export function liveRecords(
   for (const set of ordered) {
     if (!set.completed || set.isWarmup || set.reps === null || !(set.reps > 0)) continue;
     const history = histories[set.exerciseId];
-    if (history === undefined) continue;
+    if (history === undefined || !recordsApply(set.exerciseId)) continue;
     let state = running.get(set.exerciseId);
     if (!state) {
       const pre = bestsFromHistory(history, set.exerciseId);
       state = { pre, now: pre };
       running.set(set.exerciseId, state);
     }
-    const kinds = beatsBests(set, state.now);
+    const kinds = beatsBests(set, state.now).filter((k) => k !== "e1rm" || e1rmApplies(set.exerciseId));
     if (kinds.length > 0) {
       const previous: LivePr["previous"] = {};
       const value: LivePr["value"] = {};

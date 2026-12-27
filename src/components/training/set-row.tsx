@@ -6,10 +6,11 @@ import * as React from "react";
 import { Stepper } from "@/components/ui/stepper";
 import { formatWeight, fromKg, kgToLb, lbToKg, toKg, unitLabels } from "@/lib/domain/units";
 import { loadableLb } from "@/lib/domain/training/progression";
+import { MEASURES, setMeasure } from "@/lib/domain/training/measures";
 import type { LivePr } from "@/lib/training/live-pr";
 import { missingLoad } from "@/lib/training/workout";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
-import type { UnitSystem, WorkoutSet } from "@/lib/types";
+import type { ExerciseMeasure, UnitSystem, WorkoutSet } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { PlateLine } from "./plate-calculator";
@@ -28,7 +29,9 @@ export interface SetRowProps {
   weightStart?: number;
   showLoad: boolean;
   showRir: boolean;
-  repsUnit: "reps" | "min";
+  repsUnit: ExerciseMeasure;
+  /** Logged values below this read as reps (sets from before the exercise became a hold). */
+  legacyRepsBelow?: number;
   status: SaveStatus | undefined;
   exerciseName: string;
   /** This is the next set to do in the workout. */
@@ -112,6 +115,7 @@ export const SetRow = React.memo(function SetRow({
   showLoad,
   showRir,
   repsUnit,
+  legacyRepsBelow,
   status,
   exerciseName,
   active = false,
@@ -187,7 +191,9 @@ export const SetRow = React.memo(function SetRow({
         : showLoad
           ? "–"
           : null;
-    const repsText = set.reps !== null ? `${set.reps}${repsUnit === "min" ? " min" : ""}` : "–";
+    const shown = setMeasure({ measure: repsUnit, legacyRepsBelow }, set.reps);
+    const repsText =
+      set.reps !== null ? `${set.reps}${shown === "reps" ? "" : ` ${MEASURES[shown].unit}`}` : "–";
     return (
       <li
         id={`set-${set.id}`}
@@ -360,16 +366,16 @@ export const SetRow = React.memo(function SetRow({
             />
           ) : null}
           <Stepper
-            label={`${repsUnit === "min" ? "Minutes" : "Reps"}, ${exerciseName} ${setName}`}
+            label={`${MEASURES[repsUnit].label}, ${exerciseName} ${setName}`}
             hideLabel
             size="lg"
             value={set.reps}
             onValueChange={(v) => onChange({ reps: v })}
             step={1}
             min={0}
-            max={repsUnit === "min" ? 240 : 100}
-            unit={repsUnit}
-            placeholder={repsUnit === "min" ? "Min" : "Reps"}
+            max={MEASURES[repsUnit].logMax}
+            unit={MEASURES[repsUnit].unit}
+            placeholder={MEASURES[repsUnit].placeholder}
           />
         </div>
         {showLoad && plates ? (

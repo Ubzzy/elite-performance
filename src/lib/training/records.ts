@@ -2,7 +2,7 @@
  * Personal-record timeline and per-session muscle breakdowns for the
  * progress and workout-summary screens. Pure and framework-free.
  */
-import { estimate1RM, volumeFromSets, workingSets } from "@/lib/domain/training";
+import { e1rmApplies, estimate1RM, recordsApply, volumeFromSets, workingSets } from "@/lib/domain/training";
 import type { MuscleGroup, PersonalRecord, SessionWithSets, WorkoutSet } from "@/lib/types";
 
 export type RecordKind = PersonalRecord["kind"];
@@ -37,11 +37,12 @@ interface Bests {
 function sessionBests(sets: WorkoutSet[]): Bests {
   const out: Bests = {};
   for (const s of sets) {
+    if (!recordsApply(s.exerciseId)) continue;
     const reps = s.reps ?? 0;
     const weight = s.weightKg ?? 0;
     if (weight > 0) {
       const e1 = estimate1RM(weight, reps);
-      if (!out.e1rm || e1 > out.e1rm.value) out.e1rm = { value: e1, set: s };
+      if (e1rmApplies(s.exerciseId) && (!out.e1rm || e1 > out.e1rm.value)) out.e1rm = { value: e1, set: s };
       if (!out.weight || weight > out.weight.value) out.weight = { value: weight, set: s };
     } else if (!out.reps_at_weight || reps > out.reps_at_weight.value) {
       out.reps_at_weight = { value: reps, set: s };

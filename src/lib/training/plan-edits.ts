@@ -13,6 +13,9 @@
 import {
   EXERCISES,
   EXERCISE_MAP,
+  STRETCH_HOLD,
+  measureInfo,
+  measureOf,
   MAX_WEEKLY_SETS,
   WARMUP_MINUTES,
   conflictsWithLimitations,
@@ -74,17 +77,20 @@ export function validatePrescription(current: PlannedExercise, patch: Prescripti
   const { sets, reps, rir, rest } = PLAN_EDIT_LIMITS;
   if ("sets" in patch && !inIntRange(next.sets, sets.min, sets.max))
     errors.sets = `Sets must be a whole number from ${sets.min} to ${sets.max}.`;
-  if ("repMin" in patch && !inIntRange(next.repMin, reps.min, reps.max))
-    errors.repMin = `Reps must be a whole number from ${reps.min} to ${reps.max}.`;
-  if ("repMax" in patch && !inIntRange(next.repMax, reps.min, reps.max))
-    errors.repMax = `Reps must be a whole number from ${reps.min} to ${reps.max}.`;
+  const measure = measureInfo(EXERCISE_MAP[next.exerciseId]);
+  const amountMax = measure.planMax;
+  const Word = measure.label;
+  if ("repMin" in patch && !inIntRange(next.repMin, reps.min, amountMax))
+    errors.repMin = `${Word} must be a whole number from ${reps.min} to ${amountMax}.`;
+  if ("repMax" in patch && !inIntRange(next.repMax, reps.min, amountMax))
+    errors.repMax = `${Word} must be a whole number from ${reps.min} to ${amountMax}.`;
   if (
     ("repMin" in patch || "repMax" in patch) &&
     !errors.repMin &&
     !errors.repMax &&
     next.repMin > next.repMax
   )
-    errors.repMin = "The low end of the rep range can't be above the high end.";
+    errors.repMin = "The low end of the range can't be above the high end.";
   if ("targetRir" in patch && !inIntRange(next.targetRir, rir.min, rir.max))
     errors.targetRir = `Reps in reserve must be from ${rir.min} to ${rir.max}.`;
   if (
@@ -209,16 +215,24 @@ export function removeExercise(plan: TrainingPlan, dayKey: string, index: number
 /** A sensible starting prescription for an exercise added by hand. */
 export function defaultPrescription(exercise: Exercise): PlannedExercise {
   const base = { exerciseId: exercise.id };
+  if (measureOf(exercise) === "metres")
+    return { ...base, sets: 3, repMin: 20, repMax: 40, targetRir: 2, restSeconds: 90 };
   switch (exercise.kind) {
     case "compound":
       return { ...base, sets: 3, repMin: 6, repMax: 10, targetRir: 2, restSeconds: 120 };
     case "isolation":
       return { ...base, sets: 3, repMin: 10, repMax: 15, targetRir: 2, restSeconds: 75 };
     case "core":
+      if (measureOf(exercise) === "seconds")
+        return { ...base, sets: 3, repMin: 20, repMax: 45, targetRir: 2, restSeconds: 60 };
       return { ...base, sets: 3, repMin: 10, repMax: 15, targetRir: 2, restSeconds: 60 };
     case "conditioning":
-      return { ...base, sets: 1, repMin: 10, repMax: 15, targetRir: 4, restSeconds: 60 };
+      if (measureOf(exercise) === "minutes")
+        return { ...base, sets: 1, repMin: 10, repMax: 15, targetRir: 4, restSeconds: 60 };
+      return { ...base, sets: 3, repMin: 10, repMax: 15, targetRir: 4, restSeconds: 60 };
     case "mobility":
+      if (measureOf(exercise) === "seconds") return { ...base, ...STRETCH_HOLD, targetRir: 4 };
+      return { ...base, sets: 2, repMin: 6, repMax: 10, targetRir: 4, restSeconds: 30 };
     default:
       return { ...base, sets: 2, repMin: 6, repMax: 10, targetRir: 4, restSeconds: 30 };
   }

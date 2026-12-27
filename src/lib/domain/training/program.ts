@@ -34,6 +34,7 @@ import type {
   Weekday,
 } from "@/lib/types";
 import { EXERCISES, EXERCISE_MAP } from "./exercises";
+import { STRETCH_HOLD, measureOf } from "./measures";
 import { isExerciseAllowed, substitutesFor } from "./substitutions";
 import {
   MAJOR_MUSCLES,
@@ -530,8 +531,6 @@ function chooseSplit(trainingDayCount: number): Split {
 // Prescription
 // ---------------------------------------------------------------------------
 
-const HOLD_IDS = new Set(["plank", "side-plank", "copenhagen-plank", "dead-hang"]);
-const TIMED_CONDITIONING_IDS = new Set(["zone2-bike", "brisk-walk"]);
 const SMALL_ISOLATION_MUSCLES: MuscleGroup[] = [
   "side_delts",
   "rear_delts",
@@ -553,7 +552,7 @@ function roleFor(slot: Slot, exercise: Exercise): Role {
 }
 
 function setsFor(role: Role, experience: Experience, goal: Goal, exercise: Exercise): number {
-  if (TIMED_CONDITIONING_IDS.has(exercise.id)) return 1;
+  if (measureOf(exercise) === "minutes") return 1;
   switch (role) {
     case "main":
       if (experience === "advanced") return 4;
@@ -573,7 +572,7 @@ function setsFor(role: Role, experience: Experience, goal: Goal, exercise: Exerc
 }
 
 function repsFor(role: Role, goal: Goal, exercise: Exercise): [number, number] {
-  if (HOLD_IDS.has(exercise.id)) return [20, 45];
+  if (measureOf(exercise) === "seconds") return exercise.kind === "mobility" ? [30, 30] : [20, 45];
   switch (role) {
     case "main":
       if (goal === "strength") return [3, 6];
@@ -591,7 +590,7 @@ function repsFor(role: Role, goal: Goal, exercise: Exercise): [number, number] {
       return [20, 40];
     case "conditioning":
       if (exercise.id === "box-jump") return [3, 5];
-      if (TIMED_CONDITIONING_IDS.has(exercise.id)) return [10, 15];
+      if (measureOf(exercise) === "minutes") return [10, 15];
       return [12, 15];
   }
 }
@@ -634,11 +633,8 @@ function noteFor(
   swappedFrom?: Exercise,
 ): string | undefined {
   const notes: string[] = [];
-  if (HOLD_IDS.has(exercise.id)) notes.push("Reps are seconds held per set (per side where relevant).");
-  if (role === "carry") notes.push("Reps are metres walked per set.");
   if (exercise.id === "box-jump") notes.push("Crisp, explosive reps — stop the set before jumps slow down.");
-  if (TIMED_CONDITIONING_IDS.has(exercise.id))
-    notes.push("Reps are minutes at a conversational (zone 2) pace.");
+  if (measureOf(exercise) === "minutes") notes.push("Keep a conversational (zone 2) pace.");
   if (exercise.id === "kettlebell-swing" && role === "conditioning")
     notes.push("Smooth, powerful reps; rest as needed.");
   if (role === "isolation" && experience === "advanced")
@@ -648,7 +644,7 @@ function noteFor(
 }
 
 export function estimateExerciseMinutes(pe: PlannedExercise): number {
-  if (TIMED_CONDITIONING_IDS.has(pe.exerciseId)) return pe.sets * pe.repMax;
+  if (measureOf(EXERCISE_MAP[pe.exerciseId]) === "minutes") return pe.sets * pe.repMax;
   return (pe.sets * (WORK_SECONDS_PER_SET + pe.restSeconds)) / 60;
 }
 
@@ -925,7 +921,9 @@ function fitsCap(days: Entry[][], exercise: Exercise, sets: number, experience: 
 
 /** Minutes one more working set of this exercise adds to a session. */
 const setMinutes = (pe: PlannedExercise): number =>
-  TIMED_CONDITIONING_IDS.has(pe.exerciseId) ? pe.repMax : (WORK_SECONDS_PER_SET + pe.restSeconds) / 60;
+  measureOf(EXERCISE_MAP[pe.exerciseId]) === "minutes"
+    ? pe.repMax
+    : (WORK_SECONDS_PER_SET + pe.restSeconds) / 60;
 
 /** Most sets the balancing pass gives one exercise in one session (isolations recover faster). */
 const maxBalancedSets = (e: Entry): number => (e.role === "isolation" ? 5 : 4);
@@ -1181,7 +1179,7 @@ function ensureConditioning(days: Entry[][], ctx: Ctx, sessionMinutes: number): 
   /** Size the finisher to the time available, or null when it can't fit in `slack` minutes. */
   const sized = (exercise: Exercise, slack: number): Entry | null => {
     const entry = makeEntry(s([exercise.id], "conditioning", 3), exercise, ctx);
-    if (TIMED_CONDITIONING_IDS.has(exercise.id)) {
+    if (measureOf(exercise) === "minutes") {
       const maxMinutes = Math.min(entry.planned.repMax, Math.floor(slack + 1e-9));
       if (maxMinutes < MIN_TIMED_FINISHER_MINUTES) return null;
       entry.planned.repMax = maxMinutes;
@@ -1397,15 +1395,24 @@ function warmupFor(region: Region, first: Exercise | undefined, limitations: Lim
 function recoveryDay(weekday: Weekday, ctx: Ctx, sessionMinutes: number): PlanDay {
   const start = weekday % MOBILITY_ROTATION.length;
   const drillIds = [0, 1, 2, 3].map((i) => MOBILITY_ROTATION[(start + i) % MOBILITY_ROTATION.length]);
-  const exercises: PlannedExercise[] = drillIds.map((id) => ({
-    exerciseId: id,
-    sets: 2,
-    repMin: 6,
-    repMax: 10,
-    targetRir: 4,
-    restSeconds: 30,
-    note: "Slow, comfortable range — 6–10 reps (or breaths) per side. Mobility, not a workout.",
-  }));
+  const exercises: PlannedExercise[] = drillIds.map((id) =>
+    measureOf(EXERCISE_MAP[id]) === "seconds"
+      ? {
+          exerciseId: id,
+          ...STRETCH_HOLD,
+          targetRir: 4,
+          note: "Hold a gentle stretch and breathe slowly. Mobility, not a workout.",
+        }
+      : {
+          exerciseId: id,
+          sets: 2,
+          repMin: 6,
+          repMax: 10,
+          targetRir: 4,
+          restSeconds: 30,
+          note: "Slow, comfortable range: 6–10 reps per side. Mobility, not a workout.",
+        },
+  );
   const mobilityMinutes = exercises.reduce((sum, pe) => sum + estimateExerciseMinutes(pe), 0);
   const cardio = ["zone2-bike", "brisk-walk"]
     .map((id) => EXERCISE_MAP[id])
@@ -1419,7 +1426,7 @@ function recoveryDay(weekday: Weekday, ctx: Ctx, sessionMinutes: number): PlanDa
       repMax: maxCardio,
       targetRir: 4,
       restSeconds: 0,
-      note: `Optional: ${Math.min(20, maxCardio)}–${maxCardio} minutes at a conversational (zone 2) pace. Reps are minutes.`,
+      note: `Optional: ${Math.min(20, maxCardio)}–${maxCardio} minutes at a conversational (zone 2) pace.`,
     });
   }
   const total = exercises.reduce((sum, pe) => sum + estimateExerciseMinutes(pe), 0);

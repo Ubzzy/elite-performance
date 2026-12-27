@@ -15,6 +15,7 @@ import {
   estimate1RM,
   findPersonalRecords,
   getExercise,
+  recordAmount,
   snapLoad,
   sessionVolumeKg,
   substitutesFor,
@@ -232,7 +233,7 @@ export function notableRecords(sessions: SessionWithSets[], since: string, until
 export function describeRecord(r: RecentRecord, units: UnitSystem): string {
   const name = exerciseName(r.record.exerciseId);
   if (r.record.kind === "reps_at_weight") {
-    return `${name}: ${r.record.value} reps (up from ${r.previous})`;
+    return `${name}: ${recordAmount(r.record.exerciseId, r.record.value)} (up from ${recordAmount(r.record.exerciseId, r.previous)})`;
   }
   const delta = formatWeight(r.record.value - r.previous, units);
   return `${name}: est. 1RM ${formatWeight(r.record.value, units)} (+${delta})`;

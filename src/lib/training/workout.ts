@@ -4,9 +4,20 @@
  * and summarising a finished session. No React, no storage.
  */
 import { fromKg, formatWeight } from "@/lib/domain/units";
-import { findPersonalRecords, lbStepFor, sessionVolumeKg, workingSets } from "@/lib/domain/training";
+import {
+  MEASURES,
+  findPersonalRecords,
+  lbStepFor,
+  measureOf,
+  normalizePlanned,
+  perSideSuffix,
+  setMeasure,
+  sessionVolumeKg,
+  workingSets,
+} from "@/lib/domain/training";
 import type {
   Exercise,
+  ExerciseMeasure,
   PersonalRecord,
   PlannedExercise,
   ProgressionSuggestion,
@@ -42,9 +53,17 @@ export function missingLoad(
   return showsLoad && set.completed && !set.isWarmup && set.weightKg === null;
 }
 
-/** Conditioning blocks log minutes in the reps field. */
-export function repsUnit(exercise: Pick<Exercise, "kind"> | undefined): "reps" | "min" {
-  return exercise?.kind === "conditioning" ? "min" : "reps";
+/**
+ * What a set's number counts for this exercise (reps, seconds, minutes or
+ * metres). The value always lives in the reps field.
+ */
+export function repsUnit(exercise: Pick<Exercise, "measure"> | undefined): ExerciseMeasure {
+  return measureOf(exercise);
+}
+
+/** " s", " min", " m" after a number; nothing for reps (the "× 8" reads as reps). */
+function amountSuffix(measure: ExerciseMeasure): string {
+  return measure === "reps" ? "" : ` ${MEASURES[measure].unit}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,27 +119,29 @@ export interface TargetText {
   rest: string;
 }
 
-export function describeTarget(planned: PlannedExercise, exercise: Exercise | undefined): TargetText {
+export function describeTarget(stored: PlannedExercise, exercise: Exercise | undefined): TargetText {
+  const planned = normalizePlanned(stored);
   const range =
     planned.repMin === planned.repMax ? `${planned.repMin}` : `${planned.repMin}–${planned.repMax}`;
-  const unit = repsUnit(exercise) === "min" ? " min" : "";
   return {
-    volume: `${planned.sets} × ${range}${unit}`,
+    volume: `${planned.sets} × ${range}${amountSuffix(measureOf(exercise))}${perSideSuffix(exercise)}`,
     effort: tracksEffort(exercise) ? `${planned.targetRir} RIR` : null,
     rest: formatRest(planned.restSeconds),
   };
 }
 
-/** "80 kg × 8", "12 reps", "25 min". */
+/** "80 kg × 8", "12 reps", "25 min", "30 s", "32 kg × 40 m". */
 export function formatSetResult(
   set: Pick<WorkoutSet, "weightKg" | "reps">,
   units: UnitSystem,
-  unit: "reps" | "min" = "reps",
+  exercise?: Pick<Exercise, "measure" | "legacyRepsBelow">,
 ): string {
   const reps = set.reps ?? 0;
-  if (unit === "min") return `${reps} min`;
-  if (set.weightKg !== null && set.weightKg > 0) return `${formatWeight(set.weightKg, units)} × ${reps}`;
-  return `${reps} reps`;
+  const measure = setMeasure(exercise, set.reps);
+  if (measure === "minutes") return `${reps} min`;
+  if (set.weightKg !== null && set.weightKg > 0)
+    return `${formatWeight(set.weightKg, units)} × ${reps}${amountSuffix(measure)}`;
+  return `${reps} ${MEASURES[measure].unit}`;
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ import type {
   UnitSystem,
 } from "@/lib/types";
 import { kgToLb, lbToKg } from "@/lib/domain/units";
+import { e1rmApplies, measureInfo, perSideSuffix, recordsApply } from "./measures";
 
 // ---------------------------------------------------------------------------
 // Basics
@@ -167,6 +168,9 @@ export function suggestNext(
   const base = { exerciseId: exercise.id };
   const load = loadSteps(exercise, units);
   const { repMin, repMax, targetRir } = planned;
+  // Holds, carries and timed work count seconds, metres or minutes, not reps.
+  const word = measureInfo(exercise).word;
+  const counted = word !== "reps";
 
   const last = history.map((h) => workingSets(h.sets, exercise.id)).find((sets) => sets.length > 0);
 
@@ -178,7 +182,9 @@ export function suggestNext(
       suggestedWeightKg: null,
       suggestedRepTarget: repMin,
       reason: isUnloaded(exercise)
-        ? `First time logging this: pick a variation where you can do ${repMin}–${repMax} clean reps with about ${rirHint} reps left in reserve.`
+        ? counted
+          ? `First time logging this: aim for ${repMin}–${repMax} ${word}${perSideSuffix(exercise)} with clean form and a little left in the tank.`
+          : `First time logging this: pick a variation where you can do ${repMin}–${repMax} clean reps with about ${rirHint} reps left in reserve.`
         : `First time logging this: choose a conservative load you could lift for ${repMin}–${repMax} reps with about ${rirHint} reps left in reserve. You will build from there.`,
     };
   }
@@ -204,7 +210,9 @@ export function suggestNext(
         action: "increase_reps",
         suggestedWeightKg: currentWeight,
         suggestedRepTarget: repMax + 1,
-        reason: `You reached ${repMax} reps on every set. Add a rep, or move to a harder variation (slower tempo, a pause, or more leverage) and work back up the ${repMin}–${repMax} range.`,
+        reason: counted
+          ? `You reached ${repMax} ${word} on every set. Go a little longer, or move to a harder variation and work back up the ${repMin}–${repMax} ${word} range.`
+          : `You reached ${repMax} reps on every set. Add a rep, or move to a harder variation (slower tempo, a pause, or more leverage) and work back up the ${repMin}–${repMax} range.`,
       };
     }
     const next = load.up(topWeight);
@@ -226,7 +234,9 @@ export function suggestNext(
         action: "reduce_load",
         suggestedWeightKg: currentWeight,
         suggestedRepTarget: repMin,
-        reason: `Most sets fell short of ${repMin} reps. Use an easier variation (or assistance) so every rep stays controlled, then build back up.`,
+        reason: counted
+          ? `Most sets fell short of ${repMin} ${word}. Use an easier variation so every set stays controlled, then build back up.`
+          : `Most sets fell short of ${repMin} reps. Use an easier variation (or assistance) so every rep stays controlled, then build back up.`,
       };
     }
     const reduced = Math.max(0, load.down(topWeight));
@@ -251,13 +261,15 @@ export function suggestNext(
   }
 
   if (lowest < repMax) {
-    const target = Math.min(repMax, Math.max(repMin, lowest + 1));
+    const target = Math.min(repMax, Math.max(repMin, lowest + (counted ? 5 : 1)));
     return {
       ...base,
       action: "increase_reps",
       suggestedWeightKg: currentWeight,
       suggestedRepTarget: target,
-      reason: `Keep ${currentWeight !== null ? load.fmt(currentWeight) : "the same variation"} and aim for one more rep on your weakest set (${lowest} → ${target}).`,
+      reason: counted
+        ? `Keep ${currentWeight !== null ? load.fmt(currentWeight) : "the same variation"} and go a little longer on your weakest set (${lowest} → ${target} ${word}).`
+        : `Keep ${currentWeight !== null ? load.fmt(currentWeight) : "the same variation"} and aim for one more rep on your weakest set (${lowest} → ${target}).`,
     };
   }
 
@@ -357,7 +369,8 @@ export function detectPlateau(
   const improved = byReps
     ? bestRecent > baseline
     : bestRecent > baseline * (1 + PLATEAU_RULES.minImprovement);
-  const unit = byReps ? "best reps" : "estimated 1RM";
+  const word = measureInfo(exercise).word;
+  const unit = byReps ? (word === "reps" ? "best reps" : `best ${word}`) : "estimated 1RM";
   if (improved) {
     return {
       plateau: false,
@@ -468,18 +481,20 @@ export function findPersonalRecords(sessions: SessionWithSets[]): PersonalRecord
   for (const { session, sets } of ordered) {
     const achievedOn = session.startedAt.slice(0, 10);
     for (const s of workingSets(sets)) {
+      if (!recordsApply(s.exerciseId)) continue;
       const reps = s.reps ?? 0;
       const weight = s.weightKg ?? 0;
       if (weight > 0) {
-        consider({
-          exerciseId: s.exerciseId,
-          kind: "e1rm",
-          value: estimate1RM(weight, reps),
-          weightKg: weight,
-          reps,
-          achievedOn,
-          sessionId: session.id,
-        });
+        if (e1rmApplies(s.exerciseId))
+          consider({
+            exerciseId: s.exerciseId,
+            kind: "e1rm",
+            value: estimate1RM(weight, reps),
+            weightKg: weight,
+            reps,
+            achievedOn,
+            sessionId: session.id,
+          });
         consider({
           exerciseId: s.exerciseId,
           kind: "weight",

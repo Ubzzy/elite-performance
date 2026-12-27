@@ -16,7 +16,14 @@
  * - `level` is relative technical difficulty and `mistakes` lists 1–3 common
  *   technique errors; both feed the library's technique guide.
  */
-import type { Equipment, Exercise, Limitation, MovementPattern, MuscleGroup } from "@/lib/types";
+import type {
+  Equipment,
+  Exercise,
+  ExerciseMeasure,
+  Limitation,
+  MovementPattern,
+  MuscleGroup,
+} from "@/lib/types";
 
 type Kind = Exercise["kind"];
 type Difficulty = NonNullable<Exercise["difficulty"]>;
@@ -37,6 +44,10 @@ interface Def {
   level: Difficulty;
   /** 1–3 common technique mistakes, written for this project. */
   mistakes: string[];
+  /** What a set counts; reps when left out. */
+  measure?: ExerciseMeasure;
+  perSide?: boolean;
+  legacyRepsBelow?: number;
 }
 
 function defaultIncrement(equipment: Equipment[]): number {
@@ -65,6 +76,9 @@ function ex(d: Def): Exercise {
     commonMistakes: d.mistakes,
   };
   if (inc === 0) out.bodyweight = true;
+  if (d.measure && d.measure !== "reps") out.measure = d.measure;
+  if (d.perSide) out.perSide = true;
+  if (d.legacyRepsBelow) out.legacyRepsBelow = d.legacyRepsBelow;
   return out;
 }
 
@@ -679,6 +693,7 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "farmer-carry",
+    measure: "metres",
     name: "Farmer Carry",
     primary: ["forearms", "traps"],
     secondary: ["abs", "obliques", "upper_back"],
@@ -887,6 +902,7 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "dead-hang",
+    measure: "seconds",
     name: "Dead Hang",
     primary: ["forearms"],
     secondary: ["lats"],
@@ -930,6 +946,7 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "plank",
+    measure: "seconds",
     name: "Plank",
     primary: ["abs"],
     secondary: ["obliques"],
@@ -1013,6 +1030,8 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "side-plank",
+    measure: "seconds",
+    perSide: true,
     name: "Side Plank",
     primary: ["obliques"],
     secondary: ["abs", "abductors"],
@@ -1034,6 +1053,8 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "suitcase-carry",
+    measure: "metres",
+    perSide: true,
     name: "Suitcase Carry",
     primary: ["obliques", "forearms"],
     secondary: ["traps", "abs"],
@@ -1055,6 +1076,8 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "copenhagen-plank",
+    measure: "seconds",
+    perSide: true,
     name: "Copenhagen Plank",
     primary: ["adductors"],
     secondary: ["obliques"],
@@ -1529,6 +1552,7 @@ export const EXERCISES: Exercise[] = [
   // ---------------------------------------------------------- Conditioning
   ex({
     id: "zone2-bike",
+    measure: "minutes",
     name: "Zone 2 Bike",
     primary: ["quads"],
     secondary: ["glutes", "calves"],
@@ -1550,6 +1574,7 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "brisk-walk",
+    measure: "minutes",
     name: "Brisk or Incline Walk",
     primary: ["calves"],
     secondary: ["quads", "glutes"],
@@ -1665,6 +1690,9 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "hip-flexor-stretch",
+    measure: "seconds",
+    perSide: true,
+    legacyRepsBelow: 15,
     name: "Half-Kneeling Hip Flexor Stretch",
     primary: ["quads"],
     secondary: ["abs"],
@@ -1685,6 +1713,9 @@ export const EXERCISES: Exercise[] = [
   }),
   ex({
     id: "doorway-pec-stretch",
+    measure: "seconds",
+    perSide: true,
+    legacyRepsBelow: 15,
     name: "Doorway Pec Stretch",
     primary: ["chest"],
     secondary: ["front_delts"],

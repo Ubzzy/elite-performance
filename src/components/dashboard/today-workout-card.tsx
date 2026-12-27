@@ -26,6 +26,9 @@ import { suggestMobility } from "@/lib/domain/recovery";
 import {
   findInProgressSession,
   getExercise,
+  measureInfo,
+  normalizePlanned,
+  perSideSuffix,
   nextTrainingDay,
   planDayFor,
   sessionVolumeKg,
@@ -34,7 +37,16 @@ import {
 import { formatWeight } from "@/lib/domain/units";
 import { shortDate } from "@/lib/training/labels";
 import { muscleLabel } from "@/lib/training/labels";
-import type { MuscleGroup, PlanDay, Readiness, SessionWithSets, TrainingPlan, UnitSystem } from "@/lib/types";
+import type {
+  MuscleGroup,
+  PlanDay,
+  PlannedExercise,
+  Readiness,
+  SessionWithSets,
+  TrainingPlan,
+  UnitSystem,
+} from "@/lib/types";
+import { describeTarget } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
 
 import { plural, relativeDay } from "./format";
@@ -146,6 +158,13 @@ function repRange(min: number, max: number) {
   return min === max ? `${min}` : `${min}–${max}`;
 }
 
+/** "3 sets of 8–12 reps", "2 sets of 30 seconds per side". */
+function amountForReader(stored: PlannedExercise) {
+  const ex = getExercise(stored.exerciseId);
+  const pe = normalizePlanned(stored);
+  return `${pe.sets} sets of ${repRange(pe.repMin, pe.repMax)} ${measureInfo(ex).word}${perSideSuffix(ex)}`;
+}
+
 function ExerciseList({ day }: { day: PlanDay }) {
   const shown = day.exercises.slice(0, LIST_LIMIT);
   const hiddenOnMobile = Math.max(0, shown.length - LIST_LIMIT_MOBILE);
@@ -174,12 +193,8 @@ function ExerciseList({ day }: { day: PlanDay }) {
               </span>
             </span>
             <span className="tabular shrink-0 text-xs text-muted">
-              <span className="sr-only">
-                {pe.sets} sets of {repRange(pe.repMin, pe.repMax)} reps
-              </span>
-              <span aria-hidden="true">
-                {pe.sets} × {repRange(pe.repMin, pe.repMax)}
-              </span>
+              <span className="sr-only">{amountForReader(pe)}</span>
+              <span aria-hidden="true">{describeTarget(pe, getExercise(pe.exerciseId)).volume}</span>
             </span>
           </li>
         ))}

@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
-import { getExercise } from "@/lib/domain/training";
+import { getExercise, measureInfo, perSideSuffix } from "@/lib/domain/training";
 import { muscleLabel } from "@/lib/training/labels";
 import { PLAN_EDIT_LIMITS, type PrescriptionErrors, type PrescriptionPatch } from "@/lib/training/plan-edits";
-import { repsUnit, tracksEffort } from "@/lib/training/workout";
+import { tracksEffort } from "@/lib/training/workout";
 import type { PlannedExercise } from "@/lib/types";
 
 export function moveButtonId(dayKey: string, index: number, direction: "up" | "down"): string {
@@ -51,7 +51,9 @@ export function ExerciseEditorRow({
 }: ExerciseEditorRowProps) {
   const exercise = getExercise(planned.exerciseId);
   const name = exercise?.name ?? planned.exerciseId;
-  const unit = repsUnit(exercise) === "min" ? "min" : "reps";
+  const measure = measureInfo(exercise);
+  const unit = `${measure.word}${perSideSuffix(exercise)}`;
+  const repMax = measure.planMax;
   const effort = tracksEffort(exercise);
   const { sets, reps, rir, rest } = PLAN_EDIT_LIMITS;
   const allowsNoRest = exercise?.kind === "conditioning";
@@ -117,27 +119,27 @@ export function ExerciseEditorRow({
             onValueChange={(v) => v !== null && onChange(index, { sets: v })}
           />
         </Field>
-        <Field caption={unit === "min" ? "Min minutes" : "Min reps"}>
+        <Field caption={`Min ${measure.word}`}>
           <Stepper
             size="md"
             hideLabel
             label={`Minimum ${unit} for ${name}`}
             value={planned.repMin}
             min={reps.min}
-            max={reps.max}
+            max={repMax}
             onValueChange={(v) =>
               v !== null && onChange(index, v > planned.repMax ? { repMin: v, repMax: v } : { repMin: v })
             }
           />
         </Field>
-        <Field caption={unit === "min" ? "Max minutes" : "Max reps"}>
+        <Field caption={`Max ${measure.word}`}>
           <Stepper
             size="md"
             hideLabel
             label={`Maximum ${unit} for ${name}`}
             value={planned.repMax}
             min={reps.min}
-            max={reps.max}
+            max={repMax}
             onValueChange={(v) =>
               v !== null && onChange(index, v < planned.repMin ? { repMin: v, repMax: v } : { repMax: v })
             }

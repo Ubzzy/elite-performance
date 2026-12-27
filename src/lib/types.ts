@@ -286,7 +286,21 @@ export interface Exercise {
   commonMistakes?: string[];
   /** True when load is not tracked (bodyweight-only holds, mobility). */
   bodyweight?: boolean;
+  /**
+   * What one set's number counts. Stored in workout_sets.reps either way.
+   * Defaults to "reps" when absent.
+   */
+  measure?: ExerciseMeasure;
+  /** Done one side at a time; the prescribed number is per side. */
+  perSide?: boolean;
+  /**
+   * Older plans and logs counted this exercise in reps. Plans at or below this
+   * many are shown as the current hold, and logged values below it stay reps.
+   */
+  legacyRepsBelow?: number;
 }
+
+export type ExerciseMeasure = "reps" | "seconds" | "minutes" | "metres";
 
 // ---------------------------------------------------------------------------
 // Training plan (generated document, stored as JSON)

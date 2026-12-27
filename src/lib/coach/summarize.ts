@@ -21,7 +21,12 @@ import {
 import { readinessTrend } from "@/lib/domain/recovery";
 import {
   detectPlateau,
+  EXERCISE_MAP,
+  MEASURES,
   getExercise,
+  measureOf,
+  perSideSuffix,
+  recordAmount,
   volumeFromPlan,
   volumeFromSets,
   volumeTargetFor,
@@ -90,7 +95,12 @@ function planSection(d: CoachContextData): string[] {
     }
     const ex = day.exercises
       .slice(0, MAX_PLAN_EXERCISES_PER_DAY)
-      .map((e) => `${exName(e.exerciseId)} ${e.sets}x${e.repMin}-${e.repMax}`)
+      .map((e) => {
+        const ex = EXERCISE_MAP[e.exerciseId];
+        const m = measureOf(ex);
+        const unit = m === "reps" ? "" : ` ${MEASURES[m].word}${perSideSuffix(ex)}`;
+        return `${exName(e.exerciseId)} ${e.sets}x${e.repMin}-${e.repMax}${unit}`;
+      })
       .join(", ");
     const more = day.exercises.length > MAX_PLAN_EXERCISES_PER_DAY ? ", …" : "";
     lines.push(`- ${DAY_NAMES[day.weekday]} ${day.title}: ${ex}${more}`);
@@ -132,7 +142,7 @@ function prSection(d: CoachContextData): string[] {
     "PERSONAL BESTS, LAST 4 WEEKS",
     ...prs.map((p) =>
       p.record.kind === "reps_at_weight"
-        ? `- ${exName(p.record.exerciseId)}: ${p.record.value} reps (previous best ${p.previous}) on ${p.record.achievedOn}`
+        ? `- ${exName(p.record.exerciseId)}: ${recordAmount(p.record.exerciseId, p.record.value)} (previous best ${recordAmount(p.record.exerciseId, p.previous)}) on ${p.record.achievedOn}`
         : `- ${exName(p.record.exerciseId)}: est. 1RM ${r1(p.record.value)} kg (previous ${r1(p.previous)} kg) on ${p.record.achievedOn}`,
     ),
   ];

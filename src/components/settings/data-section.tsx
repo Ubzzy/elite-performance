@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
 import { useDataStore, useStore } from "@/lib/data/provider";
 import { toIsoDate } from "@/lib/data/store";
+import { exportMeasures } from "@/lib/domain/training";
 
 const CONFIRM_WORD = "DELETE";
 
@@ -43,7 +44,10 @@ export function DataSection() {
     setExporting(true);
     try {
       const bundle = await store.exportAll();
-      downloadJson(bundle, `elite-performance-export-${toIsoDate()}.json`);
+      downloadJson(
+        { ...bundle, measures: exportMeasures(bundle.sessions) },
+        `elite-performance-export-${toIsoDate()}.json`,
+      );
       toast.success("Export ready", "Your data was downloaded as a JSON file.");
     } catch (err) {
       console.error("Export failed", err);

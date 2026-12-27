@@ -31,6 +31,7 @@ import {
   detectPlateau,
   EXERCISES,
   getExercise,
+  measureInfo,
   snapLoad,
   substitutesFor,
   volumeFromPlan,
@@ -214,7 +215,7 @@ function substitutionAnswer(question: string, d: CoachContextData): string {
       `${s.name}: works ${s.primaryMuscles.map(muscleLabel).join(", ")}; needs ${s.equipment.length ? s.equipment.join(" + ").replace(/_/g, " ") : "no equipment"}.`,
   );
   const keep = planned
-    ? ` Keep your planned ${planned.sets} sets of ${planned.repMin}–${planned.repMax} reps and start a little lighter for the first session.`
+    ? ` Keep your planned ${planned.sets} sets of ${planned.repMin}–${planned.repMax} ${measureInfo(ex).word} and start a little lighter for the first session.`
     : " Start a little lighter for the first session and build up.";
   return `Options for ${ex.name} that match your equipment and limitations:\n${bullet(lines)}\n${keep.trim()}`;
 }

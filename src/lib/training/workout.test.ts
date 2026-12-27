@@ -105,7 +105,16 @@ describe("formatting", () => {
     expect(formatSetResult({ weightKg: 80, reps: 8 }, "metric")).toBe("80 kg × 8");
     expect(formatSetResult({ weightKg: 80, reps: 8 }, "imperial")).toBe("176.4 lb × 8");
     expect(formatSetResult({ weightKg: null, reps: 12 }, "metric")).toBe("12 reps");
-    expect(formatSetResult({ weightKg: null, reps: 25 }, "metric", "min")).toBe("25 min");
+    expect(formatSetResult({ weightKg: null, reps: 25 }, "metric", { measure: "minutes" })).toBe("25 min");
+    expect(formatSetResult({ weightKg: null, reps: 30 }, "metric", { measure: "seconds" })).toBe("30 s");
+    expect(formatSetResult({ weightKg: 32, reps: 40 }, "metric", { measure: "metres" })).toBe("32 kg × 40 m");
+    // A stretch logged as 8 reps before it became a hold still reads as reps.
+    expect(
+      formatSetResult({ weightKg: null, reps: 8 }, "metric", { measure: "seconds", legacyRepsBelow: 15 }),
+    ).toBe("8 reps");
+    expect(
+      formatSetResult({ weightKg: null, reps: 30 }, "metric", { measure: "seconds", legacyRepsBelow: 15 }),
+    ).toBe("30 s");
   });
 
   it("describes targets and hides RIR for mobility and conditioning", () => {

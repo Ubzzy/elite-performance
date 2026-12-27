@@ -26,6 +26,7 @@ import type {
   WorkoutSession,
   WorkoutSet,
 } from "@/lib/types";
+import { normalizePlan } from "@/lib/domain/training/measures";
 
 import { inRange, newId, nowIso, type DataStore, type DateRange, type ExportBundle } from "./store";
 
@@ -255,7 +256,9 @@ export class LocalDataStore implements DataStore {
   // -------------------------------------------------------------------------
 
   async getActiveProgram(): Promise<Program | null> {
-    return this.read().programs.find((p) => p.isActive) ?? null;
+    const active = this.read().programs.find((p) => p.isActive);
+    // Older plans gave held stretches reps; read them as the hold they are.
+    return active ? { ...active, plan: normalizePlan(active.plan) } : null;
   }
 
   async activateProgram(plan: TrainingPlan): Promise<Program> {

@@ -25,6 +25,7 @@ import {
   previousNote,
   withExerciseNote,
 } from "@/lib/training/history-edits";
+import { defaultPrescription } from "@/lib/training/plan-edits";
 import { bestsFromHistory, bestsSummary, liveRecords } from "@/lib/training/live-pr";
 import { dropSession, mergePending, pendingFor } from "@/lib/training/pending-queue";
 import { clearPrimedSession, takePrimedSession } from "@/lib/training/session-cache";
@@ -137,11 +138,9 @@ function fallbackPlanned(exerciseId: string, sets: WorkoutSet[]): PlannedExercis
  * working sets in a range that suits its kind, prefilled from last time.
  */
 function addedPrescription(ex: Exercise): PlannedExercise {
-  if (ex.kind === "compound")
-    return { exerciseId: ex.id, sets: 3, repMin: 6, repMax: 10, targetRir: 2, restSeconds: 120 };
-  if (ex.kind === "conditioning" || ex.kind === "mobility")
-    return { exerciseId: ex.id, sets: 1, repMin: 10, repMax: 10, targetRir: 2, restSeconds: 60 };
-  return { exerciseId: ex.id, sets: 3, repMin: 10, repMax: 15, targetRir: 2, restSeconds: 75 };
+  // Same starting point as adding it in the plan editor, so holds, minutes and
+  // metres each get a sensible amount.
+  return defaultPrescription(ex);
 }
 
 interface Slot {

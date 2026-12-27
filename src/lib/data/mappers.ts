@@ -43,6 +43,7 @@ import type {
   WorkoutSession,
   WorkoutSet,
 } from "@/lib/types";
+import { normalizePlan } from "@/lib/domain/training/measures";
 
 // ---------------------------------------------------------------------------
 // Row shapes (one per table)
@@ -358,7 +359,8 @@ export function programFromRow(r: ProgramRow): Program {
   return {
     id: r.id,
     userId: r.user_id,
-    plan: r.plan,
+    // Older plans gave held stretches reps; read them as the hold they are.
+    plan: normalizePlan(r.plan),
     isActive: r.is_active,
     pausedAt: toIsoOrNull(r.paused_at),
     customized: r.customized ?? false,

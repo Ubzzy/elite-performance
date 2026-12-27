@@ -20,7 +20,7 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { getExercise } from "@/lib/domain/training";
+import { MEASURES, getExercise } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import { EXERCISE_NOTE_MAX } from "@/lib/training/history-edits";
 import { muscleLabel } from "@/lib/training/labels";
@@ -37,7 +37,13 @@ import {
   weightStart,
   weightStep,
 } from "@/lib/training/workout";
-import type { PlannedExercise, ProgressionSuggestion, UnitSystem, WorkoutSet } from "@/lib/types";
+import type {
+  ExerciseMeasure,
+  PlannedExercise,
+  ProgressionSuggestion,
+  UnitSystem,
+  WorkoutSet,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { SetRow } from "./set-row";
@@ -81,8 +87,8 @@ export interface ExerciseCardProps {
   onNoteChange?: (exerciseId: string, text: string) => void;
 }
 
-function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: "reps" | "min") {
-  const reps = `${s.suggestedRepTarget} ${unit}`;
+function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: ExerciseMeasure) {
+  const reps = `${s.suggestedRepTarget} ${MEASURES[unit].unit}`;
   switch (s.action) {
     case "increase_load":
       return {
@@ -160,7 +166,8 @@ export function ExerciseCard({
     const label = s.isWarmup ? "W" : String(++workingIndex);
     const prevSet =
       previous === undefined || s.isWarmup ? null : previousForIndex(previous, workingIndex - 1);
-    const prev = previous === undefined ? undefined : prevSet ? formatSetResult(prevSet, units, unit) : null;
+    const prev =
+      previous === undefined ? undefined : prevSet ? formatSetResult(prevSet, units, exercise) : null;
     return { set: s, label, prev, prevSet };
   });
 
@@ -349,6 +356,7 @@ export function ExerciseCard({
               plates={!!exercise?.equipment.includes("barbell")}
               showRir={effort}
               repsUnit={unit}
+              legacyRepsBelow={exercise?.legacyRepsBelow}
               status={statusOf(set.id)}
               exerciseName={name}
               onChange={(patch) => onChangeSet(set, patch)}

@@ -34,7 +34,6 @@ import {
   formatMinutes,
   formatSetResult,
   groupByExercise,
-  repsUnit,
   summarizeSession,
 } from "@/lib/training/workout";
 import type { SessionWithSets, UnitSystem } from "@/lib/types";
@@ -351,7 +350,6 @@ function SessionDetail({ sessionId, startEditing }: { sessionId: string; startEd
           {groups.map((g) => {
             const ex = getExercise(g.exerciseId);
             const original = g.substitutedFrom ? getExercise(g.substitutedFrom) : undefined;
-            const unit = repsUnit(ex);
             let n = 0;
             return (
               <li key={g.order}>
@@ -383,7 +381,7 @@ function SessionDetail({ sessionId, startEditing }: { sessionId: string; startEd
                         {g.sets.map((s) => (
                           <tr key={s.id} className="border-t border-border">
                             <td className="py-2 text-muted">{s.isWarmup ? "W" : ++n}</td>
-                            <td className="py-2 font-medium">{formatSetResult(s, units, unit)}</td>
+                            <td className="py-2 font-medium">{formatSetResult(s, units, ex)}</td>
                             <td className="py-2 text-right text-muted">
                               {s.rir === null ? "—" : s.rir >= 4 ? "4+" : s.rir}
                             </td>

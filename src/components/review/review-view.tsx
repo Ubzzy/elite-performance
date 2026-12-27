@@ -39,7 +39,7 @@ import {
   type WeeklyReview,
 } from "@/lib/domain/coach/week";
 import { formatWeight } from "@/lib/domain/units";
-import { getExercise } from "@/lib/domain/training";
+import { getExercise, recordAmount } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { recomputePlan } from "@/lib/training/plan-edits";
 import {
@@ -630,7 +630,9 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
                     {getExercise(r.record.exerciseId)?.name ?? r.record.exerciseId}
                   </span>
                   <span className="tabular shrink-0 text-sm font-semibold">
-                    {e1rm ? formatWeight(r.record.value, units) : `${r.record.value} reps`}
+                    {e1rm
+                      ? formatWeight(r.record.value, units)
+                      : recordAmount(r.record.exerciseId, r.record.value)}
                     <span className="ml-1.5 text-xs font-medium text-success">
                       +{e1rm ? formatWeight(r.record.value - r.previous, units) : r.record.value - r.previous}
                     </span>

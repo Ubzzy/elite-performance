@@ -16,6 +16,10 @@ import {
   estimate1RM,
   findPersonalRecords,
   getExercise,
+  amountRecordLabel,
+  measureInfo,
+  measureOf,
+  recordAmount,
   workingSets,
 } from "@/lib/domain/training";
 import { formatWeight, fromKg, unitLabels } from "@/lib/domain/units";
@@ -133,8 +137,8 @@ export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
         {byReps || !prOf("e1rm") ? (
           <StatCard>
             <Stat
-              label="Best reps"
-              value={prOf("reps_at_weight")?.value ?? "—"}
+              label={byReps ? amountRecordLabel(exerciseId) : "Best reps"}
+              value={prOf("reps_at_weight") ? recordAmount(exerciseId, prOf("reps_at_weight")!.value) : "—"}
               hint={prOf("reps_at_weight") ? shortDate(prOf("reps_at_weight")!.achievedOn) : undefined}
             />
           </StatCard>
@@ -168,10 +172,12 @@ export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Panel
           className="lg:col-span-3"
-          title={byReps ? "Best reps per session" : `Estimated 1RM per session (${wl})`}
+          title={
+            byReps ? `${amountRecordLabel(exerciseId)} per session` : `Estimated 1RM per session (${wl})`
+          }
           description={
             byReps
-              ? "Most reps in a working set."
+              ? `${amountRecordLabel(exerciseId)} in a working set${measureOf(getExercise(exerciseId)) === "reps" ? "" : ` (${measureInfo(getExercise(exerciseId)).word})`}.`
               : "Epley estimate from your best working set each session. An estimate, not a tested max."
           }
         >

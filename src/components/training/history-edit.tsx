@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { useStore } from "@/lib/data/provider";
 import { newId, nowIso } from "@/lib/data/store";
-import { getExercise } from "@/lib/domain/training";
+import { MEASURES, getExercise, setMeasure } from "@/lib/domain/training";
 import { fromKg, toKg, unitLabels } from "@/lib/domain/units";
 import {
   DURATION_LIMITS,
@@ -29,8 +29,8 @@ import {
   type SetEditErrors,
 } from "@/lib/training/history-edits";
 import { useUnsavedChangesGuard } from "@/lib/training/use-unsaved-guard";
-import { groupByExercise, repsUnit, tracksEffort, tracksLoad, weightStep } from "@/lib/training/workout";
-import type { SessionWithSets, UnitSystem, WorkoutSet } from "@/lib/types";
+import { groupByExercise, tracksEffort, tracksLoad, weightStep } from "@/lib/training/workout";
+import type { ExerciseMeasure, SessionWithSets, UnitSystem, WorkoutSet } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const LEAVE_MESSAGE = "You have unsaved changes to this workout. Leave without saving?";
@@ -210,7 +210,7 @@ export function SessionEditor({
                               units={units}
                               showLoad={tracksLoad(ex)}
                               showRir={tracksEffort(ex)}
-                              repsUnit={repsUnit(ex)}
+                              repsUnit={setMeasure(ex, s.reps)}
                               step={weightStep(ex, units)}
                               errors={visibleErrors.sets[s.id]}
                               onChange={(patch) => patchSet(s.id, patch)}
@@ -294,7 +294,7 @@ function EditSetRow({
   units: UnitSystem;
   showLoad: boolean;
   showRir: boolean;
-  repsUnit: "reps" | "min";
+  repsUnit: ExerciseMeasure;
   step: number;
   errors?: SetEditErrors;
   onChange: (patch: Partial<WorkoutSet>) => void;
@@ -358,9 +358,9 @@ function EditSetRow({
         ) : null}
         <Stepper
           size="md"
-          label={`${repsUnit === "min" ? "Minutes" : "Reps"} for ${who}`}
+          label={`${MEASURES[repsUnit].label} for ${who}`}
           hideLabel
-          unit={repsUnit === "min" ? "min" : "reps"}
+          unit={MEASURES[repsUnit].unit}
           value={set.reps}
           min={SET_EDIT_LIMITS.reps.min}
           max={SET_EDIT_LIMITS.reps.max}
