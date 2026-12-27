@@ -37,7 +37,7 @@ export function DemoBanner({ glass = false }: { glass?: boolean }) {
         aria-label="Demo mode"
         className={cn(
           "border-b border-border/60 text-sm",
-          glass ? "relative z-10 bg-background/35 backdrop-blur-md backdrop-saturate-150" : "bg-surface",
+          glass ? "on-scene relative z-10 bg-background/35 backdrop-blur-md backdrop-saturate-150" : "bg-surface",
         )}
       >
         <div className="mx-auto flex h-10 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">

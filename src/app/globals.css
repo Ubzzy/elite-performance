@@ -338,82 +338,49 @@
 
 /* ---------------------------------------------------------------------------
    Dashboard scene and glass panels.
-   Dark: a figure in a dim room, lit by the ember of today's muscles.
-   Light: the same figure in daylight, warm stone with sun from the upper left.
+   The scene is a dark, ember-graded photo in both themes. In the light theme
+   the page turns to paper below it, and what sits on the photo (top bar, demo
+   strip, greeting) uses the dark theme's text colours.
    --------------------------------------------------------------------------- */
 :root {
-  --scene-skin-lit: #403731;
-  --scene-skin-mid: #1f1a17;
-  --scene-skin-dark: #0b0a09;
-  --scene-seam: #060505;
-  --scene-detail: #2a241f;
-  --scene-rim: #ffd9c2;
-  --scene-hot-1: #ffc7a8;
-  --scene-hot-2: #ff6b2c;
-  --scene-hot-3: #a8380b;
-  --scene-ambient: rgb(255 107 44 / 0.3);
-  --scene-rest-ambient: rgb(255 168 110 / 0.13);
-  --scene-cool: rgb(168 190 218 / 0.16);
-  --scene-sky: rgb(255 214 190 / 0.07);
-  --scene-veil: rgb(12 11 10 / 0.86);
-  --scene-glow-blend: screen;
-  --scene-seam-opacity: 0.95;
-  --scene-glow-strength: 1;
-  --glass-fill: color-mix(in oklab, var(--surface) 76%, transparent);
-  --glass-fill-strong: color-mix(in oklab, var(--surface) 84%, transparent);
-  --glass-edge: rgb(255 255 255 / 0.1);
-  --glass-line: rgb(255 255 255 / 0.045);
+  /* Dark top for the bar and greeting, then the photo, then the page. */
+  --scene-veil:
+    linear-gradient(180deg, rgb(12 11 10 / 0.72) 0%, rgb(12 11 10 / 0.25) 30%, rgb(12 11 10 / 0) 46%),
+    linear-gradient(180deg, transparent 58%, var(--background) 97%);
+  --glass-fill: color-mix(in oklab, var(--surface) 56%, transparent);
+  --glass-fill-strong: color-mix(in oklab, var(--surface) 64%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-line: rgb(255 255 255 / 0.05);
   --glass-shadow: rgb(0 0 0 / 0.55);
 }
 :root[data-theme="light"] {
-  --scene-skin-lit: #eee7dc;
-  --scene-skin-mid: #cbc0b2;
-  --scene-skin-dark: #8e8273;
-  --scene-seam: #6f6458;
-  --scene-seam-opacity: 0.55;
-  --scene-glow-strength: 0.5;
-  --scene-detail: #bfb4a6;
-  --scene-rim: #ffffff;
-  --scene-hot-1: #ff8a52;
-  --scene-hot-2: #f2601f;
-  --scene-hot-3: #b7430f;
-  --scene-ambient: rgb(255 107 44 / 0.09);
-  --scene-rest-ambient: rgb(255 168 110 / 0.12);
-  --scene-cool: rgb(150 186 226 / 0.28);
-  --scene-sky: rgb(255 246 230 / 0.95);
-  --scene-veil: rgb(245 243 238 / 0.88);
-  --scene-glow-blend: normal;
-  --glass-fill: color-mix(in oklab, var(--surface) 74%, transparent);
-  --glass-fill-strong: color-mix(in oklab, var(--surface) 84%, transparent);
+  --glass-fill: color-mix(in oklab, var(--surface) 70%, transparent);
+  --glass-fill-strong: color-mix(in oklab, var(--surface) 78%, transparent);
   --glass-edge: rgb(255 255 255 / 0.95);
   --glass-line: rgb(70 45 20 / 0.07);
-  --glass-shadow: rgb(90 55 20 / 0.16);
+  --glass-shadow: rgb(90 55 20 / 0.18);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --scene-skin-lit: #eee7dc;
-    --scene-skin-mid: #cbc0b2;
-    --scene-skin-dark: #8e8273;
-    --scene-seam: #6f6458;
-    --scene-seam-opacity: 0.55;
-    --scene-glow-strength: 0.5;
-    --scene-detail: #bfb4a6;
-    --scene-rim: #ffffff;
-    --scene-hot-1: #ff8a52;
-    --scene-hot-2: #f2601f;
-    --scene-hot-3: #b7430f;
-    --scene-ambient: rgb(255 107 44 / 0.09);
-    --scene-rest-ambient: rgb(255 168 110 / 0.12);
-    --scene-cool: rgb(150 186 226 / 0.28);
-    --scene-sky: rgb(255 246 230 / 0.95);
-    --scene-veil: rgb(245 243 238 / 0.88);
-    --scene-glow-blend: normal;
-    --glass-fill: color-mix(in oklab, var(--surface) 74%, transparent);
-    --glass-fill-strong: color-mix(in oklab, var(--surface) 84%, transparent);
+    --glass-fill: color-mix(in oklab, var(--surface) 70%, transparent);
+    --glass-fill-strong: color-mix(in oklab, var(--surface) 78%, transparent);
     --glass-edge: rgb(255 255 255 / 0.95);
     --glass-line: rgb(70 45 20 / 0.07);
-    --glass-shadow: rgb(90 55 20 / 0.16);
+    --glass-shadow: rgb(90 55 20 / 0.18);
   }
+}
+/* Anything drawn on the photo reads in the dark theme's colours, in both themes. */
+.on-scene {
+  --foreground: #f2ede4;
+  --muted: #c9c0b2;
+  --subtle: #b3aa9c;
+  --background: #0c0b0a;
+  --surface: #161412;
+  --surface-2: #1f1c19;
+  --surface-3: #2a2622;
+  --border: #2e2a25;
+  --accent-ink: #ff8148;
+  color: var(--foreground);
 }
 
 /* Glass: a blurred, tinted pane with a lit top edge and a soft shadow under it. */
@@ -451,21 +418,5 @@
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-}
-
-/* The scene's light breathes slowly; still under reduced motion. */
-@keyframes ep-breathe {
-  0%,
-  100% {
-    opacity: 0.78;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .scene-breathe {
-    animation: ep-breathe 7s ease-in-out infinite;
   }
 }

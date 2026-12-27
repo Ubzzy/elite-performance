@@ -41,6 +41,14 @@ export const PRECACHE_PAGES = [
   "/app/coach",
 ] as const;
 
+/** Dashboard scene photos: stored at install (not required), so the scene shows offline. */
+export const SCENE_IMAGES = [
+  "/scene/push-800.webp",
+  "/scene/push-1600.webp",
+  "/scene/rest-800.webp",
+  "/scene/rest-1600.webp",
+] as const;
+
 export function serviceWorkerSource(version: string): string {
   return `/* ELITE PERFORMANCE service worker, build ${version} */
 "use strict";
@@ -49,6 +57,7 @@ const STATIC_CACHE = "ep-static-" + VERSION;
 const PAGE_CACHE = "ep-pages-" + VERSION;
 const PAGES = ${JSON.stringify(PRECACHE_PAGES)};
 const CRITICAL = ${JSON.stringify(CRITICAL_PAGES)};
+const EXTRA = ${JSON.stringify(SCENE_IMAGES)};
 const NAV_TIMEOUT_MS = 3500;
 const ASSET_RE = /\\/_next\\/static\\/[^"'\\s)\\\\]+/g;
 
@@ -57,6 +66,7 @@ function isStaticAsset(url) {
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/screens/") ||
+    url.pathname.startsWith("/scene/") ||
     url.pathname === "/icon.svg" ||
     url.pathname === "/apple-icon.png" ||
     url.pathname === "/manifest.webmanifest"
@@ -88,6 +98,7 @@ async function precache() {
       }
     }),
   );
+  for (const path of EXTRA) optional.add(path);
   await Promise.all(
     [...new Set([...required, ...optional])].map(async (path) => {
       try {

@@ -20,7 +20,7 @@ export function MobileHeader() {
       className={cn(
         "pt-safe sticky top-0 z-30 backdrop-blur-md md:hidden",
         // Over the dashboard's scene the bar is glass, so the scene runs behind it.
-        pathname === "/app" ? "bg-background/35 backdrop-saturate-150" : "bg-background/90",
+        pathname === "/app" ? "on-scene bg-background/35 backdrop-saturate-150" : "bg-background/90",
       )}
     >
       <div className="flex h-14 items-center justify-between px-4">

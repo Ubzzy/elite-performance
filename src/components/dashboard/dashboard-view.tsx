@@ -73,11 +73,10 @@ export function DashboardView() {
   const scene: SceneState = data
     ? sceneFor(
         data.context.program?.plan ?? null,
-        data.context.sessions,
         now,
         findInProgressSession(data.context.sessions, now)?.session.dayKey,
       )
-    : { mood: "idle", hot: [], warm: [] };
+    : { mood: "idle", photo: "rest" };
   const name = profile.displayName?.trim().split(/\s+/)[0];
   const header = (
     <PageHeader
@@ -85,7 +84,7 @@ export function DashboardView() {
       title={`${greeting(now)}${name ? `, ${name}` : ""}`}
       actionsClassName="hidden sm:flex"
       // Over the scene: a quieter greeting, so today's panel and Start fit on the first screen.
-      className="scene-header mb-0"
+      className="scene-header on-scene mb-0"
       titleClassName="text-[1.75rem] sm:text-[2.25rem]"
       actions={
         <Button variant="secondary" size="sm" onClick={() => setCustomizing(true)} disabled={!data}>
