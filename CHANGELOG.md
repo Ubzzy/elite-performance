@@ -16,6 +16,7 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ### Changed
 
+- Phone navigation: Recovery replaces Coach in the bottom tab bar; Coach is a labelled link in the top bar.
 - Faster set logging: hold-to-repeat steppers, select on focus, a starting weight for empty fields, and reps carried to the next set.
 - Rest timer keeps a "Rest over" state with the next set and keeps the screen awake while resting where supported; toasts sit above it.
 - Undo toasts last at least 10 s and pause on interaction; text-field outlines meet 3:1; recovery check-in starts unselected.

@@ -123,10 +123,12 @@ export function Stepper({
     const tick = () => {
       repeat.current.count += 1;
       bump(direction);
-      const delay = repeat.current.count > 8 ? 60 : 120;
+      // Slow enough to stop on a target: about 4 steps a second at first,
+      // then 7 a second after the first 10.
+      const delay = repeat.current.count > 10 ? 140 : 240;
       repeat.current.timer = setTimeout(tick, delay);
     };
-    repeat.current.timer = setTimeout(tick, 400);
+    repeat.current.timer = setTimeout(tick, 450);
   }
 
   function pointerDown(e: React.PointerEvent<HTMLButtonElement>, direction: 1 | -1) {

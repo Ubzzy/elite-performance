@@ -41,6 +41,25 @@ test.describe("critical journeys (demo mode)", () => {
     await expect(page.getByText(/volume/i).first()).toBeVisible();
   });
 
+  test("the rest timer ends with a Rest over bar that names the next set", async ({ page }) => {
+    await enterDemo(page);
+    const doc = await demoDoc(page);
+    const programs = doc.programs as { isActive: boolean; plan: { days: { key: string; kind: string }[] } }[];
+    const day = programs.find((p) => p.isActive)!.plan.days.find((d) => d.kind === "training")!;
+    await page.goto(`/app/training/workout?day=${day.key}`);
+    await page.waitForURL(/session=/, { timeout: 15_000 });
+    await page.getByRole("button", { name: /^Complete set 1 of/i }).first().click();
+    const rest = page.getByRole("region", { name: "Rest timer" });
+    await expect(rest).toBeVisible();
+    // Shorten the rest to about a second, then let it run out.
+    for (let i = 0; i < 24; i++) await rest.getByRole("button", { name: "Subtract 15 seconds" }).click();
+    const over = page.getByRole("region", { name: "Rest over" });
+    await expect(over).toBeVisible({ timeout: 5_000 });
+    await expect(over.getByText(/^Next: /)).toBeVisible();
+    await over.getByRole("button", { name: "Dismiss rest over" }).click();
+    await expect(over).toBeHidden();
+  });
+
   test("quick-add a food entry", async ({ page }) => {
     await enterDemo(page);
     await page.goto("/app/nutrition");
