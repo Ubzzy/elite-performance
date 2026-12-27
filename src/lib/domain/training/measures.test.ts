@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedExercise, TrainingPlan } from "@/lib/types";
 import { EXERCISES, EXERCISE_MAP } from "./exercises";
+import { SET_EDIT_LIMITS } from "@/lib/training/history-edits";
 import {
+  MEASURES,
+  SET_VALUE_MAX,
   amountRecordLabel,
   e1rmApplies,
   exportMeasures,
@@ -26,6 +29,16 @@ const stretchOld: PlannedExercise = {
 };
 
 describe("exercise measures", () => {
+  it("never lets a set or plan value past what the database accepts (workout_sets_reps_check)", () => {
+    expect(SET_VALUE_MAX).toBe(100);
+    for (const m of Object.values(MEASURES)) {
+      expect(m.logMax).toBeLessThanOrEqual(SET_VALUE_MAX);
+      expect(m.planMax).toBeLessThanOrEqual(SET_VALUE_MAX);
+    }
+    expect(MEASURES.reps.planMax).toBe(50);
+    expect(SET_EDIT_LIMITS.reps.max).toBeLessThanOrEqual(SET_VALUE_MAX);
+  });
+
   it("gives every exercise one measure, and the holds, carries and cardio the right one", () => {
     const by = (id: string) => measureOf(EXERCISE_MAP[id]);
     expect(by("hip-flexor-stretch")).toBe("seconds");

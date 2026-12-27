@@ -9,6 +9,7 @@
 import type { SessionWithSets, WorkoutSession, WorkoutSet } from "@/lib/types";
 
 import { renumber } from "./workout";
+import { SET_VALUE_MAX } from "@/lib/domain/training/measures";
 
 // ---------------------------------------------------------------------------
 // Limits
@@ -19,7 +20,8 @@ export const SESSION_NOTE_MAX = 1000;
 
 export const SET_EDIT_LIMITS = {
   weightKg: { min: 0, max: 1000 },
-  reps: { min: 0, max: 999 },
+  // workout_sets_reps_check in the database: 0 to SET_VALUE_MAX.
+  reps: { min: 0, max: SET_VALUE_MAX },
   rir: { min: 0, max: 10 },
 } as const;
 
@@ -102,7 +104,7 @@ export function validateSetEdit(
   if (set.reps === null) {
     if (set.completed) errors.reps = "Enter the reps for a completed set, or mark it not done.";
   } else if (!Number.isInteger(set.reps) || set.reps < reps.min || set.reps > reps.max) {
-    errors.reps = `Reps must be a whole number from ${reps.min} to ${reps.max}.`;
+    errors.reps = `Enter a whole number from ${reps.min} to ${reps.max}.`;
   }
   if (set.rir !== null && (!Number.isInteger(set.rir) || set.rir < rir.min || set.rir > rir.max))
     errors.rir = `Reps in reserve must be from ${rir.min} to ${rir.max}.`;

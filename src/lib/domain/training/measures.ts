@@ -23,11 +23,18 @@ export interface MeasureInfo {
   logMax: number;
 }
 
+/**
+ * Highest value one set can store. The database's workout_sets_reps_check
+ * constraint only accepts 0–100 in workout_sets.reps, whatever it counts, so
+ * no limit in the app may go above this until that check is widened.
+ */
+export const SET_VALUE_MAX = 100;
+
 export const MEASURES: Record<ExerciseMeasure, MeasureInfo> = {
-  reps: { unit: "reps", label: "Reps", word: "reps", placeholder: "Reps", planMax: 50, logMax: 100 },
-  seconds: { unit: "s", label: "Seconds", word: "seconds", placeholder: "Sec", planMax: 180, logMax: 600 },
-  minutes: { unit: "min", label: "Minutes", word: "minutes", placeholder: "Min", planMax: 120, logMax: 240 },
-  metres: { unit: "m", label: "Metres", word: "metres", placeholder: "Metres", planMax: 200, logMax: 1000 },
+  reps: { unit: "reps", label: "Reps", word: "reps", placeholder: "Reps", planMax: 50, logMax: SET_VALUE_MAX },
+  seconds: { unit: "s", label: "Seconds", word: "seconds", placeholder: "Sec", planMax: SET_VALUE_MAX, logMax: SET_VALUE_MAX },
+  minutes: { unit: "min", label: "Minutes", word: "minutes", placeholder: "Min", planMax: SET_VALUE_MAX, logMax: SET_VALUE_MAX },
+  metres: { unit: "m", label: "Metres", word: "metres", placeholder: "Metres", planMax: SET_VALUE_MAX, logMax: SET_VALUE_MAX },
 };
 
 /** The exercise's measure; reps when the library doesn't say otherwise. */
