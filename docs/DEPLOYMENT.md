@@ -40,6 +40,7 @@ Plan limits change. The limits below were checked on 2026-12-26; confirm them on
 ## (b) Vercel
 
 1. **Project.** The Vercel project already exists and serves the demo. (For a fresh setup: *Add New → Project* and import the GitHub repository.) The framework preset is detected as Next.js; keep the default build command (`next build`) and output settings. Vercel's **Hobby** plan is free for personal, non-commercial use as of 2026-12-26; check the current terms.
+   `vercel.json` turns off automatic deployments for every branch except `main`, so pushing a work branch doesn't use one of the Hobby plan's daily deployments. CI builds and tests branches on its own. To get a preview of a branch, remove the `"**": false` line or deploy it from the Vercel CLI.
 2. **Environment variables** (*Settings → Environment Variables*; set them for Production, and for Preview if you use it):
 
    | Variable | Value | Notes |
