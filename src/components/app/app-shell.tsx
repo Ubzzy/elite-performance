@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
 import { useDataStore } from "@/lib/data/provider";
+import { cn } from "@/lib/utils";
 
 import { AppSkeleton } from "./app-skeleton";
 import { DemoBanner } from "./demo-banner";
@@ -12,6 +13,7 @@ import { MobileHeader, MobileTabBar } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
 
 const ONBOARDING_PATH = "/app/onboarding";
+const WORKOUT_PATH = "/app/training/workout";
 
 /**
  * Client-side guard + chrome for /app/*.
@@ -64,12 +66,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // A running workout gets the whole phone screen: no top bar, tab bar or demo strip.
+  const focus = pathname.startsWith(WORKOUT_PATH);
+
   return (
-    <div className="min-h-dvh">
+    <div className={cn("min-h-dvh", focus && "max-md:[--tabbar-height:0px]")}>
       <Sidebar />
       <div className="flex min-h-dvh flex-col md:pl-[var(--sidebar-width)]">
-        <MobileHeader />
-        {mode === "demo" ? <DemoBanner /> : null}
+        {focus ? null : <MobileHeader />}
+        {mode === "demo" && !focus ? <DemoBanner /> : null}
         <main
           id="main-content"
           tabIndex={-1}
@@ -78,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <MobileTabBar />
+      {focus ? null : <MobileTabBar />}
     </div>
   );
 }

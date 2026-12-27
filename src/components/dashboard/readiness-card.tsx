@@ -50,7 +50,6 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
       title="Readiness"
       icon={HeartPulse}
       tone="secondary"
-      band
       link={{ href: "/app/recovery", label: "Recovery", srLabel: "Recovery: open check-ins and mobility" }}
       className={className}
     >
@@ -58,7 +57,9 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
       {readiness ? (
         <div className="flex flex-col gap-2 @3xs:hidden">
           <p className="flex items-baseline gap-1">
-            <span className="tabular font-display text-[2.75rem] leading-none font-bold">{readiness.score}</span>
+            <span className="tabular font-display text-[2.75rem] leading-none font-bold">
+              {readiness.score}
+            </span>
             <span className="text-xs text-subtle">/100 est.</span>
           </p>
           <Badge variant={LEVEL[readiness.level].badge} className="w-fit">
@@ -85,7 +86,9 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
               label="Readiness score today (estimate)"
               valueText={`${readiness.score} out of 100, ${LEVEL[readiness.level].label}`}
             >
-              <span className="tabular font-display text-[2.75rem] leading-none font-bold">{readiness.score}</span>
+              <span className="tabular font-display text-[2.75rem] leading-none font-bold">
+                {readiness.score}
+              </span>
               <span className="mt-1 text-xs text-subtle">of 100</span>
             </RingProgress>
             <div className="flex min-w-0 flex-col gap-1.5">

@@ -17,26 +17,32 @@ const PAGES = [
   "/app/settings",
 ];
 
-test.describe("accessibility (axe, WCAG 2.2 AA rules)", () => {
-  test("landing page has no detectable violations", async ({ page }) => {
-    await page.goto("/");
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-    expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
-  });
+// Both themes: the device's light or dark setting picks the palette.
+for (const colorScheme of ["light", "dark"] as const)
+  test.describe(`accessibility (axe, WCAG 2.2 AA rules, ${colorScheme} theme)`, () => {
+    test.use({ colorScheme });
 
-  for (const path of PAGES) {
-    test(`${path} has no detectable violations`, async ({ page }) => {
-      await enterDemo(page);
-      await page.goto(path);
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(800);
+    test(`landing page has no detectable violations`, async ({ page }) => {
+      await page.goto("/");
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
-      const summary = results.violations.map(
-        (v) => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`,
-      );
-      expect(summary).toEqual([]);
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
     });
-  }
-});
+
+    for (const path of PAGES) {
+      test(`${path} has no detectable violations`, async ({ page }) => {
+        await enterDemo(page);
+        await page.goto(path);
+        await page.waitForLoadState("networkidle");
+        await page.waitForTimeout(800);
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+          .analyze();
+        const summary = results.violations.map(
+          (v) => `${v.id} (${v.impact}): ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`,
+        );
+        expect(summary).toEqual([]);
+      });
+    }
+  });

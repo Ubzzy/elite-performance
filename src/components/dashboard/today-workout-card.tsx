@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
+import { MuscleMap } from "@/components/muscle-map/muscle-map";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,10 +33,12 @@ import {
 } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import { shortDate } from "@/lib/training/labels";
-import type { PlanDay, Readiness, SessionWithSets, TrainingPlan, UnitSystem } from "@/lib/types";
+import { muscleLabel } from "@/lib/training/labels";
+import type { MuscleGroup, PlanDay, Readiness, SessionWithSets, TrainingPlan, UnitSystem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { plural, relativeDay } from "./format";
+import { StatusBand, type StatusBandProps } from "./status-band";
 import { ModuleCard } from "./module-card";
 
 export interface TodayWorkoutCardProps {
@@ -50,6 +53,8 @@ export interface TodayWorkoutCardProps {
    * let the card look it up itself.
    */
   pausedAt?: string | null;
+  /** Readiness and food shown as one slim row under the session. */
+  status?: StatusBandProps;
   className?: string;
 }
 
@@ -94,6 +99,40 @@ function useProgramPause(pausedAtProp: string | null | undefined) {
 
   const pausedAt = override ? override.value : pausedAtProp !== undefined ? pausedAtProp : fetched;
   return { pausedAt, resume, resuming };
+}
+
+/** Muscles a plan day trains: primary from every exercise, secondary where not already primary. */
+function dayMuscles(day: PlanDay) {
+  const primary = new Set<MuscleGroup>();
+  const secondary = new Set<MuscleGroup>();
+  for (const pe of day.exercises) {
+    const ex = getExercise(pe.exerciseId);
+    ex?.primaryMuscles.forEach((m) => primary.add(m));
+    ex?.secondaryMuscles.forEach((m) => secondary.add(m));
+  }
+  primary.forEach((m) => secondary.delete(m));
+  return { primary: [...primary], secondary: [...secondary] };
+}
+
+/** The session drawn on the body: what today (or the next session) works. */
+function DayFigure({ day, caption }: { day: PlanDay; caption: string }) {
+  const muscles = dayMuscles(day);
+  if (muscles.primary.length === 0) return null;
+  return (
+    <figure className="flex shrink-0 flex-col items-center gap-1">
+      <MuscleMap
+        highlight={muscles}
+        view="both"
+        size="sm"
+        captions={false}
+        label={`${caption}: ${day.title}. Main muscles: ${muscles.primary.map(muscleLabel).join(", ")}.`}
+        className="w-[7.5rem] sm:w-[9rem]"
+      />
+      <figcaption className="text-[0.7rem] font-medium uppercase tracking-[0.1em] text-subtle">
+        {caption}
+      </figcaption>
+    </figure>
+  );
 }
 
 /** Exercises shown before "+N more" (fewer on phones to keep the hero short). */
@@ -180,6 +219,7 @@ export function TodayWorkoutCard({
   soreness,
   units,
   pausedAt: pausedAtProp,
+  status,
   className,
 }: TodayWorkoutCardProps) {
   const link = { href: "/app/training", label: "Plan", srLabel: "Plan: open your training plan" };
@@ -234,7 +274,9 @@ export function TodayWorkoutCard({
               />
               In progress
             </Badge>
-            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">{inProgress.session.title}</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">
+              {inProgress.session.title}
+            </p>
             <p className="text-sm text-muted">
               {plural(logged, "working set")} logged so far. Everything is saved as you go.
             </p>
@@ -266,13 +308,17 @@ export function TodayWorkoutCard({
             <Badge variant="success" className="w-fit">
               Done today
             </Badge>
-            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">{doneToday.session.title}</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">
+              {doneToday.session.title}
+            </p>
           </div>
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
           <div className="rounded-lg bg-surface-3/60 px-3.5 py-3">
             <dt className="text-xs font-medium text-muted">Working sets</dt>
-            <dd className="tabular font-display text-[1.6rem] leading-none font-semibold">{sets.toLocaleString("en-US")}</dd>
+            <dd className="tabular font-display text-[1.6rem] leading-none font-semibold">
+              {sets.toLocaleString("en-US")}
+            </dd>
           </div>
           <div className="rounded-lg bg-surface-3/60 px-3.5 py-3">
             <dt className="text-xs font-medium text-muted">Volume</dt>
@@ -304,7 +350,9 @@ export function TodayWorkoutCard({
             <Badge variant="secondary" className="w-fit">
               Paused
             </Badge>
-            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">Program paused</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">
+              Program paused
+            </p>
           </div>
         </div>
         <p className="text-sm text-muted">
@@ -324,24 +372,32 @@ export function TodayWorkoutCard({
     );
   } else if (day?.kind === "training") {
     const lighter = readiness && readiness.level !== "train";
+    const totalSets = day.exercises.reduce((n, pe) => n + pe.sets, 0);
     body = (
       <div className="grid gap-6 @xl:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Badge variant="accent">Today</Badge>
-              <span className="inline-flex items-center gap-1 text-xs text-muted">
-                <Clock className="size-3.5" aria-hidden="true" />
-                <span className="tabular">~{day.estimatedMinutes} min</span>
-              </span>
-              <span className="text-xs text-muted">{plural(day.exercises.length, "exercise")}</span>
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p className="tabular flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3.5" aria-hidden="true" />~{day.estimatedMinutes} min
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{plural(day.exercises.length, "exercise")}</span>
+                <span aria-hidden="true">·</span>
+                <span>{plural(totalSets, "set")}</span>
+              </p>
+              <p className="font-display text-[2.25rem] leading-[0.92] font-bold uppercase text-balance sm:text-[2.75rem]">
+                {day.title}
+              </p>
+              <ExercisePreview day={day} />
             </div>
-            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance sm:text-3xl">{day.title}</p>
-            <p className="hidden text-sm text-muted @md:block">{day.focus}</p>
-            <ExercisePreview day={day} />
+            <div className="@xl:hidden">
+              <DayFigure day={day} caption="Today" />
+            </div>
           </div>
           {lighter ? (
-            <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-foreground">
+            <p className="border-l-2 border-warning pl-3 text-sm text-foreground">
               Readiness suggests{" "}
               {readiness.level === "recover" ? "prioritising recovery" : "a lighter session"} today: fewer
               sets or a couple more reps in reserve is a good call.
@@ -355,8 +411,11 @@ export function TodayWorkoutCard({
             Start workout
           </Link>
         </div>
-        <div className="hidden @md:block">
-          <ExerciseList day={day} />
+        <div className="hidden gap-5 @xl:flex">
+          <DayFigure day={day} caption="Today" />
+          <div className="min-w-0 flex-1">
+            <ExerciseList day={day} />
+          </div>
         </div>
       </div>
     );
@@ -367,47 +426,51 @@ export function TodayWorkoutCard({
       soreness: soreness ?? undefined,
       limit: 3,
     });
+    const days = next ? daysBetweenIso(today, localIsoDate(next.date)) : null;
     body = (
-      <div className="grid gap-6 @xl:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Badge variant="secondary" className="w-fit">
               {active ? "Active recovery" : "Rest day"}
             </Badge>
-            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase">
-              {active ? "Easy movement today" : "Recover and recharge"}
-            </p>
+            {next ? (
+              <>
+                <p className="text-xs text-muted">
+                  Next session {next && days !== null ? relativeDay(days, next.date) : ""}
+                </p>
+                <p className="font-display text-[2rem] leading-[0.92] font-bold uppercase text-balance sm:text-[2.5rem]">
+                  {next.day.title}
+                </p>
+              </>
+            ) : (
+              <p className="font-display text-[2rem] leading-[0.92] font-bold uppercase">Recover today</p>
+            )}
             <p className="text-sm text-muted">
               {active
-                ? "A 20–30 minute walk or easy cycle plus some mobility keeps you fresh for the next session."
-                : "Rest is when the adaptation happens. A short walk and a few minutes of mobility are plenty."}
+                ? "A 20–30 minute walk or easy ride keeps you fresh for it."
+                : "Today is for recovery. A walk and a few minutes of mobility are plenty."}
             </p>
           </div>
-          {nextLine}
-          <Link
-            href="/app/recovery"
-            className={buttonVariants({ variant: "secondary", className: "mt-auto w-full @sm:w-fit" })}
-          >
-            <Footprints aria-hidden="true" />
-            <span className="@md:hidden">Mobility and recovery</span>
-            <span className="hidden @md:inline">Open recovery</span>
-          </Link>
+          {next ? <DayFigure day={next.day} caption={days === 1 ? "Tomorrow" : "Next"} /> : null}
         </div>
-        <div className="hidden flex-col gap-2 rounded-lg bg-surface-3/60 p-4 @md:flex">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <StretchHorizontal className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            {mobility.title}
-          </h3>
-          <p className="tabular text-xs text-muted">About {mobility.totalMinutes} min, optional</p>
-          <ul className="flex flex-col gap-1.5 text-sm text-foreground">
-            {mobility.drills.map((d) => (
-              <li key={d.name} className="flex items-center gap-2">
-                <span className="size-1.5 shrink-0 rounded-full bg-secondary" aria-hidden="true" />
-                {d.name}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Link
+          href="/app/recovery"
+          className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-3/70 px-4 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <StretchHorizontal className="size-5 shrink-0 text-secondary" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{mobility.title}</span>
+            <span className="tabular block text-xs text-muted">
+              About {mobility.totalMinutes} min, optional ·{" "}
+              {mobility.drills
+                .map((d) => d.name)
+                .slice(0, 2)
+                .join(", ")}
+            </span>
+          </span>
+          <Footprints className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        </Link>
       </div>
     );
   }
@@ -415,6 +478,7 @@ export function TodayWorkoutCard({
   return (
     <ModuleCard title="Today's training" icon={Dumbbell} link={link} hero className={className}>
       {body}
+      {status ? <StatusBand {...status} className="mt-5 sm:hidden" /> : null}
     </ModuleCard>
   );
 }

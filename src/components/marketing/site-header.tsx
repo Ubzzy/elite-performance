@@ -28,7 +28,8 @@ export function SiteHeader() {
             Sign in
           </Link>
           <Link href="/demo" className={cn(buttonVariants({ variant: "primary", size: "sm" }))}>
-            Explore the demo
+            <span className="sm:hidden">Demo</span>
+            <span className="hidden sm:inline">Try the demo</span>
           </Link>
         </nav>
       </div>

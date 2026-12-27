@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui/toast";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -49,14 +50,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c0b0a",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f3ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0b0a" },
+  ],
+  colorScheme: "dark light",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${archivo.variable} h-full`}>
+    <html lang="en" className={`${inter.variable} ${archivo.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* Applies a saved Light or Dark choice before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
         <a
           href="#main-content"

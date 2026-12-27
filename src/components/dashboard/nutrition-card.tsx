@@ -44,7 +44,6 @@ export function NutritionCard({ entries, targets, className }: NutritionCardProp
     <ModuleCard
       title="Nutrition"
       icon={UtensilsCrossed}
-      band
       link={{ href: "/app/nutrition#log-food", label: "Log", srLabel: "Log food: open nutrition" }}
       className={className}
     >

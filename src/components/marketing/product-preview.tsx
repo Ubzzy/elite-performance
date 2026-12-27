@@ -1,92 +1,81 @@
-import { Check } from "lucide-react";
+import { Check, Timer } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { RingProgress } from "@/components/ui/ring-progress";
 import { cn } from "@/lib/utils";
 
-const sets = [
-  { n: 1, kg: 80, reps: 8, last: "77.5 × 8", done: true },
-  { n: 2, kg: 80, reps: 8, last: "77.5 × 8", done: true },
-  { n: 3, kg: 80, reps: 7, last: "77.5 × 7", done: false },
+const done = [
+  { n: 1, kg: 80, reps: 8 },
+  { n: 2, kg: 80, reps: 8 },
 ];
 
 /**
- * Static, illustrative preview of the logging screen. Rendered from JSX (no
- * screenshots) and labelled as sample data.
+ * Static, illustrative preview of the workout screen as it looks in the app:
+ * the current set fills the screen, earlier sets fold to slim rows. Rendered
+ * from JSX (no screenshots) and labelled as sample data.
  */
 export function ProductPreview({ className }: { className?: string }) {
   return (
     <figure className={cn("relative", className)}>
-      <div className="rounded-2xl bg-surface-2 p-4 shadow-pop sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Today · Upper A</p>
-            <p className="mt-1 font-display text-[1.75rem] leading-none font-bold uppercase">Barbell bench press</p>
-          </div>
-          <Badge variant="success">+2.5 kg suggested</Badge>
+      <div className="overflow-hidden rounded-2xl bg-surface shadow-pop" aria-hidden="true">
+        <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
+          <Timer className="size-4 text-accent" />
+          <span className="tabular font-display text-2xl leading-none font-bold">24:10</span>
+          <span className="tabular text-sm text-muted">
+            <span className="font-semibold text-foreground">8</span>/18 sets
+          </span>
+          <span className="ml-auto rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-accent-foreground">
+            Finish
+          </span>
         </div>
-        <ul className="mt-4 flex flex-col gap-2">
-          {sets.map((s) => (
-            <li
-              key={s.n}
-              className={cn(
-                "grid grid-cols-[2rem_1fr_1fr_auto] items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
-                s.done ? "bg-success-soft" : "bg-surface-3/70",
-              )}
-            >
-              <span className="tabular text-muted">#{s.n}</span>
-              <span className="tabular font-display text-lg leading-none font-semibold">
-                {s.kg} kg × {s.reps}
-              </span>
-              <span className="tabular text-xs text-muted">last {s.last}</span>
-              <span
-                className={cn(
-                  "flex size-7 items-center justify-center rounded-md",
-                  s.done
-                    ? "bg-success text-background"
-                    : "border border-border-strong text-transparent",
-                )}
-              >
-                <Check className="size-4" aria-hidden="true" />
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-5 grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl bg-surface-3/70 p-4">
-          <RingProgress
-            value={78}
-            label="Readiness estimate"
-            valueText="78 out of 100"
-            size={72}
-            thickness={7}
-            tone="secondary"
-          >
-            <span className="tabular text-base font-semibold">78</span>
-          </RingProgress>
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted">Protein</span>
-              <span className="tabular font-medium">112 / 160 g</span>
+        <div className="flex flex-col gap-3 p-4">
+          <div>
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">
+              Now · set 3 of 3
+            </p>
+            <p className="mt-1 font-display text-[1.9rem] leading-[0.95] font-bold uppercase">
+              Barbell bench press
+            </p>
+            <p className="tabular mt-1 text-xs text-muted">3 × 6–10 @ 2 RIR · Rest 2:30</p>
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {done.map((s) => (
+              <li key={s.n} className="flex min-h-11 items-center gap-3 rounded-md bg-success-soft px-3">
+                <span className="tabular w-5 font-display text-lg font-bold text-subtle">{s.n}</span>
+                <span className="tabular font-display text-xl leading-none font-semibold">
+                  {s.kg} kg × {s.reps}
+                </span>
+                <span className="ml-auto flex size-8 items-center justify-center rounded-md bg-success text-background">
+                  <Check className="size-4" strokeWidth={3} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-lg bg-surface-2 p-3">
+            <p className="tabular text-xs text-subtle">
+              Last time <span className="font-semibold text-foreground">77.5 kg × 8</span>
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[
+                ["82.5", "kg"],
+                ["8", "reps"],
+              ].map(([v, u]) => (
+                <div
+                  key={u}
+                  className="flex h-14 items-center justify-center gap-1 rounded-md border border-field-border bg-background/50"
+                >
+                  <span className="tabular font-display text-[1.75rem] font-bold">{v}</span>
+                  <span className="text-sm text-muted">{u}</span>
+                </div>
+              ))}
             </div>
-            <Progress value={112} max={160} label="Protein" valueText="112 of 160 grams" size="sm" />
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted">Water</span>
-              <span className="tabular font-medium">1.8 / 3.0 L</span>
+            <div className="mt-2 flex h-14 items-center justify-center gap-2 rounded-lg bg-accent font-display text-xl font-bold uppercase text-accent-foreground">
+              <Check className="size-6" strokeWidth={3} />
+              Log set 3
             </div>
-            <Progress
-              value={1.8}
-              max={3}
-              label="Water"
-              valueText="1.8 of 3 litres"
-              size="sm"
-              tone="secondary"
-            />
           </div>
         </div>
       </div>
       <figcaption className="mt-3 text-center text-xs text-subtle">
-        Illustrative preview with sample data
+        Illustrative preview of the workout screen, with sample data
       </figcaption>
     </figure>
   );

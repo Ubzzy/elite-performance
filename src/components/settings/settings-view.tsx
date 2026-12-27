@@ -5,7 +5,13 @@ import { useDataStore } from "@/lib/data/provider";
 
 import { AboutSection, AccountSection } from "./account-section";
 import { DataSection } from "./data-section";
-import { AiSection, ModulesSection, NutritionSection, UnitsSection } from "./preference-sections";
+import {
+  AiSection,
+  ModulesSection,
+  NutritionSection,
+  ThemeSection,
+  UnitsSection,
+} from "./preference-sections";
 import { ProfileSection } from "./profile-section";
 
 export function SettingsView({ version }: { version: string }) {
@@ -18,6 +24,7 @@ export function SettingsView({ version }: { version: string }) {
         <div className="flex max-w-3xl flex-col gap-6">
           <ProfileSection profile={profile} />
           <UnitsSection profile={profile} />
+          <ThemeSection />
           <NutritionSection profile={profile} />
           <ModulesSection profile={profile} />
           <AiSection profile={profile} />

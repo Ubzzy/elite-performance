@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudOff, Flag, Loader2, MoreHorizontal, Timer, Trash2 } from "lucide-react";
+import { ChevronLeft, CloudOff, Flag, Loader2, MoreHorizontal, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -583,28 +583,19 @@ function LoggerInner({ initial }: { initial: Loaded }) {
 
   return (
     <div className="pb-32">
-      <header className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-accent"><span aria-hidden="true" className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse" />Workout in progress</p>
-          <h1 className="mt-1 font-display text-[1.875rem] leading-[1.02] font-bold sm:text-[2.375rem]">{session.title}</h1>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="shrink-0"
-          onClick={() => setDiscardOpen(true)}
-          aria-label="Discard workout"
-        >
-          <Trash2 aria-hidden="true" />
-        </Button>
-      </header>
-
       {/* Slim sticky session bar: elapsed time, sets done, progress, finish. */}
       <div
         ref={barRef}
-        className="sticky top-[calc(3.5rem+var(--safe-top))] z-20 -mx-4 mb-4 border-b border-border/70 bg-background/92 px-4 pb-2.5 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
+        className="sticky top-0 z-20 -mx-4 -mt-6 mb-4 border-b border-border/70 bg-background/92 px-4 pb-2.5 pt-[calc(var(--safe-top)+0.5rem)] backdrop-blur-md md:-mt-0 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
       >
         <div className="flex items-center gap-3">
+          <Link
+            href="/app/training"
+            aria-label="Leave the workout screen (your workout stays saved)"
+            className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-foreground md:hidden"
+          >
+            <ChevronLeft className="size-6" aria-hidden="true" />
+          </Link>
           <span className="tabular inline-flex items-center gap-1.5 font-display text-[1.75rem] leading-none font-bold">
             <Timer className="size-4 text-accent" aria-hidden="true" />
             <span className="sr-only">Elapsed time </span>
@@ -651,6 +642,27 @@ function LoggerInner({ initial }: { initial: Loaded }) {
           size="sm"
         />
       </div>
+
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-accent">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
+            Workout in progress
+          </p>
+          <h1 className="mt-1 font-display text-[2.125rem] leading-[0.95] font-bold uppercase sm:text-[2.75rem]">
+            {session.title}
+          </h1>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="shrink-0"
+          onClick={() => setDiscardOpen(true)}
+          aria-label="Discard workout"
+        >
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </header>
 
       {slots.length === 0 ? (
         <EmptyState

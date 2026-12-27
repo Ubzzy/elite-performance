@@ -16,7 +16,7 @@ import {
 } from "@/lib/domain/coach/context";
 import { generateInsights, notableRecords, plannedSessionsPerWeek } from "@/lib/domain/coach/insights";
 import { weekSnapshot } from "@/lib/domain/coach/week";
-import { applyOverrides, calculateTargets } from "@/lib/domain/nutrition";
+import { applyOverrides, calculateTargets, sumMacros } from "@/lib/domain/nutrition";
 import { assessReadiness, readinessTrend } from "@/lib/domain/recovery";
 import { useAsync } from "@/lib/hooks/use-async";
 import {
@@ -177,6 +177,19 @@ export function DashboardModules({
   }
 
   const spans = moduleSpans(visible);
+  // On phones the hero carries readiness and food in one slim row, so those two cards step aside there.
+  const heroBand = visible.includes("today_workout");
+  const todayEntries = ctx.foodEntries.filter((e) => e.eatenOn === today);
+  const eaten = sumMacros(todayEntries);
+  const food =
+    profile.nutritionEnabled && ctx.targets
+      ? {
+          calories: Math.round(eaten.calories),
+          caloriesTarget: Math.round(ctx.targets.calories),
+          protein: Math.round(eaten.proteinG),
+          proteinTarget: Math.round(ctx.targets.proteinG),
+        }
+      : null;
 
   function render(m: DashboardModule): React.ReactNode {
     switch (m) {
@@ -189,6 +202,7 @@ export function DashboardModules({
             readiness={readiness}
             soreness={todaysCheckin?.soreness ?? null}
             units={profile.units}
+            status={{ readiness, food }}
           />
         );
       case "readiness":
@@ -247,6 +261,7 @@ export function DashboardModules({
           className={cn(
             "grid min-w-0 motion-safe:animate-rise motion-safe:[animation-delay:var(--stagger)]",
             spans.get(m),
+            heroBand && (m === "readiness" || m === "nutrition") && "max-sm:hidden",
           )}
           style={{ "--stagger": `${Math.min(i, 6) * 45}ms` } as React.CSSProperties}
         >

@@ -58,7 +58,7 @@ export function LevelBadge({ level }: { level: ActivityLevel }) {
       <span
         aria-hidden="true"
         className="size-2 rounded-full"
-        style={{ background: LEVEL_FILL[level], boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.12)" }}
+        style={{ background: LEVEL_FILL[level], boxShadow: "inset 0 0 0 1px var(--border-strong)" }}
       />
       {ACTIVITY_LEVEL_LABELS[level]}
     </Badge>
@@ -67,8 +67,8 @@ export function LevelBadge({ level }: { level: ActivityLevel }) {
 
 function Metric({ label, value, hint }: { label: string; value: React.ReactNode; hint?: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-border bg-surface-2/60 px-3 py-2.5">
-      <dt className="text-[11px] font-medium uppercase tracking-wider text-subtle">{label}</dt>
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-transparent bg-surface-2/60 px-3 py-2.5">
+      <dt className="text-[11px] font-medium uppercase tracking-[0.1em] text-subtle">{label}</dt>
       <dd className="tabular truncate text-lg font-semibold tracking-tight text-foreground">{value}</dd>
       {hint ? <dd className="truncate text-xs text-subtle">{hint}</dd> : null}
     </div>
@@ -76,7 +76,7 @@ function Metric({ label, value, hint }: { label: string; value: React.ReactNode;
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{children}</h3>;
+  return <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">{children}</h3>;
 }
 
 /**
@@ -271,7 +271,7 @@ export function MuscleDetail({
               <li key={e.id}>
                 <Link
                   href={`/app/training/library?exercise=${encodeURIComponent(e.id)}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 text-sm text-foreground transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-ring"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-transparent bg-surface-2 px-3 text-sm text-foreground transition-colors hover:border-border-strong hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {e.name}
                   <ArrowUpRight className="size-3.5 text-subtle" aria-hidden="true" />

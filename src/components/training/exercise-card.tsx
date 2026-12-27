@@ -101,10 +101,10 @@ function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: "reps
   }
 }
 
-const toneClass = {
-  accent: "border-accent bg-accent-soft text-accent",
-  secondary: "border-secondary bg-secondary-soft text-secondary",
-  neutral: "border-border-strong bg-surface-3 text-muted",
+const toneText = {
+  accent: "text-accent",
+  secondary: "text-secondary",
+  neutral: "text-muted",
 } as const;
 
 export function ExerciseCard({
@@ -161,40 +161,106 @@ export function ExerciseCard({
   const ChipIcon = chip?.icon;
   const recordCount = records ? sets.filter((s) => records.has(s.id)).length : 0;
 
+  // Only the current exercise is open by default; others fold to one line.
+  const [openOverride, setOpenOverride] = React.useState<boolean | null>(null);
+  const expanded = openOverride ?? active;
+  // Sets other than the current one fold to slim rows. A set just logged stays
+  // open until its reps-in-reserve is picked.
+  const [openSetId, setOpenSetId] = React.useState<string | null>(null);
+  const [recentId, setRecentId] = React.useState<string | null>(null);
+  const isOpenSet = (s: WorkoutSet) =>
+    s.id === activeSetId ||
+    s.id === openSetId ||
+    (s.id === recentId && s.completed && effort && !s.isWarmup && s.rir === null);
+  const muscles = exercise ? exercise.primaryMuscles.map(muscleLabel).join(", ") : "Custom exercise";
+  const hasDetails =
+    !!planned?.note ||
+    best !== undefined ||
+    !!chip ||
+    !!previousNote ||
+    !!onNoteChange ||
+    !!exercise?.cues.length;
+
+  const indexChip = (
+    <span
+      className={cn(
+        "tabular inline-flex size-8 shrink-0 items-center justify-center rounded-md font-display text-base font-bold",
+        allDone
+          ? "bg-success text-background"
+          : active
+            ? "bg-accent text-accent-foreground"
+            : "bg-surface-3 text-muted",
+      )}
+      aria-hidden="true"
+    >
+      {allDone ? <CircleCheck className="size-4" /> : index + 1}
+    </span>
+  );
+
+  if (!expanded) {
+    return (
+      <section aria-labelledby={headingId} className="scroll-mt-40 rounded-lg bg-surface">
+        <h2 id={headingId} className="m-0">
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setOpenOverride(true)}
+            className="flex min-h-16 w-full items-center gap-3 rounded-lg px-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {indexChip}
+            <span className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  "block truncate font-display text-xl leading-tight font-bold",
+                  allDone ? "text-muted" : "text-foreground",
+                )}
+              >
+                {name}
+              </span>
+              <span className="block truncate text-xs text-subtle">
+                {target ? `${target.volume} · ` : ""}
+                {sets.length > 0 ? `${doneCount}/${sets.length} sets` : "No sets"}
+                {recordCount > 0 ? ` · ${recordCount === 1 ? "new best" : `${recordCount} new bests`}` : ""}
+              </span>
+            </span>
+            {allDone ? <span className="sr-only">(all sets done)</span> : null}
+            <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden="true" />
+          </button>
+        </h2>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby={headingId}
       data-active={active || undefined}
-      className={cn(
-        "scroll-mt-40 rounded-xl border-l-[3px] p-4 transition-[border-color,background-color] duration-200 sm:p-5",
-        active ? "border-accent bg-surface-2" : allDone ? "border-success/70 bg-surface" : "border-transparent bg-surface",
-      )}
+      className={cn("scroll-mt-40 rounded-xl p-4 sm:p-5", active ? "bg-surface-2" : "bg-surface")}
     >
       <header className="flex items-start gap-3">
-        <span
-          className={cn(
-            "tabular mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-md font-display text-base font-bold",
-            allDone ? "bg-success text-background" : active ? "bg-accent text-accent-foreground" : "bg-surface-3 text-muted",
-          )}
-          aria-hidden="true"
-        >
-          {allDone ? <CircleCheck className="size-4" /> : index + 1}
-        </span>
+        {indexChip}
         <div className="min-w-0 flex-1">
           {active ? (
             <p className="mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">Now</p>
           ) : null}
-          <h2 id={headingId} className="font-display text-[1.5rem] leading-[1] font-bold uppercase">
+          <h2 id={headingId} className="font-display text-[1.75rem] leading-[0.95] font-bold uppercase">
             {name}
             {allDone ? <span className="sr-only"> (all sets done)</span> : null}
             {active ? <span className="sr-only"> (current exercise)</span> : null}
           </h2>
-          <p className="mt-0.5 text-xs text-subtle">
-            {exercise ? exercise.primaryMuscles.map(muscleLabel).join(", ") : "Custom exercise"}
-            {sets.length > 0 ? ` · ${doneCount}/${sets.length} sets` : ""}
+          <p className="tabular mt-1.5 flex flex-wrap gap-x-2 text-xs text-muted">
+            {target ? (
+              <span>
+                <span className="sr-only">Target: </span>
+                <span className="font-semibold text-foreground">{target.volume}</span>
+                {target.effort ? ` @ ${target.effort}` : ""}
+              </span>
+            ) : null}
+            {planned && planned.restSeconds > 0 ? <span>Rest {formatRest(planned.restSeconds)}</span> : null}
+            <span className="text-subtle">{muscles}</span>
           </p>
           {original || recordCount > 0 ? (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {original ? (
                 <Badge variant="secondary">
                   <ArrowLeftRight aria-hidden="true" />
@@ -210,119 +276,33 @@ export function ExerciseCard({
             </div>
           ) : null}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-11 shrink-0"
-          onClick={() => onSwap(order)}
-          disabled={anyDone}
-          title={anyDone ? "Swap before you log a set" : undefined}
-        >
-          <ArrowLeftRight aria-hidden="true" />
-          Swap
-        </Button>
-      </header>
-
-      {target ? (
-        <p className="tabular mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          <span>
-            <span className="sr-only">Target: </span>
-            <span className="font-semibold text-foreground">{target.volume}</span>
-            {target.effort ? <span className="text-muted"> @ {target.effort}</span> : null}
-          </span>
-          {planned && planned.restSeconds > 0 ? (
-            <span className="text-muted">Rest {formatRest(planned.restSeconds)}</span>
-          ) : null}
-        </p>
-      ) : null}
-      {planned?.note ? <p className="mt-1 text-xs leading-relaxed text-muted">{planned.note}</p> : null}
-      {best !== undefined ? (
-        <p className="tabular mt-2 flex items-center gap-1.5 text-xs text-muted">
-          <Trophy className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
-          <span>
-            <span className="font-semibold text-foreground">Your best:</span>{" "}
-            {best ?? "no record yet. This session sets the first one."}
-          </span>
-        </p>
-      ) : null}
-
-      {chip && ChipIcon && suggestion ? (
-        <div className={cn("mt-3 rounded-md border-l-2 px-3 py-2", toneClass[chip.tone])}>
-          <p className="flex items-center gap-1.5 text-sm font-semibold">
-            <ChipIcon className="size-4 shrink-0" aria-hidden="true" />
-            {chip.label}
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{suggestion.reason}</p>
-        </div>
-      ) : null}
-
-      {previousNote ? (
-        <p className="mt-3 flex items-start gap-1.5 rounded-md bg-surface-3/60 px-3 py-2 text-xs leading-relaxed text-muted">
-          <History className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            <span className="font-semibold text-foreground">Last time:</span> {previousNote}
-          </span>
-        </p>
-      ) : null}
-
-      {onNoteChange ? (
-        <div className="mt-3">
+        <div className="-mr-2 -mt-1 flex shrink-0 items-center">
           <Button
             variant="ghost"
-            size="sm"
-            className="h-11 -ml-2"
-            aria-expanded={noteOpen}
-            aria-controls={noteId}
-            onClick={() => setNoteOpen((o) => !o)}
+            size="icon"
+            onClick={() => onSwap(order)}
+            disabled={anyDone}
+            aria-label={`Swap ${name}`}
+            title={anyDone ? "Swap before you log a set" : "Swap exercise"}
           >
-            <NotebookPen aria-hidden="true" />
-            {note.trim() ? "Note" : "Add note"}
-            <span className="sr-only"> for {name}</span>
+            <ArrowLeftRight aria-hidden="true" />
           </Button>
-          {noteOpen ? (
-            <div className="mt-1 flex flex-col gap-1">
-              <label htmlFor={noteId} className="sr-only">
-                Note for {name}
-              </label>
-              <Textarea
-                id={noteId}
-                rows={2}
-                maxLength={EXERCISE_NOTE_MAX}
-                value={note}
-                placeholder="Seat height, grip, how it felt…"
-                aria-describedby={noteCountId}
-                onChange={(e) => onNoteChange(exerciseId, e.target.value)}
-              />
-              <p id={noteCountId} className="flex justify-between text-xs text-subtle">
-                <span aria-live="polite">{noteStatus ?? ""}</span>
-                <span className="tabular">
-                  {note.length}/{EXERCISE_NOTE_MAX}
-                </span>
-              </p>
-            </div>
+          {!active ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-expanded
+              aria-label={`Fold ${name}`}
+              onClick={() => setOpenOverride(false)}
+            >
+              <ChevronDown className="rotate-180" aria-hidden="true" />
+            </Button>
           ) : null}
         </div>
-      ) : null}
-
-      {exercise && exercise.cues.length > 0 ? (
-        <details className="group mt-3 rounded-md bg-surface-3/60 px-3 text-sm">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-foreground">
-            Technique cues
-            <ChevronDown
-              className="size-4 text-muted motion-safe:transition-transform group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
-          <ul className="list-disc space-y-1 pb-3 pl-5 text-muted">
-            {exercise.cues.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      </header>
 
       {rows.length > 0 ? (
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="mt-4 flex flex-col gap-1.5">
           {rows.map(({ set, label, prev, prevSet }) => (
             <SetRow
               key={set.id}
@@ -331,6 +311,8 @@ export function ExerciseCard({
               previous={prev}
               previousSet={prevSet}
               active={set.id === activeSetId}
+              compact={!isOpenSet(set)}
+              onExpand={() => setOpenSetId(set.id)}
               record={records?.get(set.id)}
               units={units}
               weightStep={step}
@@ -341,21 +323,105 @@ export function ExerciseCard({
               status={statusOf(set.id)}
               exerciseName={name}
               onChange={(patch) => onChangeSet(set, patch)}
-              onToggleComplete={() => onToggleComplete(set)}
+              onToggleComplete={() => {
+                if (!set.completed) setRecentId(set.id);
+                if (openSetId === set.id) setOpenSetId(null);
+                onToggleComplete(set);
+              }}
               onRemove={() => onRemoveSet(set)}
             />
           ))}
         </ul>
       ) : (
-        <p className="mt-3 rounded-lg border border-dashed border-border-strong px-3 py-4 text-center text-sm text-muted">
+        <p className="mt-4 rounded-md border border-dashed border-border-strong px-3 py-4 text-center text-sm text-muted">
           No sets. Add one to log this exercise, or leave it for today.
         </p>
       )}
 
-      <Button variant="ghost" size="md" className="mt-2 w-full" onClick={() => onAddSet(order)}>
+      <Button variant="ghost" size="md" className="mt-1.5 w-full" onClick={() => onAddSet(order)}>
         <Plus aria-hidden="true" />
         Add set
       </Button>
+
+      {hasDetails ? (
+        <details className="group mt-2 border-t border-border/70 pt-1 text-sm" open={noteOpen || undefined}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-foreground">
+            {chip && ChipIcon ? (
+              <ChipIcon className={cn("size-4 shrink-0", toneText[chip.tone])} aria-hidden="true" />
+            ) : (
+              <NotebookPen className="size-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {chip ? (
+                <span className="font-medium text-foreground">{chip.label}</span>
+              ) : (
+                <span className="font-medium">Notes and technique cues</span>
+              )}
+              {chip ? <span className="text-subtle"> · notes and cues</span> : null}
+            </span>
+            <ChevronDown
+              className="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="flex flex-col gap-3 pb-2 pt-1">
+            {chip && suggestion ? (
+              <p className="text-xs leading-relaxed text-muted">{suggestion.reason}</p>
+            ) : null}
+            {planned?.note ? <p className="text-xs leading-relaxed text-muted">{planned.note}</p> : null}
+            {best !== undefined ? (
+              <p className="tabular flex items-center gap-1.5 text-xs text-muted">
+                <Trophy className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold text-foreground">Your best:</span>{" "}
+                  {best ?? "no record yet. This session sets the first one."}
+                </span>
+              </p>
+            ) : null}
+            {previousNote ? (
+              <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted">
+                <History className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold text-foreground">Last time:</span> {previousNote}
+                </span>
+              </p>
+            ) : null}
+            {exercise && exercise.cues.length > 0 ? (
+              <div>
+                <h3 className="text-xs font-semibold text-foreground">Technique cues</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-muted">
+                  {exercise.cues.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {onNoteChange ? (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={noteId} className="text-xs font-semibold text-foreground">
+                  Note for {name}
+                </label>
+                <Textarea
+                  id={noteId}
+                  rows={2}
+                  maxLength={EXERCISE_NOTE_MAX}
+                  value={note}
+                  placeholder="Seat height, grip, how it felt…"
+                  aria-describedby={noteCountId}
+                  onFocus={() => setNoteOpen(true)}
+                  onChange={(e) => onNoteChange(exerciseId, e.target.value)}
+                />
+                <p id={noteCountId} className="flex justify-between text-xs text-subtle">
+                  <span aria-live="polite">{noteStatus ?? ""}</span>
+                  <span className="tabular">
+                    {note.length}/{EXERCISE_NOTE_MAX}
+                  </span>
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
     </section>
   );
 }

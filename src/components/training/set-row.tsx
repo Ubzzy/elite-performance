@@ -35,6 +35,9 @@ export interface SetRowProps {
   onChange: (patch: Partial<Pick<WorkoutSet, "weightKg" | "reps" | "rir" | "isWarmup">>) => void;
   onToggleComplete: () => void;
   onRemove: () => void;
+  /** Show as one slim row (weight × reps and the done toggle); tapping it calls onExpand. */
+  compact?: boolean;
+  onExpand?: () => void;
 }
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4] as const;
@@ -100,6 +103,8 @@ export const SetRow = React.memo(function SetRow({
   onChange,
   onToggleComplete,
   onRemove,
+  compact = false,
+  onExpand,
 }: SetRowProps) {
   const weightUnit = unitLabels(units).weight;
   const setName = set.isWarmup ? "warm-up set" : `set ${label}`;
@@ -112,6 +117,70 @@ export const SetRow = React.memo(function SetRow({
     (previousSet.reps !== set.reps || (showLoad && previousSet.weightKg !== set.weightKg));
   const rirLabelId = `rir-${set.id}`;
   const noWeight = missingLoad(set, showLoad);
+  const toggleLabel = set.completed
+    ? `Mark ${setName} of ${exerciseName} as not done`
+    : `Complete ${setName} of ${exerciseName}`;
+
+  if (compact) {
+    const weightText =
+      showLoad && set.weightKg !== null
+        ? `${fromKg(set.weightKg, units)} ${weightUnit}`
+        : showLoad
+          ? "–"
+          : null;
+    const repsText = set.reps !== null ? `${set.reps}${repsUnit === "min" ? " min" : ""}` : "–";
+    return (
+      <li
+        id={`set-${set.id}`}
+        className={cn(
+          "flex min-h-14 items-center gap-2 rounded-md pl-1 pr-1.5",
+          set.completed ? (record ? "bg-accent-soft" : "bg-success-soft") : "bg-surface-2/70",
+        )}
+      >
+        <button
+          type="button"
+          onClick={onExpand}
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "tabular w-6 shrink-0 font-display text-lg font-bold",
+              set.isWarmup ? "text-secondary" : "text-subtle",
+            )}
+          >
+            {label}
+          </span>
+          <span className="tabular shrink-0 font-display text-xl leading-none font-semibold text-foreground">
+            {weightText ? `${weightText} × ${repsText}` : repsText}
+          </span>
+          {!set.completed && previous ? (
+            <span className="tabular min-w-0 truncate text-xs text-subtle">last {previous}</span>
+          ) : null}
+          {record ? <Trophy className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
+          <span className="sr-only">
+            Edit {setName} of {exerciseName}
+            {record ? `, new best: ${liveRecordText(record, units)}` : ""}
+          </span>
+        </button>
+        <StatusIcon status={status} />
+        <button
+          type="button"
+          onClick={onToggleComplete}
+          disabled={!canComplete && !set.completed}
+          aria-pressed={set.completed}
+          aria-label={toggleLabel}
+          className={cn(
+            "inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40",
+            set.completed ? "bg-success text-background" : "bg-surface-3 text-muted hover:text-foreground",
+          )}
+        >
+          <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+        </button>
+      </li>
+    );
+  }
 
   return (
     <li
@@ -153,7 +222,7 @@ export const SetRow = React.memo(function SetRow({
             <p className="truncate text-xs text-secondary">Warm-up · not counted in volume</p>
           ) : previous === undefined ? (
             <p className="text-xs text-subtle">
-              <span className="font-medium uppercase tracking-wider">Last time</span> …
+              <span className="font-medium uppercase tracking-[0.1em]">Last time</span> …
             </p>
           ) : previous ? (
             canUseLast ? (
@@ -169,13 +238,13 @@ export const SetRow = React.memo(function SetRow({
                 className="group -my-1 flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-xs hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label={`Use last time's ${previous} for ${setName} of ${exerciseName}`}
               >
-                <span className="shrink-0 font-medium uppercase tracking-wider text-subtle">Last time</span>
+                <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
                 <span className="tabular truncate font-semibold text-foreground">{previous}</span>
                 <span className="shrink-0 font-semibold text-accent group-hover:underline">Use</span>
               </button>
             ) : (
               <p className="flex min-w-0 items-center gap-1.5 text-xs">
-                <span className="shrink-0 font-medium uppercase tracking-wider text-subtle">Last time</span>
+                <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
                 <span className="tabular truncate font-semibold text-foreground">{previous}</span>
               </p>
             )
@@ -204,13 +273,13 @@ export const SetRow = React.memo(function SetRow({
         </button>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2">
+      <div className="flex flex-col gap-2">
         <div className={cn("grid gap-2", showLoad && "sm:grid-cols-2")}>
           {showLoad ? (
             <Stepper
               label={`Weight, ${exerciseName} ${setName}`}
               hideLabel
-              size="md"
+              size="lg"
               value={set.weightKg === null ? null : fromKg(set.weightKg, units)}
               onValueChange={(v) => onChange({ weightKg: v === null ? null : toKg(v, units) })}
               step={weightStep}
@@ -225,7 +294,7 @@ export const SetRow = React.memo(function SetRow({
           <Stepper
             label={`${repsUnit === "min" ? "Minutes" : "Reps"}, ${exerciseName} ${setName}`}
             hideLabel
-            size="md"
+            size="lg"
             value={set.reps}
             onValueChange={(v) => onChange({ reps: v })}
             step={1}
@@ -240,30 +309,27 @@ export const SetRow = React.memo(function SetRow({
           onClick={onToggleComplete}
           disabled={!canComplete && !set.completed}
           aria-pressed={set.completed}
-          aria-label={
-            set.completed
-              ? `Mark ${setName} of ${exerciseName} as not done`
-              : `Complete ${setName} of ${exerciseName}`
-          }
+          aria-label={toggleLabel}
           className={cn(
-            // Spans both stepper rows on phones (a big, easy target); 56px square from sm up.
-            "inline-flex min-h-14 w-16 items-center justify-center self-stretch rounded-lg border-2 sm:w-14 sm:self-end",
+            // One wide, tall target under the numbers.
+            "inline-flex h-14 w-full items-center justify-center gap-2 rounded-lg border-2 font-display text-xl font-bold uppercase",
             "transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-95",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40",
             set.completed
               ? "border-success bg-success text-background"
               : active
-                ? "border-accent/70 bg-surface-3 text-accent hover:bg-accent-soft"
+                ? "border-accent bg-accent text-accent-foreground hover:bg-accent-hover"
                 : "border-border-strong bg-background/40 text-muted hover:border-accent/60 hover:text-foreground",
           )}
         >
           {/* Remounts on toggle so the check pops in; global CSS turns animations off under reduced motion. */}
           <Check
             key={set.completed ? "done" : "todo"}
-            className={cn("size-7", set.completed && "animate-pop")}
+            className={cn("size-6", set.completed && "animate-pop")}
             strokeWidth={3}
             aria-hidden="true"
           />
+          <span aria-hidden="true">{set.completed ? "Done" : `Log ${setName}`}</span>
         </button>
       </div>
 
@@ -278,7 +344,7 @@ export const SetRow = React.memo(function SetRow({
         <div className="mt-2 flex items-center gap-2">
           <span id={rirLabelId} className="w-14 shrink-0 text-xs leading-tight text-muted">
             Reps left
-            <span className="block text-xs uppercase tracking-wider text-subtle">RIR</span>
+            <span className="block text-xs uppercase tracking-[0.1em] text-subtle">RIR</span>
             <span className="sr-only">
               {" "}
               in reserve, {exerciseName} {setName}
@@ -287,7 +353,7 @@ export const SetRow = React.memo(function SetRow({
           <div
             role="group"
             aria-labelledby={rirLabelId}
-            className="grid flex-1 grid-cols-5 gap-0.5 rounded-lg border border-border bg-surface-3 p-0.5"
+            className="grid flex-1 grid-cols-5 gap-0.5 rounded-lg border border-transparent bg-surface-3 p-0.5"
           >
             {RIR_OPTIONS.map((n) => {
               const selected = n === 4 ? (set.rir ?? -1) >= 4 : set.rir === n;

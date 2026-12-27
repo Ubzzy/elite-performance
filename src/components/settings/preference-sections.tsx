@@ -6,6 +6,7 @@ import * as React from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
@@ -57,6 +58,33 @@ function SwitchRow({
 
 // ---------------------------------------------------------------------------
 
+export function ThemeSection() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <Card id="appearance">
+      <CardHeader>
+        <CardTitle>Appearance</CardTitle>
+        <CardDescription>
+          Dark is easier on the eyes in a dim gym; light reads well in daylight. System follows your device.
+          Saved on this device only.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Segmented<ThemeChoice>
+          label="Theme"
+          options={[
+            { value: "system", label: "System" },
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
+          ]}
+          value={theme}
+          onValueChange={setTheme}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
 export function UnitsSection({ profile }: { profile: Profile }) {
   const { save, pending } = useProfilePatch();
   return (
@@ -78,7 +106,10 @@ export function UnitsSection({ profile }: { profile: Profile }) {
           value={profile.units}
           onValueChange={(units) => {
             if (units !== profile.units)
-              void save({ units }, { title: units === "metric" ? "Using metric units" : "Using imperial units" });
+              void save(
+                { units },
+                { title: units === "metric" ? "Using metric units" : "Using imperial units" },
+              );
           }}
           className="flex w-full flex-wrap sm:inline-flex sm:w-auto"
         />
@@ -175,15 +206,16 @@ function AiDisclosure() {
   return (
     <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-muted">
       <li>
-        When this is on and you ask the coach a question, a <strong className="text-foreground">summary</strong>{" "}
-        of your training, recovery and nutrition data is sent to the AI provider this app is configured to use,
-        to answer it.
+        When this is on and you ask the coach a question, a{" "}
+        <strong className="text-foreground">summary</strong> of your training, recovery and nutrition data is
+        sent to the AI provider this app is configured to use, to answer it.
       </li>
       <li>
         Progress photos, your name and your email are <strong className="text-foreground">never</strong> sent.
       </li>
       <li>
-        When it&apos;s off, the coach still works using built-in, rule-based guidance that runs inside the app.
+        When it&apos;s off, the coach still works using built-in, rule-based guidance that runs inside the
+        app.
       </li>
       <li>You can turn it off at any time.</li>
     </ul>
@@ -217,7 +249,10 @@ export function AiSection({ profile }: { profile: Profile }) {
           }}
         />
         <AiDisclosure />
-        <Link href="/privacy" className="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent hover:underline">
+        <Link
+          href="/privacy"
+          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-accent hover:underline"
+        >
           Read the privacy notice
           <ArrowUpRight className="size-4" aria-hidden="true" />
         </Link>
@@ -243,8 +278,7 @@ export function AiSection({ profile }: { profile: Profile }) {
                 if (ok) setConfirmOpen(false);
               }}
             >
-              <ShieldCheck aria-hidden="true" />
-              I understand, turn it on
+              <ShieldCheck aria-hidden="true" />I understand, turn it on
             </Button>
           </>
         }

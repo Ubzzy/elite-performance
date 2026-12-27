@@ -5,7 +5,7 @@ test.describe("critical journeys (demo mode)", () => {
   test("landing page leads into the demo dashboard", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.getByRole("link", { name: /Explore the demo/i }).first().click();
+    await page.getByRole("link", { name: /Try the demo|Explore the demo/i }).first().click();
     await page.waitForURL(/\/app$/);
     await expect(page.getByText(/Demo mode/i).first()).toBeVisible();
   });

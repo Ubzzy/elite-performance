@@ -100,33 +100,22 @@ export default function LandingPage() {
       <main id="main-content" className="flex-1">
         {/* Hero */}
         <section className="relative overflow-hidden">
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:pb-28">
-            <div className="flex animate-rise flex-col items-start gap-6">
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                <span aria-hidden="true" className="h-px w-8 bg-accent" />
-                Training · Nutrition · Recovery · Coaching
-              </p>
-              <h1 className="font-display text-[3.25rem] leading-[0.88] font-extrabold uppercase text-balance sm:text-[4.5rem] lg:text-[5.25rem]">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-16 pt-8 sm:px-6 md:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:px-8 lg:pb-24">
+            <div className="flex animate-rise flex-col items-start gap-5">
+              <h1 className="font-display text-[3rem] leading-[0.88] font-extrabold uppercase text-balance sm:text-[4.5rem] lg:text-[5.25rem]">
                 A plan built for you. <span className="text-accent">Logged in seconds.</span>
               </h1>
-              <p className="max-w-xl text-lg leading-relaxed text-muted">
-                ELITE PERFORMANCE turns your goal, schedule and equipment into a personalized training plan,
-                then makes every session quick to log and clear to progress. Nutrition, recovery and an
-                optional AI coach sit alongside it, without getting in the way.
+              <p className="max-w-lg text-lg leading-relaxed text-muted">
+                Training plans, fast workout logging, food and recovery in one place.
               </p>
-              <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                <Link href="/demo" className={cn(buttonVariants({ size: "touch" }))}>
-                  Explore the demo
+              <div className="flex w-full flex-col gap-2 sm:w-auto">
+                <Link href="/demo" className={cn(buttonVariants({ size: "touch" }), "w-full sm:w-auto")}>
+                  Try the demo
                 </Link>
-                <Link href="/login" className={cn(buttonVariants({ variant: "secondary", size: "touch" }))}>
-                  Sign in
-                </Link>
+                <p className="text-sm text-subtle">No sign-up. Sample data stays in your browser.</p>
               </div>
-              <p className="text-sm text-subtle">
-                No account needed for the demo. Sample data stays in your browser.
-              </p>
             </div>
-            <ProductPreview className="mx-auto w-full max-w-md animate-rise [animation-delay:120ms]" />
+            <ProductPreview className="mx-auto w-full max-w-sm animate-rise [animation-delay:120ms] lg:max-w-md" />
           </div>
         </section>
 
@@ -138,7 +127,10 @@ export default function LandingPage() {
         >
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <h2 id="features-title" className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]">
+              <h2
+                id="features-title"
+                className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]"
+              >
                 Everything a serious lifter needs, nothing that wastes time
               </h2>
               <p className="mt-4 text-lg text-muted">
@@ -164,7 +156,10 @@ export default function LandingPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-secondary">
                 Minimal time commitment
               </p>
-              <h2 id="time-title" className="mt-3 font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]">
+              <h2
+                id="time-title"
+                className="mt-3 font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]"
+              >
                 Less time managing the app than training
               </h2>
               <p className="mt-4 text-lg leading-relaxed text-muted">
@@ -177,14 +172,13 @@ export default function LandingPage() {
             </div>
             <ul className="grid gap-4 sm:grid-cols-2">
               {timeGoals.map(({ icon: Icon, label, target, detail }) => (
-                <li
-                  key={label}
-                  className="flex flex-col gap-3 rounded-xl bg-surface p-5"
-                >
+                <li key={label} className="flex flex-col gap-3 rounded-xl bg-surface p-5">
                   <Icon className="size-5 text-secondary" aria-hidden="true" />
                   <div>
                     <p className="text-sm text-muted">{label}</p>
-                    <p className="tabular mt-1 font-display text-[1.875rem] leading-[1.02] font-bold">{target}</p>
+                    <p className="tabular mt-1 font-display text-[1.875rem] leading-[1.02] font-bold">
+                      {target}
+                    </p>
                   </div>
                   <p className="text-sm text-muted">{detail}</p>
                 </li>
@@ -196,7 +190,10 @@ export default function LandingPage() {
         {/* How it works */}
         <section aria-labelledby="how-title" className="border-t border-border">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
-            <h2 id="how-title" className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]">
+            <h2
+              id="how-title"
+              className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]"
+            >
               How it works
             </h2>
             <ol className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-3">
@@ -219,7 +216,10 @@ export default function LandingPage() {
             <div className="relative overflow-hidden rounded-2xl bg-surface-2 p-8 sm:p-12">
               <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div className="max-w-2xl">
-                  <h2 id="cta-title" className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase">
+                  <h2
+                    id="cta-title"
+                    className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase"
+                  >
                     See it with realistic sample data
                   </h2>
                   <p className="mt-3 text-muted">
@@ -234,14 +234,9 @@ export default function LandingPage() {
                     .
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-                  <Link href="/demo" className={cn(buttonVariants({ size: "touch" }))}>
-                    Explore the demo
-                  </Link>
-                  <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "touch" }))}>
-                    Sign in
-                  </Link>
-                </div>
+                <Link href="/demo" className={cn(buttonVariants({ size: "touch" }), "shrink-0")}>
+                  Try the demo
+                </Link>
               </div>
             </div>
           </div>

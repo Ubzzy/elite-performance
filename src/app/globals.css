@@ -61,6 +61,71 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/*
+ * Light theme ("Daylight"): paper and ink surfaces, the same ember brand in a
+ * deeper shade so it passes contrast on paper. It follows the device setting
+ * unless the person picks Light or Dark in Settings (data-theme on <html>).
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f5f3ee; /* paper */
+  --surface: #ffffff;
+  --surface-2: #efece6;
+  --surface-3: #e5e1d9;
+  --border: #dcd7ce;
+  --border-strong: #c2bcb1;
+  --field-border: #857e72; /* 3.4:1 on paper, 3.0:1 on surface-2 */
+  --foreground: #16140f; /* ink */
+  --muted: #4f4a43;
+  --subtle: #5f594f;
+  --accent: #b93d0a; /* deep ember: 5.1:1 on paper, white text on it 5.6:1 */
+  --accent-hover: #a33407;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgb(185 61 10 / 0.1);
+  --secondary: #2a52be;
+  --secondary-foreground: #ffffff;
+  --secondary-soft: rgb(42 82 190 / 0.1);
+  --success: #1a7a4c;
+  --success-soft: rgb(26 122 76 / 0.12);
+  --warning: #8a5a00;
+  --warning-soft: rgb(138 90 0 / 0.12);
+  --danger: #c22f3d;
+  --danger-soft: rgb(194 47 61 / 0.1);
+  --danger-foreground: #ffffff;
+  --ring: #b93d0a;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --background: #f5f3ee; /* paper */
+    --surface: #ffffff;
+    --surface-2: #efece6;
+    --surface-3: #e5e1d9;
+    --border: #dcd7ce;
+    --border-strong: #c2bcb1;
+    --field-border: #857e72; /* 3.4:1 on paper, 3.0:1 on surface-2 */
+    --foreground: #16140f; /* ink */
+    --muted: #4f4a43;
+    --subtle: #5f594f;
+    --accent: #b93d0a; /* deep ember: 5.1:1 on paper, white text on it 5.6:1 */
+    --accent-hover: #a33407;
+    --accent-foreground: #ffffff;
+    --accent-soft: rgb(185 61 10 / 0.1);
+    --secondary: #2a52be;
+    --secondary-foreground: #ffffff;
+    --secondary-soft: rgb(42 82 190 / 0.1);
+    --success: #1a7a4c;
+    --success-soft: rgb(26 122 76 / 0.12);
+    --warning: #8a5a00;
+    --warning-soft: rgb(138 90 0 / 0.12);
+    --danger: #c22f3d;
+    --danger-soft: rgb(194 47 61 / 0.1);
+    --danger-foreground: #ffffff;
+    --ring: #b93d0a;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -212,7 +277,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(3 4 5 / 0.72);
+    background: rgb(12 11 10 / 0.6);
     backdrop-filter: blur(4px);
   }
 
