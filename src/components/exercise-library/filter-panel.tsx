@@ -72,8 +72,8 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
   const fitsId = React.useId();
   const fitsHintId = React.useId();
 
-  // Phones start folded so the list begins right under the search; wide screens start open.
-  const [open, setOpen] = React.useState(() => window.matchMedia("(min-width: 768px)").matches);
+  // Filters start folded on every screen so the list begins right under the search.
+  const [open, setOpen] = React.useState(false);
   const panelId = React.useId();
   const active =
     filters.muscles.length +

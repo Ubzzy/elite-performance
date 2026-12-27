@@ -11,6 +11,7 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 - Workout focus mode: no tab bar, tabs or demo strip while a workout runs; the current set fills the screen with large weight and reps fields and one Log button; logged sets and other exercises fold away; tips, notes and technique sit behind one line; discard moved out of the thumb zone.
 - Dashboard hero draws today's session on the body figure; rest days lead with rest, the next session and a mobility routine; readiness, calories and protein share one row on phones.
 - Landing page: one-line intro, one main button, real product screens.
+- Exercise library filters (muscles, equipment, difficulty, fits my equipment) start closed on every screen behind one Filters button that shows how many are on.
 
 ### Added (redesign)
 

@@ -50,7 +50,7 @@ Priority: **P1** hurts use or first impressions on the main path, **P2** visible
 | # | Finding | View | P | Status |
 |---|---|---|---|---|
 | 22 | Training, progress, nutrition, recovery, coach, library, review, history and settings used the old outlined cards. | Designer | P2 | Fixed through shared tokens and components. |
-| 23 | Library tiles were all body diagrams, hard to tell apart; filters filled the first phone screen. | Gym-goer | P2 | Filters fold behind one button. Thumbnails wait for the redrawn figures. |
+| 23 | Library tiles were all body diagrams, hard to tell apart; filters filled the first phone screen. | Gym-goer | P2 | Filters fold behind one button, closed by default on every screen. Thumbnails wait for the redrawn figures. |
 | 24 | Charts have no table view for screen readers. | Researcher | P2 | Open. |
 | 25 | Logging food from a toast can't change the meal slot. | Gym-goer | P3 | Open. |
 | 26 | No check at 320 to 360 px wide. | Researcher | P2 | Fixed at 360 px: the screenshot run now includes a 360 px phone, and the rest-day cards that ran off the edge were fixed. 320 px still unchecked. |
