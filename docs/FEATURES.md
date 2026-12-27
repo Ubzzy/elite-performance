@@ -1,6 +1,6 @@
 # Features and known limitations
 
-Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the browser); "Account" means a Supabase account. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account. Sign-up, workout logging, progress photos, data export and account deletion were checked on the live site with real accounts. Deleting an account that still has photos hasn't been checked. AI answers are off. Details: [STATUS.md](STATUS.md).
+Status as of 2026-12-27. The live site runs `ca4049f`; the exercise measures (`9a3ae07`) and the work on branch `finish-left` described here are waiting to go live. "Demo" means demo mode (data in the browser); "Account" means a Supabase account. The live deployment is connected to a hosted Supabase project, and demo mode still works without an account. Sign-up, workout logging, progress photos, data export and account deletion were checked on the live site with real accounts. Deleting an account that still has photos hasn't been checked. AI answers are off. Details: [STATUS.md](STATUS.md).
 
 ## Completed features
 
@@ -20,12 +20,18 @@ Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the 
 - **Exercise library:** 78 exercises written for this project, each with cues, 1–3 common mistakes, difficulty, primary and secondary muscles, equipment, substitutes and limitations; search, filters, an "in your plan" section listed first, an "In your plan" badge, and deep links (`?exercise=`). The detail view shows a body diagram of the muscles worked, the technique guide and the user's history. No photos or videos.
 - **Muscle map** (`/app/training/muscles` and a dashboard module): original front/back SVG figure, 20 muscle groups, weighted working sets (primary 1, secondary 0.5) from completed sets for this week, the last 7 or 30 days; five levels against the experience-based typical range; detail panel with sets, sessions, last trained, contributing exercises, recent history and exercises to add; under-trained suggestions. Keyboard and screen-reader operable.
 - **Workout logger:** sets prefilled from history and the progression suggestion, with RIR starting at the plan's target (cardio and timed work have no RIR); an added set copies the last set's load, reps and RIR; weight, reps and RIR controls; "use last time's" shortcut; warm-up toggle; rest timer with ±15 s, pause and resume; "Your best:" on each exercise from earlier sessions (heaviest load, estimated 1RM, or reps for unloaded work; "no record yet" otherwise); exercise swap; per-exercise notes (with last session's note shown); sticky progress bar; live personal-best feedback; finish summary with per-muscle sets. Discarding asks for confirmation.
-- Autosave with a local queue, idempotent upserts and automatic retries; unsynced edits survive a reload.
+- **Exercise measures:** every exercise counts its sets in one measure, used everywhere: reps, seconds (planks, hangs, stretches, shown per side where it applies), minutes (zone 2 bike, brisk walk) or metres (carries). Stretches default to 2 × 30 s per side. Older plans that gave a stretch 6–10 reps show the hold without rewriting stored data, and sets logged as reps before the change still read as reps. Limits per set: 100 reps, 900 seconds, 600 minutes, 1,000 metres.
+- **Add an exercise mid-workout:** a button after the last exercise opens the exercise picker (exercises already in the workout left out); the new one goes to the end of this workout only, with sets prefilled from last time, and can be removed until a set is logged.
+- **Swap after the first set:** the remaining sets of an exercise can be swapped once a set is logged; the logged sets stay with the original exercise.
+- **Lifting weights in kg or lb:** chosen on the device, separate from body weight and food units. In lb, suggested and prefilled weights land on loadable steps, and weights really lifted (multiples of 2.5 lb) stay as lifted.
+- **Plate calculator** for barbell sets: plates per side, nearest loads when the exact weight isn't possible, bar and plates remembered on the device.
+- Autosave with a local queue, idempotent upserts and automatic retries; unsynced edits survive a reload. If the database refuses one set's value, the other sets still save; the refused set stays on the device marked **Not saved**, isn't retried until it's changed, and a **Fix** banner lets the person correct it.
 - **Workout history** with set tables; **edit a past workout**: sets (add, remove, change), notes, per-exercise notes, start time and duration, with validation.
 - Progression: double progression with RIR, plateau detection, personal records (Epley e1RM, heaviest weight, most reps for bodyweight work), deload heuristics.
 
 ### Progress
 
+- Every chart can switch to a table of the same numbers.
 - Tabs: overview (volume per week with previous-period overlay, sessions per week against plan, training calendar; sessions per week and "planned, not logged" days count from the first session or program start, whichever is earlier), body, strength, records (timeline and all-time bests), volume (sets per muscle vs plan and typical range), nutrition, photos.
 - Body measurements: weight, waist, hips, chest, shoulders, arm, forearm, thigh, calf, body-fat estimate; one entry per day.
 - Progress photos (Account only): JPEG/PNG/WebP up to 5 MB, private bucket, 10-minute signed URLs, delete.
@@ -33,20 +39,22 @@ Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the 
 ### Nutrition
 
 - Calorie, protein, carb, fat, fibre and water targets (Mifflin–St Jeor based, labelled "Calculated estimate · not medical advice") with user overrides; goal-specific adjustments and protein per kg.
-- Food log by meal: Quick add (marked Estimate), From a label (marked Verified · label), one-tap saved-meal chips, meal ideas (38, filtered by diet and allergens); Undo after adding or deleting; provenance badge on every entry (Verified · database / Verified · label / User-entered / Estimate).
+- Food log by meal (a food can be moved to another meal from the toast shown after adding it): Quick add (marked Estimate), From a label (marked Verified · label), one-tap saved-meal chips, meal ideas (38, filtered by diet and allergens); Undo after adding or deleting; provenance badge on every entry (Verified · database / Verified · label / User-entered / Estimate).
 - Food database search with portion picker and calculated macros over 252 common foods from Health Canada's Canadian Nutrient File 2026 (Open Government Licence – Canada), with calories, protein, carbs, fat and fibre per 100 g and the source's household measures. About 91 KB, loaded only when food search opens ([data/FOODS.md](data/FOODS.md)).
 - Water tracking, weekly calorie and protein trends, macro breakdown, pre/post-workout guidance.
 - Nutrition tracking can be turned off.
 
 ### Recovery and supplements
 
-- Check-in (sleep hours and quality, energy, soreness, stress, pain flag, note) → readiness score and level with reasons and advice; history and trend chart.
+- Check-in (sleep hours and quality, energy, soreness, stress, pain flag, note) → readiness score and level with reasons and advice; history and a trend chart that can switch to a table.
 - Mobility routines for 6 areas (shoulders, thoracic spine, hips, ankles, hamstrings, hip flexors).
 - Supplements: protein, creatine, electrolytes, caffeine, vitamins/minerals and other, with dose; information cards that cite the research registry and show an evidence grade for each supplement (vitamins use the vitamin D grade; "Other" is not graded); optional dashboard reminder until ticked off for the day.
+- **Vitamin and mineral cards:** vitamin D, B12, iron, magnesium, zinc, calcium, iodine and a multivitamin, each with what it does, an evidence grade for one stated claim, the realistic benefit, daily need and upper limit, who should be careful (medicine interactions, pregnancy, conditions) and a note for Canada. Every figure comes from Health Canada and NIH Office of Dietary Supplements pages in the research registry, and the iron card says not to take iron without a blood test.
 
 ### Dashboard and coach
 
-- Dashboard modules: today's workout, readiness, nutrition, this week (Monday-to-Sunday strip, sessions against the plan, working sets against the same days last week), notable records, insight, muscle map, weight trend, hydration and supplements. A dashboard nobody has customised follows the current default: today's workout, readiness, nutrition, this week, notable records (hidden when there are none) and one insight; earlier stock layouts move to it, and any layout saved in Customize is kept. On phones, readiness and nutrition sit side by side and the today card shows a one-line exercise preview instead of the full list.
+- The dashboard and training plan open on a photo for the kind of day (push, pull, legs, rest), ember-graded, credited in [CREDITS.md](CREDITS.md) and stored for offline use, with glass panels over it in both themes.
+- Dashboard modules: today's workout, readiness, nutrition, this week (Monday-to-Sunday strip, sessions against the plan, working sets against the same days last week), notable records, insight, muscle map (this week, Monday to today, like the week card), weight trend, hydration and supplements. A dashboard nobody has customised follows the current default: today's workout, readiness, nutrition, this week, notable records (hidden when there are none) and one insight; earlier stock layouts move to it, and any layout saved in Customize is kept. On phones, readiness and nutrition sit side by side and the today card shows a one-line exercise preview instead of the full list.
 - Weekly review (`/app/review`): this week or last week, Monday to Sunday. A rule-based summary (labelled as not AI), a day strip, sessions, working sets and volume against the same days last week, what went well and what needs a look (each tagged logged, calculated or estimate), muscle coverage for eight muscle groups (against the typical weekly range for a finished week, against what was planned by today for a week in progress), notable records and main-lift trends against the previous four weeks, nutrition and recovery averages only when enough days were logged, and up to three suggestions for next week with their reasons. Plan changes (adding a set to a planned exercise) are only suggested from a finished week, shown in a dialog with one checkbox per change, saved only on Apply and undoable from the review.
 - Notable records: an estimated 1RM at least 2.5% above the earlier best, on a lift logged in at least three earlier sessions (or two more reps for unloaded exercises).
 - Rule-based coach: insights, weekly summary and answers from the user's data, with citations from the research registry and a safety screen for emergency phrases.
@@ -61,26 +69,25 @@ Status as of 2026-12-26 (commit `def3906`). "Demo" means demo mode (data in the 
 
 ### Engineering
 
-- RLS on every table; storage policies; server-only secrets; baseline security headers.
-- 833 unit tests, 141 database tests plus a migration rollback round trip, a Playwright suite with axe checks and a key journey from setup to dashboard in CI, and a production dependency vulnerability check in CI (all passing; see [STATUS.md](STATUS.md)).
-- A rollback script for every migration (`supabase/rollbacks/`).
-- Web app manifest.
+- RLS on every table; storage policies; server-only secrets; baseline security headers and a Report-Only Content-Security-Policy ([SECURITY.md](SECURITY.md#content-security-policy)).
+- **Installable and offline:** manifest and icons, a hand-written service worker with an update notice, a per-account read cache, and version-checked replays of offline workout changes ([OFFLINE.md](OFFLINE.md)).
+- CI: production dependency check, secret scan of every commit (gitleaks), lint, typecheck, unit tests, build, database RLS tests with a migration rollback round trip, and a Playwright suite with axe checks, a key journey and a CSP check (results in [STATUS.md](STATUS.md)).
+- Six migrations, each with a rollback script (`supabase/rollbacks/`).
 
 ## Known limitations
 
-- **Deployment:** connected to a hosted Supabase project with migrations 1–5 applied and RLS checked there with SQL; sign-up, logging, two-account isolation, photo upload, viewing and delete, export and account deletion were then checked with real accounts on 2026-12-26 and 2026-12-27 (deleting an account that still has photos is not tested there). AI is not connected.
+- **Deployment:** connected to a hosted Supabase project with migrations 1–6 applied and RLS checked there with SQL; sign-up, logging, two-account isolation, photo upload, viewing and delete, export and account deletion were then checked with real accounts on 2026-12-26 and 2026-12-27 (deleting an account that still has photos is not tested there). AI is not connected.
 - **Food database:** 252 generic foods only; some popular items (for example Greek yogurt) aren't in CNF 2026 under a plain name and need Quick add or From a label; no barcode scanning or micronutrients.
 - **Plan editor session length:** the plan doesn't store its own session length, so after saving, the editor's over-time warnings use the profile's session length.
 - **Plan generator volume:** with too little weekly time (for example intermediate or advanced on 2 days) or with only dumbbells and a bench at home (up to 2.5 sets short), some groups stay below the minimum; the rationale says which. Maximums always hold.
-- **Offline:** no service worker. Pages need a connection to load; only workout logging is queued and retried. Other saves (food, check-ins, measurements, plan edits, history edits) go straight to the DataStore and show an error if they fail.
+- **Offline:** the main screens open and any planned workout can be logged without a signal; workout changes are queued and sent later. Other saves (food, check-ins, measurements, plan edits, history edits) need a connection and show an error if they fail. Offline use on a real phone with a real account hasn't been checked.
 - **Demo mode:** no progress photos; the coach uses rules only; data lives in one browser and is lost if site data is cleared.
-- **AI coach:** needs server-side configuration and has not been tested with a real provider key; budget checks are estimates and not atomic across concurrent requests; the burst limiter is per server instance; expired cache entries aren't purged; citations are limited to the registry's topics.
+- **AI coach:** needs server-side configuration and has not been tested with a real provider key; budget checks are estimates and not atomic across concurrent requests; the burst limiter is per server instance; a user's expired cache entries are deleted only when they get a new answer; citations are limited to the registry's topics.
 - **No notifications** (push or email); supplement reminders are dashboard-only.
-- **Supplements:** vitamins and minerals share one combined information card; there are no individual vitamin or mineral cards.
 - **No integrations** with wearables or other fitness apps; no import.
 - **Exercise library** has no photos or videos (by design) and has not been reviewed by a certified coach.
-- **Mobile navigation:** Recovery and Supplements are not in the bottom tab bar.
+- **Mobile navigation:** Supplements and the weekly review are not in the bottom tab bar (Recovery is); phones reach them from links on the dashboard, Recovery and Nutrition pages.
 - **Accessibility:** axe passes on all 10 checked pages; other gaps are listed in [ACCESSIBILITY.md](ACCESSIBILITY.md#known-gaps).
 - **Export** excludes AI usage records, cached AI replies and photo files (metadata only).
 - **Estimates:** calorie targets, readiness, e1RM, plateau detection and muscle-volume ranges are heuristics and not medical advice.
-- **Install:** web app manifest only; no offline install experience.
+- **Security:** the Content-Security-Policy reports but doesn't block yet, and allows inline scripts; [SECURITY.md](SECURITY.md#content-security-policy) says what enforcing it takes.

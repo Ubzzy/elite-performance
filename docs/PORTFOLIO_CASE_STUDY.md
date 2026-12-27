@@ -24,16 +24,17 @@ Self-coached lifters typically split their training across a program from somewh
 
 - Onboarding and plan generation (1–7 training days, six goals, 78-exercise library written for the project, substitutions, time budget, weekly sets per major muscle group balanced into the range for the user's level where time allows, priority muscles, rationale).
 - Plan editor: reorder, swap, add and remove exercises, edit prescriptions, move days, change session length by re-fitting the current plan, with live duration and volume warnings; pause and resume.
-- Workout logger with rest timer, swaps, warm-ups, per-exercise notes, live personal bests and offline-safe autosave; editing past workouts.
+- Workout logger with rest timer, swaps, warm-ups, per-exercise notes, live personal bests, a plate calculator, kg or lb for lifting weights, exercises added mid-workout and offline-safe autosave; each exercise counted in reps, seconds, minutes or metres; editing past workouts.
 - Interactive muscle map and exercise detail with a body diagram and technique guide.
 - Progress analytics: overview, strength, records, weekly volume per muscle, body measurements, nutrition; progress photos for accounts.
 - Nutrition targets, quick add, from-a-label entry, one-tap saved meals, water, meal ideas, provenance badges, and food search over 252 foods from the Canadian Nutrient File 2026.
-- Recovery check-in → readiness estimate; mobility routines; supplements with sourced information.
+- Recovery check-in → readiness estimate; mobility routines; supplements with sourced information, including separate cards for eight vitamins and minerals.
+- Installable app that opens and logs a planned workout without a signal.
 - Dashboard with nine modules that can be hidden and reordered; the default answers what to do today first (workout, readiness, nutrition), then the week, records and one insight.
 - Weekly review: one screen for the week with a rule-based summary, muscle coverage, strength, nutrition and recovery, and suggestions for next week; plan changes only after approval, with undo.
 - Coach with rule-based insights, weekly summary and Q&A with citations; optional AI answers.
 
-Not implemented: offline page loads, notifications, barcode scanning, wearables. See [FEATURES.md](FEATURES.md).
+Not implemented: notifications, barcode scanning, wearables. See [FEATURES.md](FEATURES.md).
 
 ## 5. Architecture
 
@@ -56,9 +57,9 @@ Pages are prerendered as static shells; data loads in the browser through the `D
 
 ## 6. Engineering challenges
 
-**Offline-safe workout autosave.** Every edit is written to a `localStorage` queue before it is sent. Entries carry a revision number; a flush removes an entry only if its revision hasn't changed meanwhile, so an edit made during a save isn't lost. Client-generated UUIDs and upserts make retries idempotent; sessions flush before their sets; a delete cancels a queued upsert. Retries run on `online`, every 15 s and when the page is hidden ([ADR 0007](decisions/0007-offline-safe-autosave.md)).
+**Offline-safe workout autosave.** Every edit is written to a `localStorage` queue before it is sent. Entries carry a revision number; a flush removes an entry only if its revision hasn't changed meanwhile, so an edit made during a save isn't lost. Client-generated UUIDs and upserts make retries idempotent; sessions flush before their sets; a delete cancels a queued upsert. Retries run on `online`, every 15 s and when the page is hidden ([ADR 0007](decisions/0007-offline-safe-autosave.md)). A batch the database refuses for one bad value is sent again one set at a time, so the good sets save and only the refused one waits, marked on screen, until it's changed: retrying the same value forever would never work.
 
-**Proving row-level security without Supabase.** A small SQL stub recreates just enough of Supabase (roles, `auth.uid()` reading PostgREST's request settings, storage tables, default grants) for the real migrations to run on vanilla PostgreSQL 16 in CI. Each test sets JWT claims and `set local role authenticated` in a transaction and rolls back. 141 tests cover isolation on every table, constraints, cascades, the AI tables, storage policies and account deletion; the stub's limits are documented ([ADR 0004](decisions/0004-rls-tests-on-vanilla-postgres.md)).
+**Proving row-level security without Supabase.** A small SQL stub recreates just enough of Supabase (roles, `auth.uid()` reading PostgREST's request settings, storage tables, default grants) for the real migrations to run on vanilla PostgreSQL 16 in CI. Each test sets JWT claims and `set local role authenticated` in a transaction and rolls back. 142 tests cover isolation on every table, constraints, cascades, the AI tables, storage policies and account deletion; the stub's limits are documented ([ADR 0004](decisions/0004-rls-tests-on-vanilla-postgres.md)).
 
 **AI cost caps that fail closed.** Per-user and global caps come from a ledger users can read but not write. A pessimistic worst-case estimate must fit the budget before each call; if the ledger is unavailable, there is no call. Replies are cached per user for 24 hours; every refusal falls back to the rule-based coach ([ADR 0005](decisions/0005-ai-provider-budget-cache.md)).
 
@@ -72,7 +73,7 @@ Pages are prerendered as static shells; data loads in the browser through the `D
 
 ## 7. Research approach
 
-- **Registry first.** 28 sources across 16 topics (volume, frequency, proximity to failure, rest, progression, protein, energy deficits, BMR, creatine, caffeine, fluids and electrolytes, vitamin D, supplement quality, sleep, deloads, the exercise library) live in `src/lib/research/sources.ts`. Each entry is recorded as opened and checked by hand on its access date (title, authors, year, venue and the specific claim) and lists its limitations. [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md) is generated from that file so the two can't drift.
+- **Registry first.** 38 sources across 16 topics (volume, frequency, proximity to failure, rest, progression, protein, energy deficits, BMR, creatine, caffeine, fluids and electrolytes, vitamin D, supplement quality, sleep, deloads, the exercise library) live in `src/lib/research/sources.ts`. Each entry is recorded as opened and checked by hand on its access date (title, authors, year, venue and the specific claim) and lists its limitations. [RESEARCH_SOURCES.md](RESEARCH_SOURCES.md) is generated from that file so the two can't drift.
 - **Five kinds of information kept apart:** verified external information, values the app calculates, user-entered data, estimates, and AI suggestions. Evidence notes say when a number is the app's own heuristic (for example the weekly volume ranges).
 - **Conservative wording.** Ranges are "typical", not targets; readiness and calorie numbers are estimates; a pain flag always means "recover".
 - **Limits:** a curated list assembled by the author, not a systematic review, and not reviewed by a coach, dietitian or clinician.
@@ -87,14 +88,14 @@ From the expert review in [UX_REVIEW.md](UX_REVIEW.md) (no user testing has been
 - **Provenance in plain sight:** every food entry carries a "Verified · database", "Verified · label", "User-entered" or "Estimate" badge.
 - **No third-party exercise media:** a body diagram and a written technique guide instead ([ADR 0009](decisions/0009-no-third-party-exercise-media.md)).
 - **Reorderable dashboard without holes:** modules pack a 12-column grid in the user's order, and visual order always equals focus order.
-- Known friction is listed honestly in the review (meal slot chosen before the tap, neutral check-in defaults, Recovery missing from the mobile tab bar).
+- Known friction is listed honestly in the review (meal slot chosen before the tap, neutral check-in defaults, and Recovery missing from the mobile tab bar, since fixed).
 
 ## 9. Testing, accessibility and security
 
-- **Observed on 2026-12-26:** 833 unit tests in 60 files passed (`npx vitest run`); 141 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
+- **Observed on 2026-12-27:** 961 unit tests in 72 files passed (`npx vitest run`); 142 database tests and a migration rollback round trip passed (`npm run test:db`, PostgreSQL 16); `tsc --noEmit` and ESLint reported no problems; `npx next build` succeeded.
 - **CI (read 2026-12-26):** all jobs passed on `50b8f8a`, `d173144`, `b4b4b55` and `abd1021`; the first job now also runs `npm audit --omit=dev --audit-level=high` (0 vulnerabilities). Playwright on `abd1021`: 22 passed, 0 failed, 4 skipped (the food-search empty-state test now that the dataset is built, the mobile-only test on the desktop project, and screenshot capture on both projects), with axe passing on all 10 checked pages. A key-journey test covers setup, a new plan, a logged workout, the muscle map, progress, food and the dashboard. The first axe run failed all 10 pages (contrast, label-in-name, a missing `aria-controls` target, a focusable element in an `aria-hidden` container); `db56640` fixed those, and `50b8f8a` fixed the last two failures (label-in-name on the saved-meal buttons, and the mobile navigation test).
 - **Accessibility:** measured contrast for every text token on every surface is ≥ 5.09:1; keyboard-operable composite widgets; reduced-motion handling. Gaps and an expert WCAG 2.2 AA review: [ACCESSIBILITY.md](ACCESSIBILITY.md).
-- **Security:** RLS on all 13 tables, `anon` locked out, same-owner composite foreign keys, private photo bucket, server-only secrets, consent checked on the server, AI caps, emergency screen, citation stripping, export and deletion. Gaps: [SECURITY.md](SECURITY.md#known-gaps).
+- **Security:** RLS on all 13 tables, `anon` locked out, same-owner composite foreign keys, private photo bucket, server-only secrets, consent checked on the server, AI caps, emergency screen, citation stripping, export and deletion, a secret scan of every commit in CI, and a Report-Only Content-Security-Policy whose first test run caught a library compiling code with `Function()`. Gaps: [SECURITY.md](SECURITY.md#known-gaps).
 - **Coverage percentage:** not measured.
 
 ## 10. Performance and cost
@@ -153,5 +154,5 @@ I learned how to deploy, from start to finish, an entire working app.
 1. Test deleting an account that still has photos on the hosted project; the other real-account checks (sign-up, logging, isolation, photos, export, deletion) are done.
 2. Test the AI coach with a real provider key, and choose a licence.
 3. Measure with Lighthouse; trim JavaScript (load supabase-js only with an account; lighter charts).
-4. Atomic AI budget reservation in SQL, scheduled cache cleanup, a nonce-based CSP.
+4. Enforce the Content-Security-Policy, then move to nonces; atomic AI budget reservation in SQL.
 5. Manual accessibility testing with screen readers and on real phones; usability testing with real users.

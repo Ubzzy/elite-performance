@@ -1,6 +1,6 @@
 # Quality gate
 
-A strict, final check of ELITE PERFORMANCE against professional standards, as of 2026-12-26 (commit `def3906`). Status values: **Met**, **Partly met**, **Not met**. Evidence names files and the commands that were run; numbers are the ones observed that day ([STATUS.md](STATUS.md#testing-status)). Reviews named below are expert reviews by the author, not user testing.
+A strict, final check of ELITE PERFORMANCE against professional standards, as of 2026-12-27 (branch `finish-left`, on top of `main` at `9a3ae07`; the live site runs `ca4049f`). Status values: **Met**, **Partly met**, **Not met**. Evidence names files and the commands that were run; numbers are the ones observed that day ([STATUS.md](STATUS.md#testing-status)). Reviews named below are expert reviews by the author, not user testing.
 
 ## Summary
 
@@ -25,7 +25,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Evidence**
 
-- 28 sources across 16 topics in `src/lib/research/sources.ts`, each recorded as checked by hand on 2026-12-26 with its limitations; `docs/RESEARCH_SOURCES.md` is generated from it and `node scripts/build-research-doc.mjs --check` reported "up to date".
+- 38 sources across 16 topics in `src/lib/research/sources.ts`, each recorded as checked by hand on 2026-12-26 or 2026-12-27 with its limitations; `docs/RESEARCH_SOURCES.md` is generated from it and `node scripts/build-research-doc.mjs --check` reported "up to date".
 - Evidence notes (`src/lib/research/evidence.ts`) say where a number is the app's own heuristic (for example the weekly volume ranges). Each research claim has a grade (strong, moderate, limited, conflicting or insufficient) with the population, agreement between sources and limitations; supplement regulation and exercise-library licensing are rules or licences and are not graded.
 - Formulas are documented and tested: Mifflin–St Jeor (`nutrition/targets.ts`), Epley e1RM, double progression and plateau rules (`training/progression.ts`), volume counting (`training/volume.ts`).
 - Estimates are labelled in the UI; the readiness pain flag always returns "recover"; health-adjacent copy avoids diagnosis (project convention in `AGENTS.md`).
@@ -46,7 +46,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Remaining work**
 
 - No usability testing with users.
-- Friction listed in the review: meal slot chosen before the tap, neutral check-in defaults, Recovery missing from mobile navigation, the weekly review spread over four screens.
+- Friction listed in the review: meal slot chosen before the tap, neutral check-in defaults, Recovery missing from mobile navigation (since added to the tab bar), the weekly review spread over four screens.
 - Since `abd1021`, new profiles and the demo show six dashboard modules by default instead of all nine, and optional onboarding fields say what each answer is used for.
 
 ## 3. Visual consistency: Met
@@ -58,7 +58,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Remaining work**
 
 - 17 compact labels at 10–11 px sit outside the type scale.
-- The screenshots in `docs/screenshots/` were refreshed from CI on `b4b4b55`, so they don't show the session-length control or the six-module default dashboard added in `abd1021`.
+- The screenshots in `docs/screenshots/` were refreshed from CI on 2026-12-27 on `finish-left`.
 
 ## 4. Functional completeness: Partly met
 
@@ -69,22 +69,21 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Remaining work**
 
 - Accounts, sync and progress photos are connected to a hosted Supabase project and checked with real accounts (deleting an account that still has photos is not tested there); AI answers are not live (no provider connected).
-- Individual vitamin and mineral supplement cards are not done (one combined card).
-- No offline page loads, notifications, wearable integrations or barcode scanning.
+- No notifications, wearable integrations or barcode scanning. Offline use and installing on a real phone haven't been checked with a real account.
 
 ## 5. Engineering quality: Partly met
 
 **Evidence**
 
 - TypeScript `strict`; `npx tsc --noEmit` and `npx eslint .` clean.
-- `npx vitest run`: 60 files, 833 tests passed. `npm run test:db`: 141 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
-- CI: all jobs passed on `def3906`; the first job runs `npm audit --omit=dev --audit-level=high` on production dependencies (0 vulnerabilities found).
+- `npx vitest run`: 72 files, 961 tests passed. `npm run test:db`: 142 tests passed on PostgreSQL 16, followed by a rollback round trip (every rollback script newest first, then every migration again).
+- CI: all jobs passed on `finish-left`; a secret scan (gitleaks) checks every commit (none found in 120), and the first job runs `npm audit --omit=dev --audit-level=high` on production dependencies (0 vulnerabilities found).
 - Pure domain logic with tests beside it; dependency-injected coach handler; 12 ADRs in [decisions/](decisions/README.md).
 - `npx next build` succeeds.
 
 **Remaining work**
 
-- Code coverage is not measured; no secret scanning in CI.
+- Code coverage is not measured.
 
 ## 6. Data accuracy and provenance: Partly met
 
@@ -118,13 +117,13 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 
 **Evidence**
 
-- RLS on every table, `anon` locked out, same-owner composite foreign keys, private photo bucket with per-user folders; 141 database tests including isolation on every table and account deletion.
-- Server-only secrets behind `import "server-only"`; Zod validation and size limits on the coach API; baseline security headers (`next.config.ts`); export and account deletion; AI consent off by default. Details in [SECURITY.md](SECURITY.md).
+- RLS on every table, `anon` locked out, same-owner composite foreign keys, private photo bucket with per-user folders; 142 database tests including isolation on every table and account deletion.
+- Server-only secrets behind `import "server-only"`; Zod validation and size limits on the coach API; baseline security headers (`next.config.ts`); export and account deletion; AI consent off by default; a Report-Only Content-Security-Policy with an end-to-end check that no page triggers a report. Details in [SECURITY.md](SECURITY.md).
 
 **Remaining work**
 
 - RLS checked on the hosted Supabase project with SQL, and with real accounts from the browser: two-account isolation, private photos through signed links, export and account deletion.
-- No Content-Security-Policy, no automated secret scanning, non-atomic AI budget check.
+- The Content-Security-Policy is Report-Only and allows inline scripts ([SECURITY.md](SECURITY.md#content-security-policy) says what enforcing it takes); non-atomic AI budget check.
 
 ## 9. Accessibility: Partly met
 
@@ -137,7 +136,7 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 **Remaining work**
 
 - Fixed in `50b8f8a`: the `label-content-name-mismatch` failure on `/app/nutrition` (saved-meal buttons' accessible names now start with their visible text) and the blocked mobile tab bar link (wide content in single-column grids widened the page over the tab bar; grids now use a shrinkable track).
-- Text-field boundaries below 3:1; two trend charts without a text alternative for their values; no manual screen-reader or zoom testing.
+- Fixed on 2026-12-27: text-field boundaries now 3.5:1, and every chart can switch to a table (the readiness trend since `finish-left`). No manual screen-reader or zoom testing.
 
 ## 10. Performance and reliability: Partly met
 
@@ -146,13 +145,14 @@ A strict, final check of ELITE PERFORMANCE against professional standards, as of
 - 21 of 23 route entries are prerendered static; only the two coach routes are dynamic.
 - `.next/static`: 55 JS files, 2,665,567 bytes uncompressed (817 KiB when each file is gzipped at level 9 and summed); 1 CSS file, 71,439 bytes (12.7 KiB gzipped).
 - JavaScript referenced by each prerendered page (method in [PORTFOLIO_CASE_STUDY.md](PORTFOLIO_CASE_STUDY.md#10-performance-and-cost)): landing 603.5 KiB raw / 187.9 KiB gzipped; app pages 1,028.6–1,578.3 KiB raw / 309.1–474.3 KiB gzipped. The largest shared chunks are Recharts (388.2 KiB raw, on the dashboard, nutrition and progress pages) and supabase-js (243.3 KiB raw, on every app page and `/login`, including in demo mode).
-- Offline-safe workout autosave ([ADR 0007](decisions/0007-offline-safe-autosave.md)).
+- Offline-safe workout autosave ([ADR 0007](decisions/0007-offline-safe-autosave.md)); a refused value no longer blocks the rest of the batch.
+- Installable, with a service worker: the main screens open and a planned workout can be logged without a signal ([OFFLINE.md](OFFLINE.md)).
 
 **Remaining work**
 
 - Lighthouse and Core Web Vitals not measured (no browser available here; no field data); no performance measurement in CI.
 - supabase-js is loaded in demo mode, where it isn't used; Recharts dominates chart pages.
-- No service worker; only workout logging survives a dropped connection.
+- Offline, only workout changes are queued; other saves need a connection.
 
 ## 11. Cost sustainability: Met
 

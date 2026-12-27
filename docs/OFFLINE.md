@@ -66,6 +66,7 @@ the workout screen and shows after the workout.
   sent. They are sent when the connection returns, when the app comes back to
   the foreground and every 30 seconds, from the workout screen or, elsewhere,
   from the sync line under the header. Flushes run one at a time across tabs (Web Locks); one that hasn't finished after 25 seconds lets the next start.
+- **Values the database refuses:** a check or type error (codes `23514`, `22003`, `22P02`, `23502`) means sending the same record again can never work. A batch of sets refused this way is sent again one set at a time, so the good sets save; the refused one stays in the queue marked `refused`, shows **Not saved** on its row, and isn't sent again until it's edited. Outside the workout, the sync line shows a **Fix** button that opens each refused set with its limits. Network, sign-in and permission errors are not refusals and are still retried.
 
 ### Conflicts
 
