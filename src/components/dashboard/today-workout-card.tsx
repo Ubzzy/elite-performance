@@ -15,7 +15,6 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
-import { ExerciseThumb } from "@/components/exercise-demo/exercise-demo";
 import { MuscleMap } from "@/components/muscle-map/muscle-map";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -233,7 +232,6 @@ export function TodayWorkoutCard({
           compact
           className="flex-1"
           icon={Dumbbell}
-          visual={<ExerciseThumb exerciseId="barbell-back-squat" />}
           title="No training plan yet"
           description="Build your plan in a minute and your daily session will appear here."
           action={
@@ -455,7 +453,9 @@ export function TodayWorkoutCard({
                 <span className="block text-xs text-muted">
                   Next session {days !== null ? relativeDay(days, next.date) : ""}
                 </span>
-                <span className="mt-0.5 block font-display text-xl leading-tight font-bold">{next.day.title}</span>
+                <span className="mt-0.5 block font-display text-xl leading-tight font-bold">
+                  {next.day.title}
+                </span>
                 <span className="tabular mt-0.5 block text-xs text-subtle">
                   ~{next.day.estimatedMinutes} min · {plural(next.day.exercises.length, "exercise")}
                 </span>
@@ -469,7 +469,9 @@ export function TodayWorkoutCard({
             <StretchHorizontal className="size-6 shrink-0 text-secondary" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-xs text-muted">Optional, about {mobility.totalMinutes} min</span>
-              <span className="mt-0.5 block font-display text-xl leading-tight font-bold">{mobility.title}</span>
+              <span className="mt-0.5 block font-display text-xl leading-tight font-bold">
+                {mobility.title}
+              </span>
               <span className="mt-0.5 block truncate text-xs text-subtle">
                 {mobility.drills.map((d) => d.name).join(", ")}
               </span>

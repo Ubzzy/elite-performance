@@ -30,7 +30,7 @@ function weekdayMon0(iso: string): number {
   return (new Date(y, m - 1, d).getDay() + 6) % 7;
 }
 
-const levelClass = ["bg-surface-3", "bg-accent/30", "bg-accent/60", "bg-accent"];
+const levelClass = ["bg-surface-3", "bg-accent-ink/30", "bg-accent-ink/60", "bg-accent-ink"];
 
 /** GitHub-style calendar of training days (weeks as columns, Monday first). */
 export function CalendarHeatmap({ days, levels, label, legend, className }: CalendarHeatmapProps) {

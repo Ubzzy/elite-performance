@@ -159,7 +159,7 @@ function SessionRow({ item, units }: { item: SessionWithSets; units: UnitSystem 
           </div>
         </dl>
         <p className="tabular text-right text-xs text-muted sm:hidden">
-          {summary.completedSets} sets
+          {summary.completedSets} {summary.completedSets === 1 ? "set" : "sets"}
           <br />
           {formatLoadVolume(summary.volumeKg, units)}
         </p>

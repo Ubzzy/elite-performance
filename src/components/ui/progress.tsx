@@ -14,7 +14,7 @@ export interface ProgressProps extends Omit<React.HTMLAttributes<HTMLDivElement>
 }
 
 const toneClass = {
-  accent: "bg-accent",
+  accent: "bg-accent-ink",
   secondary: "bg-secondary",
   success: "bg-success",
   warning: "bg-warning",

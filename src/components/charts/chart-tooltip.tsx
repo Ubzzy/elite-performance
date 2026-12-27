@@ -44,7 +44,7 @@ export function ChartTooltip({
                 <span
                   aria-hidden="true"
                   className="inline-block size-2 rounded-full"
-                  style={{ background: p.color ?? "var(--accent)" }}
+                  style={{ background: p.color ?? "var(--accent-ink)" }}
                 />
                 {p.name}
               </span>

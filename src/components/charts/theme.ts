@@ -5,7 +5,7 @@
  * text colour, never a series colour.
  */
 export const CHART = {
-  accent: "var(--accent)",
+  accent: "var(--accent-ink)",
   secondary: "var(--secondary)",
   /** Neutral comparison marks (e.g. "plan" bars beside actuals). */
   neutral: "var(--border-strong)",

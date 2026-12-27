@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Search } from "lucide-react";
+import { Check, Search, SlidersHorizontal } from "lucide-react";
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -71,11 +72,22 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
   const fitsId = React.useId();
   const fitsHintId = React.useId();
 
+  // Phones start folded so the list begins right under the search; wide screens start open.
+  const [open, setOpen] = React.useState(() => window.matchMedia("(min-width: 768px)").matches);
+  const panelId = React.useId();
+  const active =
+    filters.muscles.length +
+    filters.equipment.length +
+    filters.difficulty.length +
+    (canFitMine && filters.fitsMine ? 1 : 0);
+
   return (
-    <div className="mb-5 flex flex-col gap-5 rounded-2xl border border-transparent bg-surface p-4 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <div className="mb-5 flex flex-col gap-3">
+      <div className="flex items-end gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Label htmlFor="library-search">Search exercises</Label>
+          <Label htmlFor="library-search" className="sr-only">
+            Search exercises
+          </Label>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle"
@@ -86,13 +98,32 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
               type="search"
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder="e.g. row, glutes, cable"
+              placeholder="Search exercises, e.g. row, glutes"
               className="pl-9"
               autoComplete="off"
             />
           </div>
         </div>
-        <div className="flex min-h-11 items-center gap-3 sm:pb-0">
+        <Button
+          variant={open ? "secondary" : "outline"}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+          className="shrink-0"
+        >
+          <SlidersHorizontal aria-hidden="true" />
+          Filters
+          {active > 0 ? (
+            <span className="tabular rounded-sm bg-accent px-1.5 text-xs font-bold text-accent-foreground">
+              {active}
+              <span className="sr-only"> on</span>
+            </span>
+          ) : null}
+        </Button>
+      </div>
+
+      <div id={panelId} hidden={!open} className="flex flex-col gap-5 rounded-xl bg-surface p-4 sm:p-5">
+        <div className="flex min-h-11 items-center gap-3">
           <Switch
             id={fitsId}
             checked={canFitMine && filters.fitsMine}
@@ -111,34 +142,8 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
             </span>
           </div>
         </div>
-      </div>
 
-      <details
-        className="group"
-        open
-        // Phones start with the muscle list closed so results show first.
-        ref={(el) => {
-          if (el && !el.dataset.initialised) {
-            el.dataset.initialised = "1";
-            if (window.matchMedia("(max-width: 767px)").matches && filters.muscles.length === 0) el.open = false;
-          }
-        }}
-      >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-          <span
-            aria-hidden="true"
-            className="inline-block transition-transform duration-150 group-open:rotate-90 text-subtle"
-          >
-            ›
-          </span>
-          Muscle groups
-          {filters.muscles.length > 0 ? (
-            <span className="rounded-full bg-accent-soft px-2 text-xs text-accent-ink">
-              {filters.muscles.length} selected
-            </span>
-          ) : null}
-        </summary>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {MUSCLE_FILTER_GROUPS.map((group) => (
             <ChipGroup key={group.label} label={group.label}>
               {group.muscles.map((m) => (
@@ -153,35 +158,35 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
             </ChipGroup>
           ))}
         </div>
-      </details>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
-        <ChipGroup label="Equipment">
-          {EQUIPMENT.map((q) => {
-            const Icon = EQUIPMENT_ICONS[q];
-            return (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+          <ChipGroup label="Equipment">
+            {EQUIPMENT.map((q) => {
+              const Icon = EQUIPMENT_ICONS[q];
+              return (
+                <Chip
+                  key={q}
+                  pressed={filters.equipment.includes(q)}
+                  onPressedChange={() => set("equipment", toggle(filters.equipment, q))}
+                >
+                  {filters.equipment.includes(q) ? null : <Icon aria-hidden="true" />}
+                  {EQUIPMENT_LABELS[q]}
+                </Chip>
+              );
+            })}
+          </ChipGroup>
+          <ChipGroup label="Difficulty">
+            {DIFFICULTIES.map((d) => (
               <Chip
-                key={q}
-                pressed={filters.equipment.includes(q)}
-                onPressedChange={() => set("equipment", toggle(filters.equipment, q))}
+                key={d}
+                pressed={filters.difficulty.includes(d)}
+                onPressedChange={() => set("difficulty", toggle(filters.difficulty, d))}
               >
-                {filters.equipment.includes(q) ? null : <Icon aria-hidden="true" />}
-                {EQUIPMENT_LABELS[q]}
+                {DIFFICULTY_LABELS[d]}
               </Chip>
-            );
-          })}
-        </ChipGroup>
-        <ChipGroup label="Difficulty">
-          {DIFFICULTIES.map((d) => (
-            <Chip
-              key={d}
-              pressed={filters.difficulty.includes(d)}
-              onPressedChange={() => set("difficulty", toggle(filters.difficulty, d))}
-            >
-              {DIFFICULTY_LABELS[d]}
-            </Chip>
-          ))}
-        </ChipGroup>
+            ))}
+          </ChipGroup>
+        </div>
       </div>
     </div>
   );

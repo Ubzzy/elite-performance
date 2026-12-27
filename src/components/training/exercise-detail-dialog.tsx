@@ -5,7 +5,6 @@ import * as React from "react";
 
 import { DifficultyBadge, EquipmentBadges } from "@/components/exercise-library/badges";
 import type { PlanAppearance } from "@/components/exercise-library/filter";
-import { ExerciseDemo, hasDemo } from "@/components/exercise-demo/exercise-demo";
 import { HIGHLIGHT_FILL, MuscleMap } from "@/components/muscle-map/muscle-map";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -140,12 +139,6 @@ function ExerciseDetailBody({
 
   return (
     <div ref={rootRef} tabIndex={-1} data-autofocus className="flex flex-col gap-6 outline-none">
-      {hasDemo(exercise.id) ? (
-        <section aria-labelledby="ex-demo" className="flex flex-col gap-2">
-          <SectionTitle id="ex-demo">How it moves</SectionTitle>
-          <ExerciseDemo exerciseId={exercise.id} name={exercise.name} />
-        </section>
-      ) : null}
       <section
         aria-labelledby="ex-muscles"
         className="grid items-center gap-4 rounded-xl border border-transparent bg-surface-2 p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"

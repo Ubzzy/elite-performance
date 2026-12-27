@@ -13,7 +13,7 @@ Priority: **P1** hurts use or first impressions on the main path, **P2** visible
 | 3 | Two stacked bars on phones (logo bar plus a tall demo banner) took about 90 px before content. | Researcher | P2 | Fixed: demo notice is a slim 40 px strip; hidden during a workout. |
 | 4 | Every heading the same weight; big numbers in the body face. Hierarchy came only from size. | Designer | P2 | Fixed: condensed display face for headings and numbers, uppercase only for page titles, the hero and the exercise name. |
 | 5 | Only a dark theme. | Researcher | P2 | Fixed: light theme following the device, with System, Light and Dark in Settings. |
-| 6 | No pictures that carry information; text cards on the landing page. | Researcher | P2 | Fixed in part: exercise figures and real product screens. No stock photography (NN/g: people ignore filler photos). |
+| 6 | No pictures that carry information; text cards on the landing page. | Researcher | P2 | Fixed in part: real product screens on the landing page. No stock photography (NN/g: people ignore filler photos). Exercise figures are being redrawn on a separate branch. |
 
 ## Dashboard
 
@@ -33,7 +33,7 @@ Priority: **P1** hurts use or first impressions on the main path, **P2** visible
 | 13 | Coaching tip, best, note and cues all visible at once. | Researcher | P2 | Fixed: behind one line named for what it holds. |
 | 14 | Session title as large as the exercise name. | Designer | P2 | Fixed: one small line. |
 | 15 | Discard icon where a thumb rests. | Gym-goer | P2 | Fixed: moved to the bottom as a text button. |
-| 16 | No way to see how a movement is done mid-workout without leaving. | Fitness | P2 | Fixed for 13 exercises: tap-to-play figure inside the notes line. |
+| 16 | No way to see how a movement is done mid-workout without leaving. | Fitness | P2 | Open: a first set of drawn figures fell short of the body diagram's quality and is being redrawn. |
 | 17 | Swapping after the first set is still blocked. | Fitness | P2 | Open. |
 | 18 | Starting a workout needs a connection. | Gym-goer | P2 | Open. |
 
@@ -50,7 +50,7 @@ Priority: **P1** hurts use or first impressions on the main path, **P2** visible
 | # | Finding | View | P | Status |
 |---|---|---|---|---|
 | 22 | Training, progress, nutrition, recovery, coach, library, review, history and settings used the old outlined cards. | Designer | P2 | Fixed through shared tokens and components. |
-| 23 | Library tiles were all body diagrams, hard to tell apart. | Gym-goer | P2 | Fixed in part: exercise thumbnails where a figure exists. |
+| 23 | Library tiles were all body diagrams, hard to tell apart; filters filled the first phone screen. | Gym-goer | P2 | Filters fold behind one button. Thumbnails wait for the redrawn figures. |
 | 24 | Charts have no table view for screen readers. | Researcher | P2 | Open. |
 | 25 | Logging food from a toast can't change the meal slot. | Gym-goer | P3 | Open. |
 | 26 | No check at 320 to 360 px wide. | Researcher | P2 | Open. |

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 const SEGMENTS = [
   { key: "protein", label: "Protein", color: "var(--secondary)", dot: "bg-secondary" },
-  { key: "carbs", label: "Carbs", color: "var(--accent)", dot: "bg-accent" },
+  { key: "carbs", label: "Carbs", color: "var(--accent-ink)", dot: "bg-accent" },
   { key: "fat", label: "Fat", color: "var(--warning)", dot: "bg-warning" },
 ] as const;
 

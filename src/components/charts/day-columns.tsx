@@ -103,7 +103,7 @@ export function DayColumns({
                       <span
                         className={cn(
                           "block w-full rounded-t-md transition-[height] duration-500 ease-out",
-                          tone === "accent" ? "bg-accent" : "bg-secondary",
+                          tone === "accent" ? "bg-accent-ink" : "bg-secondary",
                           !c.current && "opacity-70",
                         )}
                         style={{ height: `${pct}%` }}

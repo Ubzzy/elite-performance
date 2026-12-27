@@ -3,6 +3,8 @@
 import { Send, Trash2 } from "lucide-react";
 import * as React from "react";
 
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -65,7 +67,12 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
     const question = text.trim().slice(0, MAX_QUESTION_CHARS);
     if (!question || pending || disabled) return;
     const previous = messages;
-    const userMessage: StoredCoachMessage = { id: newId(), role: "user", content: question, createdAt: nowIso() };
+    const userMessage: StoredCoachMessage = {
+      id: newId(),
+      role: "user",
+      content: question,
+      createdAt: nowIso(),
+    };
     setMessages((m) => [...m, userMessage]);
     setDraft("");
     setPending(true);
@@ -106,9 +113,9 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
   }
 
   return (
-    <Card className="flex min-h-[28rem] flex-col">
+    <Card className={cn("flex flex-col", messages.length > 0 && "min-h-[28rem]")}>
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-        <h2 className="text-base font-semibold">Ask the coach</h2>
+        <h2 className="font-display text-lg font-semibold">Ask the coach</h2>
         {messages.length > 0 ? (
           <Button variant="ghost" size="sm" onClick={clear} disabled={pending}>
             <Trash2 aria-hidden="true" />
@@ -123,7 +130,10 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
         aria-live="polite"
         aria-relevant="additions"
         aria-label="Conversation with the coach"
-        className="flex max-h-[60vh] min-h-48 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4"
+        className={cn(
+          "flex max-h-[60vh] flex-1 flex-col gap-4 overflow-y-auto px-5",
+          messages.length > 0 || pending ? "min-h-48 py-4" : "py-0",
+        )}
       >
         {messages.map((m) => (
           <CoachMessageBubble key={m.id} message={m} />
@@ -136,11 +146,17 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
       </ol>
 
       {messages.length === 0 ? (
-        <div className="px-5 pb-2">
+        <div className="px-5 pb-4 pt-4">
           <p className="mb-2 text-sm text-muted">Try one of these:</p>
           <div className="flex flex-wrap gap-2">
             {SUGGESTED_PROMPTS.map((p) => (
-              <Button key={p} variant="secondary" size="sm" disabled={disabled || pending} onClick={() => void send(p)}>
+              <Button
+                key={p}
+                variant="secondary"
+                size="sm"
+                disabled={disabled || pending}
+                onClick={() => void send(p)}
+              >
                 {p}
               </Button>
             ))}
@@ -169,7 +185,13 @@ export function ChatPanel({ ownerKey, onAsk, disabled = false, footer }: ChatPan
             disabled={disabled}
             className="min-h-14 flex-1"
           />
-          <Button type="submit" size="icon" loading={pending} disabled={disabled || !draft.trim()} aria-label="Send question">
+          <Button
+            type="submit"
+            size="icon"
+            loading={pending}
+            disabled={disabled || !draft.trim()}
+            aria-label="Send question"
+          >
             {pending ? null : <Send aria-hidden="true" />}
           </Button>
         </div>

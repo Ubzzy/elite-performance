@@ -32,6 +32,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: SCREENSHOTS=1 BOTH_THEMES=1 npx playwright test screenshots
+      # The sign-in form only renders when Supabase is configured: rebuild with placeholders (never contacted).
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+      - run: AUTH_SCREENS=1 npx playwright test auth-screens
       - name: Publish to ci-screenshots branch
         run: |
           mkdir /tmp/shots && cp -r screenshots/* /tmp/shots/

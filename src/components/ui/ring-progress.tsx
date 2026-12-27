@@ -20,7 +20,7 @@ export interface RingProgressProps {
 }
 
 const toneVar = {
-  accent: "var(--accent)",
+  accent: "var(--accent-ink)",
   secondary: "var(--secondary)",
   success: "var(--success)",
   warning: "var(--warning)",

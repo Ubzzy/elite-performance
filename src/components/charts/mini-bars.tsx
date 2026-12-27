@@ -46,7 +46,7 @@ export function MiniBars({ bars, max, label, height = 56, tone = "secondary", cl
                   aria-hidden="true"
                   className={cn(
                     "block rounded-t-[4px] transition-[height] duration-500",
-                    tone === "accent" ? "bg-accent" : "bg-secondary",
+                    tone === "accent" ? "bg-accent-ink" : "bg-secondary",
                     !b.current && "opacity-55",
                   )}
                   style={{ height: `${pct}%` }}

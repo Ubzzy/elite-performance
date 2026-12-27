@@ -68,9 +68,9 @@ export function ReadinessTrendChart({ data }: ReadinessTrendChartProps) {
           <Line
             type="monotone"
             dataKey="score"
-            stroke="var(--accent)"
+            stroke="var(--accent-ink)"
             strokeWidth={2.5}
-            dot={{ r: 3, fill: "var(--accent)", strokeWidth: 0 }}
+            dot={{ r: 3, fill: "var(--accent-ink)", strokeWidth: 0 }}
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />

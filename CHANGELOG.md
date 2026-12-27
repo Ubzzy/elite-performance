@@ -14,9 +14,8 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ### Added (redesign)
 
-- Exercise demonstrations drawn in code from joint angles for 13 exercises, checked by form tests; tap to play, stills for reduced motion, thumbnails in the library and swap list.
 - Branded share image.
-- docs/UX_AUDIT.md, docs/EXERCISE_DEMOS.md; brand section in docs/DESIGN_SYSTEM.md.
+- docs/UX_AUDIT.md; brand section in docs/DESIGN_SYSTEM.md.
 
 ### Fixed
 
