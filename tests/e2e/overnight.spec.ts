@@ -1,0 +1,140 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { demoDoc, enterDemo } from "./helpers";
+
+// Swap after the first set, meal change from the toast, chart tables,
+// lifting units and the plate calculator, in demo mode.
+// With SCREENSHOTS=1 it also saves phone pictures.
+
+const sample = (
+  JSON.parse(readFileSync(join(__dirname, "../../src/lib/domain/nutrition/foods/foods.json"), "utf8")) as {
+    foods: { name: string }[];
+  }
+).foods[0];
+
+const shot = async (page: Page, name: string) => {
+  if (!process.env.SCREENSHOTS) return;
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `screenshots/${test.info().project.name}/after-${name}.png` });
+};
+
+async function startWorkout(page: Page) {
+  const doc = await demoDoc(page);
+  const programs = doc.programs as { isActive: boolean; plan: { days: { key: string; kind: string }[] } }[];
+  const day = programs.find((p) => p.isActive)?.plan.days.find((d) => d.kind === "training");
+  await page.goto(`/app/training/workout?day=${day!.key}`);
+  await page.waitForURL(/session=/, { timeout: 20_000 });
+}
+
+test("swap an exercise after its first set: the logged set stays, the rest change", async ({ page }) => {
+  await enterDemo(page);
+  await startWorkout(page);
+  await page
+    .getByRole("button", { name: /^Complete set 1 of/i })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeVisible();
+  const swap = page.getByRole("button", { name: /^Swap the remaining sets of/i }).first();
+  await expect(swap).toBeEnabled();
+  const original = ((await swap.getAttribute("aria-label")) ?? "").replace(
+    /^Swap the remaining sets of /,
+    "",
+  );
+  await swap.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/only the sets left change/)).toBeVisible();
+  await shot(page, "swap-dialog");
+  await dialog
+    .getByRole("button")
+    .filter({ hasNotText: /Cancel|Close/ })
+    .first()
+    .click();
+  await expect(page.getByText(/^Swapped the (last set|last \d+ sets) to/)).toBeVisible();
+  // The logged set is still on the original exercise.
+  await expect(
+    page.getByRole("button", { name: new RegExp(`^Mark set 1 of ${escape(original)} as not done`, "i") }),
+  ).toBeAttached();
+  await shot(page, "swap-done");
+  // A reload keeps both.
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: new RegExp(`^Mark set 1 of ${escape(original)} as not done`, "i") }),
+  ).toBeAttached({
+    timeout: 15_000,
+  });
+});
+
+test("move a food to another meal from the toast", async ({ page }) => {
+  test.skip(!sample, "food dataset not built");
+  await enterDemo(page);
+  await page.goto("/app/nutrition");
+  await page.getByLabel("Search foods").fill(sample!.name);
+  await page
+    .getByRole("list", { name: "Food search results" })
+    .getByRole("button", { name: new RegExp(escape(sample!.name)) })
+    .first()
+    .click();
+  await page.getByRole("region", { name: sample!.name }).getByRole("button", { name: /^Add$/ }).click();
+  await expect(page.getByText("Wrong meal? Move it to:")).toBeVisible();
+  await shot(page, "meal-toast");
+  const target = page.getByRole("group", { name: "Wrong meal? Move it to:" }).getByRole("button").first();
+  const meal = ((await target.textContent()) ?? "").trim();
+  await target.click();
+  await expect(page.getByText(new RegExp(`^Moved to ${meal.toLowerCase()}`))).toBeVisible();
+});
+
+test("charts can be read as tables", async ({ page }) => {
+  await enterDemo(page);
+  await page.goto("/app/progress");
+  const toggle = page.getByRole("button", { name: "Show as table" }).first();
+  await toggle.scrollIntoViewIfNeeded();
+  await toggle.click();
+  const table = page.getByRole("table").first();
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("row").nth(1)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show as chart" }).first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await table.scrollIntoViewIfNeeded();
+  await shot(page, "chart-table");
+});
+
+test("lifting weights in pounds while the rest stays metric, with plates per side", async ({ page }) => {
+  await enterDemo(page);
+  await page.goto("/app/settings#units");
+  await page.getByRole("radio", { name: "lb", exact: true }).click();
+  await shot(page, "lift-units-settings");
+  await startWorkout(page);
+  // The first exercise in the demo plan is a barbell lift.
+  const weight = page.getByRole("spinbutton", { name: /^Weight, / }).first();
+  await weight.fill("135");
+  await weight.blur();
+  await expect(page.getByText(/Per side: 45/).first()).toBeVisible();
+  await shot(page, "plates-line");
+  await page
+    .getByText(/Per side: 45/)
+    .first()
+    .click();
+  await expect(page.getByRole("dialog", { name: /Plates for 135 lb/ })).toBeVisible();
+  await shot(page, "plates-dialog");
+  await page.getByRole("button", { name: "Done" }).click();
+  await weight.fill("137");
+  await weight.blur();
+  await expect(page.getByText(/Can't load 137 lb exactly/).first()).toBeVisible();
+  // 135 lb survives a reload (stored in kg).
+  await weight.fill("135");
+  await weight.blur();
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(page.getByRole("spinbutton", { name: /^Weight, / }).first()).toHaveValue(/^135(\.0)?$/, {
+    timeout: 15_000,
+  });
+});
+
+function escape(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
