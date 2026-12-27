@@ -47,11 +47,7 @@ test("swap an exercise after its first set: the logged set stays, the rest chang
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/only the sets left change/)).toBeVisible();
   await shot(page, "swap-dialog");
-  await dialog
-    .getByRole("button")
-    .filter({ hasNotText: /Cancel|Close/ })
-    .first()
-    .click();
+  await dialog.getByRole("list").getByRole("button").first().click();
   await expect(page.getByText(/^Swapped the (last set|last \d+ sets) to/)).toBeVisible();
   // The logged set is still on the original exercise.
   await expect(

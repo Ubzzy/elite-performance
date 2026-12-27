@@ -21,6 +21,7 @@ import {
 } from "recharts";
 
 import { ChartFrame } from "@/components/charts/chart-frame";
+import { ChartTable, useChartTableToggle } from "@/components/charts/chart-table";
 import { ChartTooltip } from "@/components/charts/chart-tooltip";
 import { CHART, shortDate, toneColor, type ChartTone } from "@/components/charts/theme";
 import { cn } from "@/lib/utils";
@@ -139,6 +140,22 @@ export function ComparisonBarChart({
       ? [{ label: `${target.label} ${valueFormatter(target.value, "target")}`, kind: "target" as const }]
       : []),
   ];
+  const { asTable, toggle } = useChartTableToggle();
+  if (asTable)
+    return (
+      <div className={cn("flex min-w-0 flex-col", className)}>
+        <ChartTable
+          caption={label}
+          rows={data as Record<string, string | number | null>[]}
+          categoryKey={categoryKey}
+          categoryLabel="Week"
+          columns={[series, ...(comparison ? [comparison] : [])].map((c) => ({ key: c.key, label: c.label }))}
+          formatCategory={categoryFormatter}
+          formatValue={valueFormatter}
+        />
+        {toggle}
+      </div>
+    );
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
       <AxisTitle>{axisTitle}</AxisTitle>
@@ -215,6 +232,7 @@ export function ComparisonBarChart({
         </ComposedChart>
       </ChartFrame>
       <ChartLegend items={legend} className="mt-3" />
+      {toggle}
     </div>
   );
 }
@@ -267,6 +285,22 @@ export function TrendChart({
         ]
       : []),
   ];
+  const { asTable, toggle } = useChartTableToggle();
+  if (asTable)
+    return (
+      <div className={cn("flex min-w-0 flex-col", className)}>
+        <ChartTable
+          caption={label}
+          rows={data as Record<string, string | number | null>[]}
+          categoryKey={xKey}
+          categoryLabel="Date"
+          columns={[{ key: series.key, label: series.label }]}
+          formatCategory={xFormatter}
+          formatValue={valueFormatter}
+        />
+        {toggle}
+      </div>
+    );
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
       <AxisTitle>{axisTitle}</AxisTitle>
@@ -327,6 +361,7 @@ export function TrendChart({
         </ComposedChart>
       </ChartFrame>
       <ChartLegend items={legend} className="mt-3" />
+      {toggle}
     </div>
   );
 }
