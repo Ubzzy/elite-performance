@@ -17,6 +17,11 @@ export interface ToastOptions {
    */
   duration?: number;
   action?: { label: string; onClick: () => void };
+  /**
+   * Extra controls under the description (for example a meal picker). Gets
+   * the toast's dismiss function. Counts as an action for the auto-dismiss time.
+   */
+  content?: (dismiss: () => void) => React.ReactNode;
 }
 
 interface ToastItem extends ToastOptions {
@@ -88,7 +93,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       setItems((prev) => [...prev, { ...options, id }].slice(-MAX_VISIBLE));
       const requested = options.duration ?? 4000;
       // Give people time to reach an Undo.
-      const duration = requested > 0 && options.action ? Math.max(requested, 10_000) : requested;
+      const duration =
+        requested > 0 && (options.action || options.content) ? Math.max(requested, 10_000) : requested;
       if (duration > 0) schedule(id, duration);
       return id;
     },
@@ -142,6 +148,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">{item.title}</p>
                 {item.description ? <p className="mt-0.5 text-sm text-muted">{item.description}</p> : null}
+                {item.content ? <div className="mt-2">{item.content(() => dismiss(item.id))}</div> : null}
                 {item.action ? (
                   <button
                     type="button"

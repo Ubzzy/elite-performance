@@ -201,10 +201,36 @@ function NutritionScreen({ profile }: { profile: Profile }) {
         description: `${entry.name} · ${kcal(entry.calories)} kcal`,
         tone: "success",
         action: { label: "Undo", onClick: () => void undoAdd(entry) },
+        content: (dismiss) => (
+          <MealSwitcher
+            current={entry.meal}
+            onPick={(meal) => {
+              dismiss();
+              void moveEntry(entry, meal);
+            }}
+          />
+        ),
       });
     } catch (err) {
       toast.error("Couldn't add that entry", "Check your connection and try again.");
       throw err;
+    }
+  }
+
+  async function moveEntry(entry: FoodEntry, meal: MealSlot) {
+    if (meal === entry.meal) return;
+    const moved = { ...entry, meal };
+    try {
+      await store.saveFoodEntry(moved);
+      reloadEntries();
+      toast.toast({
+        title: `Moved to ${MEAL_SLOT_LABEL[meal].toLowerCase()}`,
+        description: entry.name,
+        tone: "success",
+        action: { label: "Undo", onClick: () => void moveEntry(moved, entry.meal) },
+      });
+    } catch {
+      toast.error("Couldn't move that entry", "Check your connection and try again.");
     }
   }
 
@@ -720,5 +746,29 @@ function NutritionScreen({ profile }: { profile: Profile }) {
       ) : null}
       {dialogs}
     </>
+  );
+}
+
+/** Meal buttons inside the "Added" toast, to fix an entry logged to the wrong meal. */
+function MealSwitcher({ current, onPick }: { current: MealSlot; onPick: (meal: MealSlot) => void }) {
+  const label = React.useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <span id={label} className="text-xs text-subtle">
+        Wrong meal? Move it to:
+      </span>
+      <div role="group" aria-labelledby={label} className="flex flex-wrap gap-1.5">
+        {MEAL_SLOTS.filter((m) => m !== current).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => onPick(m)}
+            className="inline-flex min-h-9 items-center rounded-md bg-surface-3 px-2.5 text-sm font-medium text-foreground hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {MEAL_SLOT_LABEL[m]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

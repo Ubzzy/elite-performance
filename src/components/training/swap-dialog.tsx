@@ -58,7 +58,9 @@ export function SwapDialog({
       description={
         original
           ? `Alternatives to ${original.name} that fit your equipment and the movements you'd like to avoid.${
-              target?.logged ? " The sets you've already logged stay as they are; only the sets left change." : ""
+              target?.logged
+                ? " The sets you've already logged stay as they are; only the sets left change."
+                : ""
             }`
           : undefined
       }

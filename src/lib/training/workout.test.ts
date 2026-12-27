@@ -27,6 +27,8 @@ import {
   tracksEffort,
   weightStep,
   type SetContext,
+  planForSlots,
+  swapRemainingSets,
 } from "./workout";
 
 const bench = getExercise("barbell-bench-press") as Exercise;
@@ -315,5 +317,104 @@ describe("missingLoad", () => {
     expect(missingLoad({ ...base, completed: false }, true)).toBe(false);
     expect(missingLoad({ ...base, isWarmup: true }, true)).toBe(false);
     expect(missingLoad(base, false)).toBe(false);
+  });
+});
+
+describe("swapping the sets left in an exercise", () => {
+  const base = (
+    id: string,
+    order: number,
+    setNumber: number,
+    patch: Partial<WorkoutSet> = {},
+  ): WorkoutSet => ({
+    id,
+    sessionId: "s1",
+    userId: "u",
+    exerciseId: order === 0 ? "barbell-bench-press" : order === 1 ? "barbell-row" : "plank",
+    exerciseOrder: order,
+    setNumber,
+    weightKg: 80,
+    reps: 8,
+    rir: 2,
+    completed: false,
+    isWarmup: false,
+    substitutedFrom: null,
+    updatedAt: "2026-12-27T10:00:00.000Z",
+    ...patch,
+  });
+  const values = { weightKg: 30, reps: 10, rir: 2 };
+  const stamp = "2026-12-27T10:30:00.000Z";
+
+  it("swaps in place when nothing is logged yet", () => {
+    const sets = [base("a", 0, 1), base("b", 0, 2), base("c", 1, 1)];
+    const changed = swapRemainingSets(sets, 0, "dumbbell-bench-press", "barbell-bench-press", values, stamp);
+    expect(changed.map((s) => [s.id, s.exerciseOrder, s.exerciseId, s.substitutedFrom])).toEqual([
+      ["a", 0, "dumbbell-bench-press", "barbell-bench-press"],
+      ["b", 0, "dumbbell-bench-press", "barbell-bench-press"],
+    ]);
+  });
+
+  it("keeps logged sets on their exercise and moves the rest to a new slot right after it", () => {
+    const sets = [
+      base("a", 0, 1, { completed: true }),
+      base("b", 0, 2),
+      base("c", 0, 3),
+      base("d", 1, 1),
+      base("e", 2, 1),
+    ];
+    const changed = swapRemainingSets(sets, 0, "dumbbell-bench-press", "barbell-bench-press", values, stamp);
+    const byId = new Map(changed.map((s) => [s.id, s]));
+    expect(byId.has("a")).toBe(false); // the logged set is untouched
+    expect(byId.get("b")).toMatchObject({
+      exerciseOrder: 1,
+      setNumber: 1,
+      exerciseId: "dumbbell-bench-press",
+      weightKg: 30,
+    });
+    expect(byId.get("c")).toMatchObject({
+      exerciseOrder: 1,
+      setNumber: 2,
+      substitutedFrom: "barbell-bench-press",
+    });
+    expect(byId.get("d")).toMatchObject({ exerciseOrder: 2, exerciseId: "barbell-row" });
+    expect(byId.get("e")).toMatchObject({ exerciseOrder: 3, exerciseId: "plank" });
+    // Same ids: the queue sends them as plain upserts, so the swap works offline.
+    expect(changed.every((s) => s.updatedAt === stamp)).toBe(true);
+  });
+
+  it("does nothing when every set is logged", () => {
+    const sets = [base("a", 0, 1, { completed: true })];
+    expect(swapRemainingSets(sets, 0, "dumbbell-bench-press", "barbell-bench-press", values, stamp)).toEqual(
+      [],
+    );
+  });
+
+  it("keeps the link to the planned exercise when a continuation slot is swapped back", () => {
+    const sets = [
+      base("b", 1, 1, { exerciseId: "dumbbell-bench-press", substitutedFrom: "barbell-bench-press" }),
+    ];
+    const [b] = swapRemainingSets(sets, 1, "barbell-bench-press", "barbell-bench-press", values, stamp, true);
+    expect(b!.substitutedFrom).toBe("barbell-bench-press");
+  });
+
+  it("lines later slots up with the plan after a split", () => {
+    const planned = [
+      { exerciseId: "barbell-bench-press" },
+      { exerciseId: "barbell-row" },
+      { exerciseId: "plank" },
+    ];
+    const slots = [
+      { order: 0, substitutedFrom: null },
+      { order: 1, substitutedFrom: "barbell-bench-press" }, // rest of the bench, swapped
+      { order: 2, substitutedFrom: null },
+      { order: 3, substitutedFrom: null },
+    ];
+    const plan = planForSlots(slots, planned, (p) => p.exerciseId);
+    expect([0, 1, 2, 3].map((o) => plan.get(o)?.exerciseId)).toEqual([
+      "barbell-bench-press",
+      "barbell-bench-press",
+      "barbell-row",
+      "plank",
+    ]);
   });
 });

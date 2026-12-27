@@ -477,7 +477,9 @@ export function planForSlots<P>(
   let prevPlanned: P | null = null;
   for (const slot of slots) {
     const continues: boolean =
-      prevPlanned !== null && slot.substitutedFrom !== null && slot.substitutedFrom === plannedId(prevPlanned);
+      prevPlanned !== null &&
+      slot.substitutedFrom !== null &&
+      slot.substitutedFrom === plannedId(prevPlanned);
     const pe: P | null = continues ? prevPlanned : (planned?.[next++] ?? null);
     out.set(slot.order, pe);
     prevPlanned = pe;
