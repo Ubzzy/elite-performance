@@ -21,6 +21,8 @@ import { checkinFromDraft, draftFrom, type CheckinDraft } from "@/lib/nutrition-
 import type { Profile, RecoveryCheckin } from "@/lib/types";
 
 import { CheckinForm } from "./checkin-form";
+import { ChartTable, useChartTableToggle } from "@/components/charts/chart-table";
+
 import { CheckinHistory } from "./checkin-history";
 import { MobilityCard } from "./mobility-card";
 import { ReadinessResult } from "./readiness-result";
@@ -220,10 +222,7 @@ function RecoveryScreen({ profile }: { profile: Profile }) {
                   Check in on a couple of days to see your trend here.
                 </p>
               ) : (
-                <>
-                  <ReadinessTrendChart data={trend} />
-                  <p className="sr-only">{trend.map((d) => `${shortDate(d.date)}: ${d.score}`).join("; ")}</p>
-                </>
+                <ReadinessTrend trend={trend} />
               )}
             </CardContent>
           </Card>
@@ -262,5 +261,31 @@ function RecoveryScreen({ profile }: { profile: Profile }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** The readiness chart, with a switch to the same scores as a table. */
+function ReadinessTrend({ trend }: { trend: { date: string; score: number }[] }) {
+  const { asTable, toggle } = useChartTableToggle();
+  return (
+    <div className="flex min-w-0 flex-col">
+      {asTable ? (
+        <ChartTable
+          caption={`Readiness score per day, last ${TREND_DAYS} days`}
+          rows={trend}
+          categoryKey="date"
+          categoryLabel="Day"
+          columns={[{ key: "score", label: "Readiness (0–100)" }]}
+          formatCategory={shortDate}
+          formatValue={(v) => String(Math.round(v))}
+        />
+      ) : (
+        <>
+          <ReadinessTrendChart data={trend} />
+          <p className="sr-only">{trend.map((d) => `${shortDate(d.date)}: ${d.score}`).join("; ")}</p>
+        </>
+      )}
+      {toggle}
+    </div>
   );
 }

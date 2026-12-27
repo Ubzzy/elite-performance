@@ -78,12 +78,7 @@ export const coachRequestSchema = z.object({
 
 export type CoachRequest = z.infer<typeof coachRequestSchema>;
 
-export type FallbackReason =
-  | BudgetDenyReason
-  | "burst"
-  | "no_consent"
-  | "provider_error"
-  | "unavailable";
+export type FallbackReason = BudgetDenyReason | "burst" | "no_consent" | "provider_error" | "unavailable";
 
 export interface UsageSummary {
   requestsToday: number;
@@ -222,7 +217,12 @@ export async function handleCoachRequest(
       const checked = finish(cached);
       return {
         status: 200,
-        body: { reply: checked.text, origin: "cache", usage: usageFrom(status), citations: checked.citations },
+        body: {
+          reply: checked.text,
+          origin: "cache",
+          usage: usageFrom(status),
+          citations: checked.citations,
+        },
       };
     }
 
@@ -278,6 +278,12 @@ export async function handleCoachRequest(
       });
     } catch {
       log("coach.cache_write_failed");
+    }
+    // Expired answers are never served; clear this user's so the table stays small.
+    try {
+      await ledger.pruneCache(userId, now);
+    } catch {
+      log("coach.cache_prune_failed");
     }
 
     const spentAfter = budget.spentThisMonthUsd + cost;

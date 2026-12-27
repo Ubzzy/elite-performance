@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { MuscleMap, MuscleMapLegend } from "./muscle-map";
 
 export interface MuscleMapCardProps {
-  /** Recent sessions (any order; unfinished ones are ignored). At least the last 7 days. */
+  /** Recent sessions (any order; unfinished ones are ignored). At least this week, Monday to today. */
   sessions: SessionWithSets[];
   profile: Profile;
   /** The active plan, used as the target for "under-trained". */
@@ -37,13 +37,13 @@ export interface MuscleMapCardProps {
 const MAP_HREF = "/app/training/muscles";
 
 /**
- * Compact muscle map for dashboards: last 7 days, both views, inline legend,
+ * Compact muscle map for dashboards: this week (Monday to today, like the week card), both views, inline legend,
  * under-trained chips. Presentational: pass the data in.
  */
 export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapCardProps) {
   const router = useRouter();
   const model = React.useMemo(() => {
-    const range = rangeFor("last_7");
+    const range = rangeFor("this_week");
     const activity = computeMuscleActivity(sessions, range);
     const count = sessionsInRange(sessions, range).length;
     const planned = plan
@@ -64,7 +64,7 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
   const describe = (m: MuscleGroup) => {
     const a = model.activity[m];
     const level = activityLevel(weeklySets(a.sets, model.range.weeks), m, profile.experience);
-    return `${MUSCLE_NAMES[m]}, ${formatSets(a.sets)} ${a.sets === 1 ? "set" : "sets"} in the last 7 days, ${ACTIVITY_LEVEL_LABELS[level].toLowerCase()}`;
+    return `${MUSCLE_NAMES[m]}, ${formatSets(a.sets)} ${a.sets === 1 ? "set" : "sets"} this week, ${ACTIVITY_LEVEL_LABELS[level].toLowerCase()}`;
   };
 
   const headingId = React.useId();
@@ -78,8 +78,8 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
           </h2>
           <p className="text-sm text-muted">
             {model.count === 0
-              ? "No workouts in the last 7 days"
-              : `Last 7 days · ${model.trained} of ${MUSCLE_GROUPS.length} muscles trained`}
+              ? "No workouts yet this week"
+              : `This week · ${model.trained} of ${MUSCLE_GROUPS.length} muscles trained`}
           </p>
         </div>
         <Link
@@ -95,7 +95,7 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
         <MuscleMap
           size="sm"
           view="both"
-          label="Muscle map, last 7 days"
+          label="Muscle map, this week (Monday to today)"
           intensities={model.intensities}
           describe={describe}
           onSelect={(m) => {

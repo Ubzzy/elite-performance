@@ -51,6 +51,8 @@ export interface UsageLedger {
   /** Cached response for this user and key, if it has not expired. */
   getCache(key: string, userId: string, now: Date): Promise<string | null>;
   putCache(entry: CacheEntry): Promise<void>;
+  /** Deletes this user's expired cache rows; returns how many went. */
+  pruneCache(userId: string, now: Date): Promise<number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -207,6 +209,17 @@ export class MemoryUsageLedger implements UsageLedger {
   async putCache(entry: CacheEntry) {
     this.cache.set(entry.key, { ...entry });
   }
+
+  async pruneCache(userId: string, now: Date) {
+    let n = 0;
+    for (const [key, e] of this.cache) {
+      if (e.userId === userId && e.expiresAt <= now) {
+        this.cache.delete(key);
+        n++;
+      }
+    }
+    return n;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -317,5 +330,16 @@ export class SupabaseUsageLedger implements UsageLedger {
       { onConflict: "cache_key" },
     );
     if (error) throw new LedgerUnavailableError("cache write");
+  }
+
+  async pruneCache(userId: string, now: Date): Promise<number> {
+    const { data, error } = await this.db
+      .from("ai_cache")
+      .delete()
+      .eq("user_id", userId)
+      .lte("expires_at", now.toISOString())
+      .select("cache_key");
+    if (error) throw new LedgerUnavailableError("cache prune");
+    return Array.isArray(data) ? data.length : 0;
   }
 }

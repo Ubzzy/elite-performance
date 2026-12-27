@@ -58,7 +58,13 @@ describe("cost estimates", () => {
 describe("checkBudget", () => {
   it("allows a fresh user and reports remaining usage", async () => {
     const s = await checkBudget(new MemoryUsageLedger(), "u1", CONFIG, NOW);
-    expect(s).toMatchObject({ allowed: true, warn: false, requestsToday: 0, dailyLimit: 3, remainingToday: 3 });
+    expect(s).toMatchObject({
+      allowed: true,
+      warn: false,
+      requestsToday: 0,
+      dailyLimit: 3,
+      remainingToday: 3,
+    });
     expect(s.reason).toBeUndefined();
   });
 
@@ -71,14 +77,23 @@ describe("checkBudget", () => {
     expect((await checkBudget(ledger, "u2", CONFIG, NOW)).allowed).toBe(true);
     // Next day: daily resets but the 3 still count toward the month.
     const tomorrow = new Date("2026-12-27T01:00:00Z");
-    expect(await checkBudget(ledger, "u1", CONFIG, tomorrow)).toMatchObject({ allowed: true, requestsThisMonth: 3 });
+    expect(await checkBudget(ledger, "u1", CONFIG, tomorrow)).toMatchObject({
+      allowed: true,
+      requestsThisMonth: 3,
+    });
   });
 
   it("refuses at the per-user monthly cap", async () => {
     const ledger = new MemoryUsageLedger();
-    for (let i = 0; i < 5; i++) await ledger.recordUsage(rec({ createdAt: new Date(`2026-12-0${i + 1}T10:00:00Z`) }));
+    for (let i = 0; i < 5; i++)
+      await ledger.recordUsage(rec({ createdAt: new Date(`2026-12-0${i + 1}T10:00:00Z`) }));
     const s = await checkBudget(ledger, "u1", CONFIG, NOW);
-    expect(s).toMatchObject({ allowed: false, reason: "user_monthly", requestsToday: 0, requestsThisMonth: 5 });
+    expect(s).toMatchObject({
+      allowed: false,
+      reason: "user_monthly",
+      requestsToday: 0,
+      requestsThisMonth: 5,
+    });
     // Last month's usage doesn't count.
     expect((await checkBudget(ledger, "u1", CONFIG, new Date("2027-01-02T00:00:00Z"))).allowed).toBe(true);
   });
@@ -115,7 +130,10 @@ describe("checkBudget", () => {
   });
 
   it("refuses with not_configured when there is no ledger, and treats a zero budget as off", async () => {
-    expect(await checkBudget(null, "u1", CONFIG, NOW)).toMatchObject({ allowed: false, reason: "not_configured" });
+    expect(await checkBudget(null, "u1", CONFIG, NOW)).toMatchObject({
+      allowed: false,
+      reason: "not_configured",
+    });
     const zero = await checkBudget(new MemoryUsageLedger(), "u1", { ...CONFIG, monthlyBudgetUsd: 0 }, NOW);
     expect(zero).toMatchObject({ allowed: false, reason: "global_budget" });
   });
@@ -137,14 +155,44 @@ describe("budgetConfigFromEnv", () => {
       AI_WARN_AT_FRACTION: "2",
       AI_MONTHLY_REQUESTS_PER_USER: "50.7",
     });
-    expect(c).toMatchObject({ monthlyBudgetUsd: 5, dailyRequestsPerUser: 20, warnAtFraction: 0.8, monthlyRequestsPerUser: 50 });
+    expect(c).toMatchObject({
+      monthlyBudgetUsd: 5,
+      dailyRequestsPerUser: 20,
+      warnAtFraction: 0.8,
+      monthlyRequestsPerUser: 50,
+    });
   });
 
   it("never prices a known model below its list price", () => {
-    const c = budgetConfigFromEnv({ AI_INPUT_COST_PER_MTOK: "3", AI_OUTPUT_COST_PER_MTOK: "15" }, "claude-opus-5-6");
+    const c = budgetConfigFromEnv(
+      { AI_INPUT_COST_PER_MTOK: "3", AI_OUTPUT_COST_PER_MTOK: "15" },
+      "claude-opus-5-6",
+    );
     expect(c.inputCostPerMTok).toBe(4);
     expect(c.outputCostPerMTok).toBe(20);
     const higher = budgetConfigFromEnv({ AI_INPUT_COST_PER_MTOK: "9" }, "claude-opus-5-6");
     expect(higher.inputCostPerMTok).toBe(9);
+  });
+});
+
+describe("expired cache rows", () => {
+  it("prunes only this user's expired entries", async () => {
+    const ledger = new MemoryUsageLedger();
+    const now = new Date("2026-12-27T12:00:00Z");
+    const at = (h: number) => new Date(now.getTime() + h * 3_600_000);
+    const entry = (key: string, userId: string, expires: Date) => ({
+      key,
+      userId,
+      response: "x",
+      model: "m",
+      createdAt: at(-48),
+      expiresAt: expires,
+    });
+    await ledger.putCache(entry("old", "u1", at(-1)));
+    await ledger.putCache(entry("fresh", "u1", at(1)));
+    await ledger.putCache(entry("other", "u2", at(-1)));
+    expect(await ledger.pruneCache("u1", now)).toBe(1);
+    expect(await ledger.getCache("fresh", "u1", now)).toBe("x");
+    expect(await ledger.pruneCache("u2", now)).toBe(1);
   });
 });
