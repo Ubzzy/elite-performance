@@ -283,9 +283,9 @@ export function ExerciseCard({
             variant="ghost"
             size="icon"
             onClick={() => onSwap(order)}
-            disabled={anyDone}
-            aria-label={`Swap ${name}`}
-            title={anyDone ? "Swap before you log a set" : "Swap exercise"}
+            disabled={allDone}
+            aria-label={anyDone ? `Swap the remaining sets of ${name}` : `Swap ${name}`}
+            title={allDone ? "All sets are logged" : anyDone ? "Swap the sets left" : "Swap exercise"}
           >
             <ArrowLeftRight aria-hidden="true" />
           </Button>

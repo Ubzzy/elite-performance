@@ -414,3 +414,73 @@ export function nextIncompleteSet(sets: readonly WorkoutSet[]): WorkoutSet | nul
       .find((s) => !s.completed) ?? null
   );
 }
+
+/**
+ * Swaps the sets still to do in one exercise slot.
+ *
+ * - Nothing logged yet: the slot's sets change exercise in place.
+ * - Some sets logged: those stay on the exercise they were done on. The sets
+ *   left move to a new slot right after it (exercise_order + 1, set numbers
+ *   from 1), and every later slot moves down one place. Each moved row keeps
+ *   its id, so the change syncs as ordinary upserts, offline too.
+ *
+ * Returns only the sets that changed. `values` are the prefilled weight, reps
+ * and RIR for the new exercise.
+ */
+export function swapRemainingSets(
+  sets: readonly WorkoutSet[],
+  order: number,
+  newExerciseId: string,
+  originalId: string,
+  values: { weightKg: number | null; reps: number | null; rir: number | null },
+  stamp: string,
+  /** The slot already holds the rest of a swapped exercise: keep its link to the original. */
+  continuation = false,
+): WorkoutSet[] {
+  const own = sets.filter((s) => s.exerciseOrder === order);
+  const remaining = own.filter((s) => !s.completed).sort((a, b) => a.setNumber - b.setNumber);
+  if (remaining.length === 0) return [];
+  const substitutedFrom = newExerciseId === originalId && !continuation ? null : originalId;
+  const swapped = (s: WorkoutSet, patch: Partial<WorkoutSet> = {}): WorkoutSet => ({
+    ...s,
+    exerciseId: newExerciseId,
+    substitutedFrom,
+    weightKg: values.weightKg,
+    reps: values.reps,
+    rir: values.rir,
+    updatedAt: stamp,
+    ...patch,
+  });
+  const anyLogged = remaining.length < own.length;
+  if (!anyLogged) return remaining.map((s) => swapped(s));
+  const shifted = sets
+    .filter((s) => s.exerciseOrder > order)
+    .map((s) => ({ ...s, exerciseOrder: s.exerciseOrder + 1, updatedAt: stamp }));
+  const moved = remaining.map((s, i) =>
+    swapped(s, { exerciseOrder: order + 1, setNumber: i + 1, substitutedFrom: originalId }),
+  );
+  return [...shifted, ...moved];
+}
+
+/**
+ * Matches exercise slots to the plan's exercises. A slot made by swapping the
+ * rest of an exercise (its sets say they replace the slot before it) shares
+ * that slot's planned entry, so later slots still line up with the plan.
+ */
+export function planForSlots<P>(
+  slots: readonly { order: number; substitutedFrom: string | null; originalId?: string }[],
+  planned: readonly P[] | null,
+  plannedId: (p: P) => string,
+): Map<number, P | null> {
+  const out = new Map<number, P | null>();
+  let next = 0;
+  let prevPlanned: P | null = null;
+  for (const slot of slots) {
+    const continues: boolean =
+      prevPlanned !== null && slot.substitutedFrom !== null && slot.substitutedFrom === plannedId(prevPlanned);
+    const pe: P | null = continues ? prevPlanned : (planned?.[next++] ?? null);
+    out.set(slot.order, pe);
+    prevPlanned = pe;
+  }
+  return out;
+}

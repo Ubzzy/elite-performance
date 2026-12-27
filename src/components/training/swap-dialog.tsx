@@ -15,6 +15,8 @@ export interface SwapTarget {
   currentId: string;
   /** Exercise the plan called for (substitutes are based on this). */
   originalId: string;
+  /** Sets already logged in the slot; they stay on their exercise and only the rest is swapped. */
+  logged?: number;
 }
 
 export function SwapDialog({
@@ -55,7 +57,9 @@ export function SwapDialog({
       title="Swap exercise"
       description={
         original
-          ? `Alternatives to ${original.name} that fit your equipment and the movements you'd like to avoid.`
+          ? `Alternatives to ${original.name} that fit your equipment and the movements you'd like to avoid.${
+              target?.logged ? " The sets you've already logged stay as they are; only the sets left change." : ""
+            }`
           : undefined
       }
       footer={

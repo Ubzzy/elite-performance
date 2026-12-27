@@ -36,10 +36,12 @@ import {
   historyExcluding,
   newPersonalRecords,
   nextIncompleteSet,
+  planForSlots,
   prefillValues,
   previousSets,
   renumber,
   summarizeSession,
+  swapRemainingSets,
   tracksEffort,
 } from "@/lib/training/workout";
 import type {
@@ -251,13 +253,19 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   const slots: Slot[] = React.useMemo(() => {
     const orders = new Set<number>(sets.map((s) => s.exerciseOrder));
     planned?.forEach((_, i) => orders.add(i));
-    return [...orders]
+    const raw = [...orders]
       .sort((a, b) => a - b)
       .map((order) => {
         const own = sets.filter((s) => s.exerciseOrder === order).sort((a, b) => a.setNumber - b.setNumber);
-        const pe = planned?.[order] ?? null;
-        const exerciseId = own[0]?.exerciseId ?? pe?.exerciseId ?? "";
         const substitutedFrom = own.find((s) => s.substitutedFrom)?.substitutedFrom ?? null;
+        return { order, own, substitutedFrom };
+      });
+    // A slot holding the rest of a swapped exercise shares the plan entry of the slot before it.
+    const plan = planForSlots(raw, planned, (p) => p.exerciseId);
+    return raw
+      .map(({ order, own, substitutedFrom }) => {
+        const pe = plan.get(order) ?? null;
+        const exerciseId = own[0]?.exerciseId ?? pe?.exerciseId ?? "";
         const originalId = substitutedFrom ?? pe?.exerciseId ?? exerciseId;
         const effective = pe ? { ...pe, exerciseId } : fallbackPlanned(exerciseId, own);
         return { order, exerciseId, originalId, substitutedFrom, planned: pe, effective, sets: own };
@@ -469,24 +477,29 @@ function LoggerInner({ initial }: { initial: Loaded }) {
     const effective = { ...slot.effective, exerciseId: newExerciseId };
     const suggestion = tracksEffort(ex) ? suggestNext(effective, history, ex) : null;
     const values = prefillValues(effective, ex, suggestion);
-    const stamp = nowIso();
-    const changed = setsRef.current
-      .filter((s) => s.exerciseOrder === target.order && !s.completed)
-      .map((s) => {
-        touched.current.delete(s.id);
-        return {
-          ...s,
-          exerciseId: newExerciseId,
-          substitutedFrom: newExerciseId === target.originalId ? null : target.originalId,
-          weightKg: values.weightKg,
-          reps: values.reps,
-          rir: values.rir,
-          updatedAt: stamp,
-        };
-      });
+    const logged = slot.sets.some((s) => s.completed);
+    const idx = slots.indexOf(slot);
+    const continuation = idx > 0 && slot.planned !== null && slots[idx - 1]!.planned === slot.planned;
+    const changed = swapRemainingSets(
+      setsRef.current,
+      target.order,
+      newExerciseId,
+      target.originalId,
+      values,
+      nowIso(),
+      continuation,
+    );
+    if (changed.length === 0) return;
+    for (const s of changed) if (s.exerciseId === newExerciseId) touched.current.delete(s.id);
     commit(replaceSets(changed), changed, true);
     setSwapTarget(null);
-    toast.success(`Swapped to ${ex.name}`);
+    const left = changed.filter((s) => s.exerciseId === newExerciseId).length;
+    toast.success(
+      logged
+        ? `Swapped the ${left === 1 ? "last set" : `last ${left} sets`} to ${ex.name}`
+        : `Swapped to ${ex.name}`,
+      logged ? "Sets you already logged stay where they were." : undefined,
+    );
   };
 
   // ---- finishing -------------------------------------------------------------
@@ -688,7 +701,13 @@ function LoggerInner({ initial }: { initial: Loaded }) {
                 onAddSet={onAddSet}
                 onSwap={(order) => {
                   const s = slots.find((x) => x.order === order);
-                  if (s) setSwapTarget({ order, currentId: s.exerciseId, originalId: s.originalId });
+                  if (s)
+                    setSwapTarget({
+                      order,
+                      currentId: s.exerciseId,
+                      originalId: s.originalId,
+                      logged: s.sets.filter((x) => x.completed).length,
+                    });
                 }}
                 note={session.exerciseNotes?.[slot.exerciseId] ?? ""}
                 previousNote={history ? previousNote(history, slot.exerciseId, session.id) : null}
