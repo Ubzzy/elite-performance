@@ -46,6 +46,8 @@ Each migration has a matching script in `rollbacks/` (`<migration>.down.sql`). T
 the scripts in reverse filename order in the SQL editor, newest first, and remove the
 matching rows from `supabase_migrations.schema_migrations` if you use the CLI.
 
+- `...0006...down.sql` puts the 0–100 limit on `workout_sets.reps` back as NOT VALID, so sets
+  already saved above 100 stay; lower the app's `SET_VALUE_MAX` first.
 - `...0004...down.sql` and `...0003...down.sql` drop the columns those migrations added
   (data in them is lost) and map newer enum values back before the older checks return.
 - `...0002...down.sql` removes the storage policies and bucket. Empty the bucket through
@@ -65,7 +67,7 @@ All values are metric (kg, cm, ml). Columns map 1:1 (snake_case ⇄ camelCase) t
 | `profiles`          | Onboarding answers and preferences, one row per user, created automatically on sign-up | PK `id` → `auth.users`; enum checks (sex, goal, experience, units, …); array checks for training days (0–6), equipment, limitations, diet, allergies, hidden modules; `ai_consent` defaults to false |
 | `programs`          | Generated training plans (`plan` jsonb)                                                | Partial unique index: at most one `is_active` row per user                                                                                                                                           |
 | `workout_sessions`  | One row per workout                                                                    | `completed_at >= started_at`; `program_id` must be the same user's program (composite FK)                                                                                                            |
-| `workout_sets`      | Logged sets, client-generated UUID ids (idempotent upserts)                            | reps 0–100, weight 0–1000 kg, RIR 0–10, set 1–50; `(session_id, user_id)` FK so a set can only belong to the owner's session; cascades on session delete                                             |
+| `workout_sets`      | Logged sets, client-generated UUID ids (idempotent upserts)                            | reps 0–1000 (0–100 before migration 0006; the column also holds seconds, minutes or metres), weight 0–1000 kg, RIR 0–10, set 1–50; `(session_id, user_id)` FK so a set can only belong to the owner's session; cascades on session delete                                             |
 | `body_metrics`      | Weight and tape measurements, optional body-fat estimate                               | unique `(user_id, measured_on)`; body fat 2–70 %                                                                                                                                                     |
 | `progress_photos`   | Photo metadata; the image is in Storage                                                | `storage_path` must start with `{user_id}/`                                                                                                                                                          |
 | `saved_meals`       | Reusable meals                                                                         | macros ≥ 0                                                                                                                                                                                           |

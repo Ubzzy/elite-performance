@@ -618,11 +618,21 @@ describe("programs", () => {
 
 describe("check constraints", () => {
   const s = () => seed[A].sessionId;
+
+  it("accepts a set value up to 1000 (a long hold, walk or carry)", async () => {
+    const { rows } = await asUser(A, (q) =>
+      q(
+        "insert into public.workout_sets (session_id, user_id, exercise_id, set_number, reps) values ($1, $2, 'plank', 1, 600) returning reps",
+        [s(), A],
+      ),
+    );
+    expect(rows[0].reps).toBe(600);
+  });
   const bad: [string, () => [string, unknown[]]][] = [
     [
-      "reps > 100",
+      "reps > 1000",
       () => [
-        "insert into public.workout_sets (session_id, user_id, exercise_id, set_number, reps) values ($1, $2, 'x', 1, 101)",
+        "insert into public.workout_sets (session_id, user_id, exercise_id, set_number, reps) values ($1, $2, 'x', 1, 1001)",
         [s(), A],
       ],
     ],
