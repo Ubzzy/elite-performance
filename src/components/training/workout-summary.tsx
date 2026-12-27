@@ -182,13 +182,13 @@ export function WorkoutSummary({
       </Card>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Link href="/app/training" className={buttonVariants({ size: "lg", className: "flex-1" })}>
+        <Link href="/app/training" className={buttonVariants({ size: "lg", className: "sm:flex-1" })}>
           <CalendarDays aria-hidden="true" />
           Back to plan
         </Link>
         <Link
           href={`/app/training/history?session=${encodeURIComponent(session.id)}`}
-          className={buttonVariants({ variant: "secondary", size: "lg", className: "flex-1" })}
+          className={buttonVariants({ variant: "secondary", size: "lg", className: "sm:flex-1" })}
         >
           <History aria-hidden="true" />
           View sets

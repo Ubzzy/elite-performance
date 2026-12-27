@@ -94,12 +94,12 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
         <div className="flex flex-col gap-2 sm:flex-row">
           <Link
             href={`/app/training/workout?session=${encodeURIComponent(inProgress.session.id)}`}
-            className={buttonVariants({ size: "lg", className: "flex-1" })}
+            className={buttonVariants({ size: "lg", className: "sm:flex-1" })}
           >
             <RotateCcw aria-hidden="true" />
             Resume {inProgress.session.title}
           </Link>
-          <Button variant="secondary" size="lg" className="flex-1" onClick={() => setStartAnyway(true)}>
+          <Button variant="secondary" size="lg" className="sm:flex-1" onClick={() => setStartAnyway(true)}>
             <Play aria-hidden="true" />
             Start {day.title}
           </Button>
