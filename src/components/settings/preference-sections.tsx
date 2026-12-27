@@ -4,6 +4,9 @@ import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { useToast } from "@/components/ui/toast";
+import { useLiftUnitsChoice } from "@/lib/domain/use-lift-units";
+import { setLiftUnitsChoice, type LiftUnitsChoice as LiftUnitsSetting } from "@/lib/domain/lift-units";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTheme, type ThemeChoice } from "@/lib/theme";
@@ -113,8 +116,43 @@ export function UnitsSection({ profile }: { profile: Profile }) {
           }}
           className="flex w-full flex-wrap sm:inline-flex sm:w-auto"
         />
+        <LiftUnitsChoice general={profile.units} />
       </CardContent>
     </Card>
+  );
+}
+
+/** Lifting weights can use other units than body weight and food, e.g. a metric user at a gym with pound plates. */
+function LiftUnitsChoice({ general }: { general: UnitSystem }) {
+  const choice = useLiftUnitsChoice();
+  const { success } = useToast();
+  return (
+    <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4">
+      <div className="flex flex-col gap-0.5">
+        <p className="text-sm font-medium text-foreground">Lifting weights</p>
+        <p className="text-sm text-muted">
+          For the logger, plate math, records and progress. Body weight, food and water keep the setting
+          above. Saved on this device only.
+        </p>
+      </div>
+      <Segmented<LiftUnitsSetting>
+        label="Lifting weights"
+        options={[
+          { value: "same", label: `Same as above (${general === "imperial" ? "lb" : "kg"})` },
+          { value: "metric", label: "kg" },
+          { value: "imperial", label: "lb" },
+        ]}
+        value={choice}
+        onValueChange={(next) => {
+          if (next === choice) return;
+          setLiftUnitsChoice(next);
+          const shown =
+            next === "same" ? (general === "imperial" ? "lb" : "kg") : next === "imperial" ? "lb" : "kg";
+          success(`Lifting weights in ${shown}`, "On this device. Your logged sets don't change.");
+        }}
+        className="flex w-full flex-wrap sm:inline-flex sm:w-auto"
+      />
+    </div>
   );
 }
 

@@ -7,6 +7,7 @@
  * thumb (documented in INSIGHT_RULES), not scientific constants, and the copy
  * never diagnoses, never pushes through pain and avoids streak pressure.
  */
+import { liftUnitsOf } from "@/lib/domain/lift-units";
 import { formatLength, formatWeight, roundTo } from "@/lib/domain/units";
 import {
   deloadRecommendation,
@@ -221,7 +222,8 @@ export function notableRecords(sessions: SessionWithSets[], since: string, until
   const R = NOTABLE_RECORD_RULES;
   return recentPersonalRecords(sessions, since, until).filter((r) => {
     if ((earlier.get(r.record.exerciseId) ?? 0) < R.minEarlierSessions) return false;
-    if (r.record.kind === "e1rm") return r.previous > 0 && (r.record.value - r.previous) / r.previous >= R.minE1rmGain;
+    if (r.record.kind === "e1rm")
+      return r.previous > 0 && (r.record.value - r.previous) / r.previous >= R.minE1rmGain;
     return r.record.value - r.previous >= R.minRepGain;
   });
 }
@@ -350,7 +352,7 @@ function plateauAndDeloadRules(data: CoachContextData): Ranked[] {
     out.push(insight("deload", "attention", 90, "A lighter week looks worthwhile", deload.reason));
   }
 
-  const units = data.profile.units;
+  const units = liftUnitsOf(data.profile);
   for (const p of plateaus.slice(0, R.maxPlateauInsights)) {
     const ex = getExercise(p.id);
     if (!ex) continue;
@@ -488,7 +490,7 @@ function recordsRule(data: CoachContextData): Ranked[] {
   const since = addDaysIso(data.today, -(R.prWindowDays - 1));
   const prs = recentPersonalRecords(data.sessions, since, data.today);
   if (prs.length === 0) return [];
-  const units = data.profile.units;
+  const units = liftUnitsOf(data.profile);
   const lead = describeRecord(prs[0], units);
   const more = prs.length - 1;
   return [
@@ -825,7 +827,9 @@ export function weeklySummary(data: CoachContextData, now: Date = new Date()): W
     );
   }
   if (totalSets > 0)
-    highlights.push(`${totalSets} working sets, ${formatWeight(volumeKg, units)} total volume`);
+    highlights.push(
+      `${totalSets} working sets, ${formatWeight(volumeKg, liftUnitsOf(data.profile))} total volume`,
+    );
   if (recentPrs.length > 0) {
     highlights.push(
       `${recentPrs.length} new personal best${recentPrs.length === 1 ? "" : "s"}: ${listJoin(

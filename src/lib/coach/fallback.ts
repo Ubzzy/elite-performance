@@ -12,6 +12,7 @@
  * structured citations (same rendering as AI answers), and `answerWithRules`
  * returns plain text with the markers removed.
  */
+import { liftUnitsOf } from "@/lib/domain/lift-units";
 import { addDaysIso, sessionLocalDate, type CoachContextData } from "@/lib/domain/coach/context";
 import {
   frequentExercises,
@@ -249,7 +250,7 @@ function exerciseProgressAnswer(ex: Exercise, d: CoachContextData): string {
   if (exposures.length === 0) {
     return `You haven't logged ${ex.name} in the last 8 weeks, so I can't judge its progress. Log a few sessions and ask again.`;
   }
-  const units = d.profile.units;
+  const units = liftUnitsOf(d.profile);
   const recent = exposures.slice(0, 4).map((s) => {
     const b = sessionBest(s, ex.id)!;
     return b.kind === "e1rm"
@@ -295,7 +296,7 @@ function progressAnswer(question: string, d: CoachContextData): string {
   if (done.length === 0) return "No completed sessions in the last 8 weeks yet, so there's no progress to judge. Log a few workouts and ask again.";
   const prs = recentPersonalRecords(d.sessions, addDaysIso(d.today, -27), d.today)
     .slice(0, 3)
-    .map((r) => describeRecord(r, d.profile.units));
+    .map((r) => describeRecord(r, liftUnitsOf(d.profile)));
   const stalls = topInsights(d, (i) => i.id.startsWith("plateau") || i.id === "deload", 3);
   const lines: string[] = [];
   lines.push(prs.length ? `New personal bests in the last 4 weeks:\n${bullet(prs)}` : "No new personal bests in the last 4 weeks.");

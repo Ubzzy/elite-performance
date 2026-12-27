@@ -3,6 +3,7 @@
 import { AlertTriangle, RotateCcw, SlidersHorizontal } from "lucide-react";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { InstallNudge } from "@/components/app/install-app";
 import { PageHeader } from "@/components/app/page-header";
 import { MuscleMapCard } from "@/components/muscle-map/muscle-map-card";
@@ -135,6 +136,7 @@ export function DashboardModules({
     [data, profile],
   );
   const insights = React.useMemo(() => generateInsights(ctx, data.loadedAt), [ctx, data.loadedAt]);
+  const liftUnits = useLiftUnits(profile.units);
   const snapshot = React.useMemo(() => weekSnapshot(ctx), [ctx]);
   const { today } = ctx;
   const now = data.loadedAt;
@@ -202,7 +204,7 @@ export function DashboardModules({
             now={now}
             readiness={readiness}
             soreness={todaysCheckin?.soreness ?? null}
-            units={profile.units}
+            units={liftUnits}
             status={{ readiness, food }}
           />
         );
@@ -234,7 +236,7 @@ export function DashboardModules({
           />
         );
       case "strength":
-        return <StrengthCard records={records} hasHistory={hasHistory} units={profile.units} />;
+        return <StrengthCard records={records} hasHistory={hasHistory} units={liftUnits} />;
       case "trend":
         return (
           <TrendCard

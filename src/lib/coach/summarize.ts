@@ -9,6 +9,7 @@
  * Size: each section is limited, and the whole text is hard-capped at
  * SUMMARY_MAX_CHARS (the server rejects anything longer).
  */
+import { liftUnitsOf } from "@/lib/domain/lift-units";
 import { addDaysIso, sessionLocalDate, type CoachContextData } from "@/lib/domain/coach/context";
 import {
   frequentExercises,
@@ -72,7 +73,7 @@ function profileSection(d: CoachContextData): string[] {
   }
   if (p.typicalSleepHours) lines.push(`- Typical sleep: ${r1(p.typicalSleepHours)} h`);
   lines.push(
-    `- Nutrition tracking: ${p.nutritionEnabled ? "on" : "off"}; display units: ${p.units === "imperial" ? "imperial (lb/in)" : "metric"}`,
+    `- Nutrition tracking: ${p.nutritionEnabled ? "on" : "off"}; display units: ${p.units === "imperial" ? "imperial (lb/in)" : "metric"}; lifting weights in ${liftUnitsOf(p) === "imperial" ? "lb" : "kg"}`,
   );
   return lines;
 }

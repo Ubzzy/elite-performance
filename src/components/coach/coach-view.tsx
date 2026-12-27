@@ -14,6 +14,7 @@ import { Bot, Info, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { liftUnitsOf } from "@/lib/domain/lift-units";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -138,7 +139,7 @@ export function CoachView() {
       <aside className="flex flex-col gap-4" aria-label="Your week and insights">
         {data && week ? (
           <>
-            <WeeklySummaryCard summary={week} units={data.profile.units} />
+            <WeeklySummaryCard summary={week} units={liftUnitsOf(data.profile)} />
             <InsightsCard insights={insights} />
           </>
         ) : (

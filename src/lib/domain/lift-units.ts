@@ -47,7 +47,10 @@ export function subscribeLiftUnits(listener: () => void): () => void {
 }
 
 /** Units for lifting weights given the general setting and this device's choice. */
-export function resolveLiftUnits(general: UnitSystem, choice: LiftUnitsChoice = readLiftUnitsChoice()): UnitSystem {
+export function resolveLiftUnits(
+  general: UnitSystem,
+  choice: LiftUnitsChoice = readLiftUnitsChoice(),
+): UnitSystem {
   return choice === "same" ? general : choice;
 }
 

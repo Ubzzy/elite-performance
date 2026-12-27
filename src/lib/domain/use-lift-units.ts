@@ -4,7 +4,12 @@ import * as React from "react";
 
 import type { UnitSystem } from "@/lib/types";
 
-import { readLiftUnitsChoice, resolveLiftUnits, subscribeLiftUnits, type LiftUnitsChoice } from "./lift-units";
+import {
+  readLiftUnitsChoice,
+  resolveLiftUnits,
+  subscribeLiftUnits,
+  type LiftUnitsChoice,
+} from "./lift-units";
 
 /** This device's lifting-units choice, live. */
 export function useLiftUnitsChoice(): LiftUnitsChoice {
