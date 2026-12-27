@@ -22,7 +22,7 @@ export default defineConfig({
     {
       name: "narrow",
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 760 } },
-      testMatch: /(screenshots|auth-screens|audit)\.spec\.ts/,
+      testMatch: /(screenshots|auth-screens|audit|scene)\.spec\.ts/,
     },
     {
       name: "tablet",

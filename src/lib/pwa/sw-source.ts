@@ -45,6 +45,10 @@ export const PRECACHE_PAGES = [
 export const SCENE_IMAGES = [
   "/scene/push-800.webp",
   "/scene/push-1600.webp",
+  "/scene/pull-800.webp",
+  "/scene/pull-1600.webp",
+  "/scene/legs-800.webp",
+  "/scene/legs-1600.webp",
   "/scene/rest-800.webp",
   "/scene/rest-1600.webp",
 ] as const;

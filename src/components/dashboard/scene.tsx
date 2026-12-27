@@ -3,8 +3,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { planDayFor } from "@/lib/domain/training";
-import type { TrainingPlan } from "@/lib/types";
+import { getExercise, planDayFor } from "@/lib/domain/training";
+import type { MuscleGroup, PlanDay, TrainingPlan } from "@/lib/types";
 
 /**
  * The dashboard's scene: a dark, side-lit gym photo behind the top of the page,
@@ -21,30 +21,69 @@ export const SceneContext = React.createContext(false);
 export const useInScene = () => React.useContext(SceneContext);
 
 export type SceneMood = "training" | "rest" | "idle";
-export type ScenePhoto = "push" | "rest";
+export type ScenePhoto = "push" | "pull" | "legs" | "rest";
 
 export interface SceneState {
   mood: SceneMood;
   photo: ScenePhoto;
 }
 
-/** Where each photo's subject sits, so a narrow phone crop keeps it in view. */
-const PHOTO_POSITION: Record<ScenePhoto, string> = {
-  // A lifter in silhouette on a bench by a window, lit from the upper left.
-  push: "62% 42%",
+/**
+ * How each photo sits in the hero. On phones the photo starts `top` px down and
+ * fades in, so the lifter lands in the gap between the greeting and the first
+ * panel, never under the words. From the lg breakpoint the photo fills the right
+ * side and fades in from the left, where the greeting is.
+ */
+const PHOTO_LAYOUT: Record<ScenePhoto, { top: number; phone: string; desktop: string }> = {
+  // An overhead press seen from behind: the bar and plates over the shoulders.
+  push: { top: 120, phone: "58% 50%", desktop: "55% 50%" },
+  // A pull-up seen from behind, on an orange bar, lit from the side.
+  pull: { top: 150, phone: "45% 50%", desktop: "50% 50%" },
+  // A back squat seen from behind: the bar on the back, a loaded rack beside it.
+  legs: { top: 120, phone: "40% 26%", desktop: "50% 35%" },
   // An empty gym with one strip light running into the distance.
-  rest: "58% 50%",
+  rest: { top: 0, phone: "58% 50%", desktop: "58% 50%" },
 };
 
+const PUSH_MUSCLES = new Set<MuscleGroup>(["chest", "front_delts", "side_delts", "triceps"]);
+const PULL_MUSCLES = new Set<MuscleGroup>(["lats", "upper_back", "rear_delts", "biceps", "traps"]);
+const LEG_MUSCLES = new Set<MuscleGroup>([
+  "quads",
+  "hamstrings",
+  "glutes",
+  "calves",
+  "abductors",
+  "adductors",
+]);
+
 /**
- * What the scene shows today. Only the push and rest photos exist so far, so
- * every training day uses the push photo until pull and legs photos are added.
+ * Which photo fits a training day. The built-in plans name their days (push,
+ * pull, legs, lower, chest, back); any other day, an edited one, an upper day
+ * or a full-body day, goes by where most of its working sets land.
  */
+export function photoForDay(day: PlanDay): Exclude<ScenePhoto, "rest"> {
+  const key = day.key.toLowerCase();
+  if (/^(push|chest)/.test(key)) return "push";
+  if (/^(pull|back)/.test(key)) return "pull";
+  if (/^(legs|lower)/.test(key)) return "legs";
+  const sets = { push: 0, pull: 0, legs: 0 };
+  for (const planned of day.exercises) {
+    const muscle = getExercise(planned.exerciseId)?.primaryMuscles[0];
+    if (!muscle) continue;
+    if (PUSH_MUSCLES.has(muscle)) sets.push += planned.sets;
+    else if (PULL_MUSCLES.has(muscle)) sets.pull += planned.sets;
+    else if (LEG_MUSCLES.has(muscle)) sets.legs += planned.sets;
+  }
+  if (sets.legs >= sets.push && sets.legs >= sets.pull) return "legs";
+  return sets.pull > sets.push ? "pull" : "push";
+}
+
+/** What the scene shows today: the day's kind of lifting, or the quiet gym on rest days and with no plan. */
 export function sceneFor(plan: TrainingPlan | null, now: Date, inProgressDayKey?: string | null): SceneState {
   if (!plan) return { mood: "idle", photo: "rest" };
   const day =
     (inProgressDayKey && plan.days.find((d) => d.key === inProgressDayKey)) || planDayFor(plan, now);
-  if (day?.kind === "training") return { mood: "training", photo: "push" };
+  if (day?.kind === "training") return { mood: "training", photo: photoForDay(day) };
   return { mood: "rest", photo: "rest" };
 }
 
@@ -61,19 +100,26 @@ export function DashboardScene({ state }: { state: SceneState }) {
 }
 
 export function ScenePhotoLayer({ state }: { state: SceneState }) {
+  const layout = PHOTO_LAYOUT[state.photo];
+  const vars = {
+    "--scene-photo-top": `${layout.top}px`,
+    "--scene-photo-pos": layout.phone,
+    "--scene-photo-pos-lg": layout.desktop,
+  } as React.CSSProperties;
   return (
-    <div aria-hidden="true" className="absolute inset-0" data-scene={state.mood}>
+    <div aria-hidden="true" className="scene-base absolute inset-0" data-scene={state.mood} style={vars}>
       {/* The slot fixes the box, so the photo arriving moves nothing on the page. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- a pre-sized webp in the offline cache; next/image adds nothing here */}
-      <img
-        src={`/scene/${state.photo}-800.webp`}
-        srcSet={`/scene/${state.photo}-800.webp 800w, /scene/${state.photo}-1600.webp 1600w`}
-        sizes="100vw"
-        alt=""
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover"
-        style={{ objectPosition: PHOTO_POSITION[state.photo] }}
-      />
+      <div className="scene-photo absolute inset-x-0 bottom-0">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a pre-sized webp in the offline cache; next/image adds nothing here */}
+        <img
+          src={`/scene/${state.photo}-800.webp`}
+          srcSet={`/scene/${state.photo}-800.webp 800w, /scene/${state.photo}-1600.webp 1600w`}
+          sizes="(min-width: 1024px) 66vw, 100vw"
+          alt=""
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      </div>
       {/* Calm the top for the header and greeting, and fade into the page at the bottom. */}
       <div className="absolute inset-0" style={{ background: "var(--scene-veil)" }} />
     </div>
