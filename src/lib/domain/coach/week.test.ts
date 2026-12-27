@@ -213,6 +213,31 @@ describe("week days", () => {
   });
 });
 
+describe("unfinished workouts", () => {
+  it("shows a started, unfinished workout as unfinished, never missed", () => {
+    const open = session("2026-12-14", UPPER.map((e) => ({ ...e, sets: 1 })));
+    open.session.completedAt = null;
+    const r = weeklyReview(ctx({ sessions: [open] }));
+    expect(r.snapshot.days[0].status).toBe("unfinished");
+    expect(r.snapshot.tally).toMatchObject({ missed: 0, unfinished: 1, completed: 0, sets: 3 });
+    expect(r.attention.map((a) => a.id)).toEqual(expect.arrayContaining(["unfinished"]));
+    expect(r.attention.map((a) => a.id)).not.toContain("missed");
+    expect(r.summary[0]).not.toMatch(/missing/);
+    // Its ticked-off sets still count toward muscle coverage.
+    expect(r.coverage.find((c) => c.group === "chest")?.sets).toBe(1);
+    // On its own day an unfinished workout still reads as today.
+    expect(weekDays(ctx({ sessions: [open], today: "2026-12-14" }), weekWindow("2026-12-14"))[0].status).toBe("today");
+  });
+
+  it("gives no missed-session advice for an unfinished workout in a past week", () => {
+    const sessions = fullWeek("2026-12-07");
+    sessions[0].session.completedAt = null;
+    const r = weeklyReview(ctx({ sessions }), 1);
+    expect(r.snapshot.tally.missed).toBe(0);
+    expect(r.recommendations.some((x) => x.id === "coverage-missed" || x.id.startsWith("move-"))).toBe(false);
+  });
+});
+
 describe("notable records", () => {
   it("needs history and a clear gain", () => {
     const early = ["2026-11-23", "2026-11-30", "2026-12-07"].map((d) =>
@@ -233,7 +258,7 @@ describe("weekly review", () => {
     const r = weeklyReview(ctx({ sessions: [session("2026-12-14", UPPER)] }));
     expect(r.snapshot.complete).toBe(false);
     expect(r.recommendations.every((x) => x.changes.length === 0)).toBe(true);
-    expect(r.planChangeNote).toMatch(/once the week is finished/);
+    expect(r.planChangeNote).toMatch(/once nothing planned is left/);
     // Coverage compares with what was due so far, not the weekly range.
     const chest = r.coverage.find((c) => c.group === "chest");
     expect(chest).toMatchObject({ sets: 3, plannedDue: 3, status: "on_track" });
@@ -246,6 +271,16 @@ describe("weekly review", () => {
     expect(r.snapshot.days[0].status).toBe("missed");
     expect(r.coverage.find((c) => c.group === "chest")?.status).toBe("behind");
     expect(r.attention.map((a) => a.id)).toContain("missed");
+  });
+
+  it("keeps every notable record, not a capped list", () => {
+    const lifts = ["barbell-back-squat", "barbell-bench-press", "lat-pulldown", "romanian-deadlift"];
+    const early = ["2026-11-16", "2026-11-23", "2026-11-30"].flatMap((d) =>
+      lifts.map((id) => session(d, [pe(id, 3)], 100, 5)),
+    );
+    const week = lifts.map((id) => session("2026-12-08", [pe(id, 3)], 110, 5));
+    const r = weeklyReview(ctx({ sessions: [...early, ...week] }), 1);
+    expect(r.records).toHaveLength(4);
   });
 
   it("suggests adding sets when the plan itself is short and every session was done", () => {

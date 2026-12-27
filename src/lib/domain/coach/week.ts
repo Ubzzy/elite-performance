@@ -77,6 +77,8 @@ export type DayStatus =
   | "extra"
   /** A planned training day in the past with nothing logged. */
   | "missed"
+  /** A workout was started that day but never finished. */
+  | "unfinished"
   /** Today's planned session, not logged yet. */
   | "today"
   /** A planned training day still to come. */
@@ -92,6 +94,8 @@ export interface WeekDay {
   plannedTitle: string | null;
   plannedDayKey: string | null;
   sessions: { id: string; title: string; sets: number; volumeKg: number }[];
+  /** Workouts started that day but not finished (not counted as sessions). */
+  unfinished: { id: string; title: string }[];
   sets: number;
   volumeKg: number;
 }
@@ -122,8 +126,16 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
         sets: workingSets(s.sets).length,
         volumeKg: sessionVolumeKg(s.sets),
       }));
+    const open = ctx.sessions.filter((s) => !s.session.completedAt && sessionLocalDate(s) === date);
+    const unfinished = open.map((s) => ({ id: s.session.id, title: s.session.title }));
+    // Sets ticked off in an unfinished workout were still done.
+    const openSets = open.reduce((n, s) => n + workingSets(s.sets).length, 0);
+    const openVolume = open.reduce((v, s) => v + sessionVolumeKg(s.sets), 0);
     let status: DayStatus;
     if (sessions.length > 0) status = planned ? "done" : "extra";
+    // Started but not finished (trained past midnight, or forgot Finish):
+    // never "missed", and today's still counts as today's.
+    else if (unfinished.length > 0 && date !== week.today) status = "unfinished";
     else if (!planned) status = "rest";
     else if (date < week.today) status = "missed";
     else if (date === week.today) status = "today";
@@ -136,14 +148,17 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
       plannedTitle: planned?.title ?? null,
       plannedDayKey: planned?.key ?? null,
       sessions,
-      sets: sessions.reduce((n, s) => n + s.sets, 0),
-      volumeKg: sessions.reduce((n, s) => n + s.volumeKg, 0),
+      unfinished,
+      sets: sessions.reduce((n, s) => n + s.sets, 0) + openSets,
+      volumeKg: sessions.reduce((n, s) => n + s.volumeKg, 0) + openVolume,
     };
   });
 }
 
 export interface WeekTally {
   completed: number;
+  /** Days with a started but unfinished workout. */
+  unfinished: number;
   /** Training days the plan has in a whole week. */
   planned: number;
   missed: number;
@@ -157,6 +172,7 @@ export interface WeekTally {
 export function tallyWeek(days: readonly WeekDay[], plannedPerWeek: number): WeekTally {
   return {
     completed: days.reduce((n, d) => n + d.sessions.length, 0),
+    unfinished: days.filter((d) => d.status === "unfinished").length,
     planned: plannedPerWeek,
     missed: days.filter((d) => d.status === "missed").length,
     extra: days.filter((d) => d.status === "extra").length,
@@ -379,7 +395,8 @@ const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "F
 /** Counted sets per muscle group from completed working sets in [from, to]. */
 function doneGroupVolume(sessions: readonly SessionWithSets[], from: string, to: string): GroupVolume {
   const v = emptyGroupVolume();
-  for (const s of completedSessions(sessions)) {
+  // Every ticked-off working set counts, including those in an unfinished workout.
+  for (const s of sessions) {
     const d = sessionLocalDate(s);
     if (d < from || d > to) continue;
     for (const set of workingSets(s.sets)) {
@@ -604,7 +621,7 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
   const { week, tally, days, complete } = snap;
   const plan = ctx.program?.plan ?? null;
   const cov = coverage(ctx, snap);
-  const records = notableRecords(ctx.sessions, week.start, week.through).slice(0, 5);
+  const records = notableRecords(ctx.sessions, week.start, week.through);
   const strength = strengthTrends(ctx, week);
   const cons = consistency(ctx, snap);
   const food = nutrition(ctx, week);
@@ -635,6 +652,15 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
     attention.push({
       id: "missed",
       text: `Missed ${listJoin(missed.map((d) => `${d.plannedTitle} (${WEEKDAY_LONG[d.weekday]})`))}.`,
+      basis: "measured",
+    });
+  }
+
+  const unfinishedDays = days.filter((d) => d.status === "unfinished");
+  if (unfinishedDays.length > 0) {
+    attention.push({
+      id: "unfinished",
+      text: `Started but not finished: ${listJoin(unfinishedDays.map((d) => `${d.unfinished[0]?.title ?? "a workout"} (${WEEKDAY_LONG[d.weekday]})`))}. Finish or discard it in Training so the week counts it correctly.`,
       basis: "measured",
     });
   }
@@ -743,7 +769,7 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
     planChangeNote = "Plan suggestions need a training plan.";
   } else if (!complete) {
     planChangeNote =
-      "Plan suggestions appear once the week is finished, so a half-done week never changes your plan.";
+      "Plan suggestions appear once nothing planned is left this week, so a half-done week never changes your plan.";
   } else if (tally.completed === 0) {
     planChangeNote = "No workouts were logged this week, so there's nothing to base plan changes on.";
   } else {

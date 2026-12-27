@@ -167,9 +167,12 @@ function ReviewContent({
   const { snapshot } = review;
   const units = ctx.profile.units;
   const range = `${shortDate(snapshot.week.start)} – ${shortDate(snapshot.week.end)}`;
-  const status = snapshot.complete
-    ? "Finished week"
-    : `Week in progress · day ${snapshot.week.daysElapsed} of 7`;
+  // On the last day the week can still be logged, so it isn't called finished.
+  const status = !snapshot.complete
+    ? `Week in progress · day ${snapshot.week.daysElapsed} of 7`
+    : snapshot.week.isCurrent
+      ? "Nothing left planned this week · you can still log today"
+      : "Finished week";
 
   return (
     <>
@@ -227,7 +230,7 @@ function BriefCard({ review, units }: { review: WeeklyReview; units: UnitSystem 
       </ul>
       <div className="flex flex-col gap-2">
         <WeekStrip days={snapshot.days} />
-        <WeekStripLegend className="justify-center" />
+        <WeekStripLegend className="justify-center" unfinished={snapshot.tally.unfinished > 0} />
       </div>
       <dl className="grid grid-cols-3 gap-3 border-t border-border pt-4">
         <div className="min-w-0">
@@ -345,7 +348,7 @@ function NextWeekCard({
       description={
         complete
           ? "Each one says why. Nothing changes in your plan until you approve it."
-          : "Plan changes are only suggested once the week is finished."
+          : "Plan changes are only suggested once nothing planned is left this week."
       }
     >
       {undo ? (
@@ -634,6 +637,15 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
               );
             })}
           </ul>
+          {records.length > 3 ? (
+            <Link
+              href="/app/progress?tab=records"
+              className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent hover:text-accent-hover"
+            >
+              {records.length - 3} more in Records
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
       ) : null}
       {strength.length > 0 ? (

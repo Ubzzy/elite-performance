@@ -52,17 +52,14 @@ export function WeekCard({ snapshot, hasHistory, className }: WeekCardProps) {
     tally.planned > 0
       ? `${tally.completed} of ${tally.planned} planned`
       : plural(tally.completed, "session");
-  const status = complete
-    ? tally.missed > 0
-      ? `${plural(tally.missed, "missed")}`
-      : tally.planned > 0 && tally.completed >= tally.planned
-        ? "Week complete"
-        : null
-    : tally.remaining > 0
-      ? `${tally.remaining} to go`
-      : tally.missed > 0
-        ? `${tally.missed} missed`
-        : null;
+  const parts: string[] = [];
+  if (!complete && tally.remaining > 0) parts.push(`${tally.remaining} to go`);
+  if (tally.missed > 0) parts.push(`${tally.missed} missed`);
+  if (tally.unfinished > 0) parts.push(`${tally.unfinished} not finished`);
+  if (complete && parts.length === 0 && tally.planned > 0 && tally.completed >= tally.planned) {
+    parts.push("All planned sessions done");
+  }
+  const status = parts.length > 0 ? parts.join(" · ") : null;
 
   return (
     <ModuleCard title="This week" icon={CalendarRange} className={className}>
