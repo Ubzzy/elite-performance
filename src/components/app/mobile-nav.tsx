@@ -20,8 +20,9 @@ export function MobileHeader() {
     <header
       className={cn(
         "pt-safe sticky top-0 z-30 backdrop-blur-md md:hidden",
-        // Over the dashboard's scene the bar is glass, so the scene runs behind it.
-        sceneKind(pathname) ? "on-scene bg-background/35 backdrop-saturate-150" : "bg-background/90",
+        // Over a scene the bar is dark glass, so the photo runs behind it. It stays dark enough
+        // to read once the page scrolls past the photo, also on the light theme's paper.
+        sceneKind(pathname) ? "on-scene bg-background/70 backdrop-saturate-150" : "bg-background/90",
       )}
     >
       <div className="flex h-14 items-center justify-between px-4">
