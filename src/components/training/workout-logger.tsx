@@ -296,7 +296,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
     for (const slot of slots) {
       const ex = getExercise(slot.exerciseId);
       const h = histories[slot.exerciseId];
-      out.set(slot.order, ex && h && tracksEffort(ex) ? suggestNext(slot.effective, h, ex) : null);
+      out.set(slot.order, ex && h && tracksEffort(ex) ? suggestNext(slot.effective, h, ex, units) : null);
     }
     return out;
   }, [slots, histories]);
@@ -476,7 +476,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
     const slot = slots.find((s) => s.order === target.order);
     if (!slot) return;
     const effective = { ...slot.effective, exerciseId: newExerciseId };
-    const suggestion = tracksEffort(ex) ? suggestNext(effective, history, ex) : null;
+    const suggestion = tracksEffort(ex) ? suggestNext(effective, history, ex, units) : null;
     const values = prefillValues(effective, ex, suggestion);
     const logged = slot.sets.some((s) => s.completed);
     const idx = slots.indexOf(slot);

@@ -4,7 +4,7 @@ import { AlertTriangle, Check, CloudOff, CloudUpload, Trash2, Trophy } from "luc
 import * as React from "react";
 
 import { Stepper } from "@/components/ui/stepper";
-import { formatWeight, fromKg, toKg, unitLabels } from "@/lib/domain/units";
+import { formatWeight, fromKg, kgToLb, lbToKg, toKg, unitLabels } from "@/lib/domain/units";
 import type { LivePr } from "@/lib/training/live-pr";
 import { missingLoad } from "@/lib/training/workout";
 import type { SaveStatus } from "@/lib/training/use-workout-sync";
@@ -47,6 +47,15 @@ export interface SetRowProps {
 }
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4] as const;
+
+/**
+ * Last time's weight as a loadable one: in pounds, the nearest step (a kg log
+ * of 80 kg, about 176.4 lb, becomes 175 lb). A weight logged in pounds stays.
+ */
+function loadableInLb(weightKg: number | null, units: UnitSystem, stepLb: number): number | null {
+  if (weightKg === null || units !== "imperial" || !(stepLb > 0)) return weightKg;
+  return Math.round(lbToKg(Math.round(kgToLb(weightKg) / stepLb) * stepLb) * 100) / 100;
+}
 
 function StatusIcon({ status }: { status: SaveStatus | undefined }) {
   if (status === "pending")
@@ -285,7 +294,7 @@ export const SetRow = React.memo(function SetRow({
                   previousSet &&
                   onChange({
                     reps: previousSet.reps,
-                    ...(showLoad ? { weightKg: previousSet.weightKg } : {}),
+                    ...(showLoad ? { weightKg: loadableInLb(previousSet.weightKg, units, weightStep) } : {}),
                   })
                 }
                 className="group -my-1 flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-xs hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

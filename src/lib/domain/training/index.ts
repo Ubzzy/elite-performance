@@ -34,6 +34,8 @@ export {
 export {
   estimate1RM,
   roundToIncrement,
+  lbStepFor,
+  snapLoad,
   workingSets,
   suggestNext,
   detectPlateau,

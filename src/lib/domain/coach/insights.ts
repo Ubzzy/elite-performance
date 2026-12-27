@@ -15,7 +15,7 @@ import {
   estimate1RM,
   findPersonalRecords,
   getExercise,
-  roundToIncrement,
+  snapLoad,
   sessionVolumeKg,
   substitutesFor,
   volumeFromPlan,
@@ -366,7 +366,7 @@ function plateauAndDeloadRules(data: CoachContextData): Ranked[] {
     })[0];
     let advice: string;
     if (topLoad > 0 && ex.loadIncrementKg > 0) {
-      const lighter = roundToIncrement(topLoad * 0.9, ex.loadIncrementKg);
+      const lighter = snapLoad(topLoad * 0.9, ex, units);
       advice = `Next time, keep ${formatWeight(topLoad, units)} and aim for one more clean rep on the first set. If it still won't move, drop to about ${formatWeight(lighter, units)} for a week and build back up with good technique`;
     } else {
       advice =

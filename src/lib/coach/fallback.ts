@@ -31,7 +31,7 @@ import {
   detectPlateau,
   EXERCISES,
   getExercise,
-  roundToIncrement,
+  snapLoad,
   substitutesFor,
   volumeFromPlan,
   volumeFromSets,
@@ -278,7 +278,7 @@ function exerciseProgressAnswer(ex: Exercise, d: CoachContextData): string {
       top > 0 && ex.loadIncrementKg > 0
         ? [
             `Keep ${formatWeight(top, units)} and aim for one more clean rep on your first set next time. ${cite("acsm-2009-progression")}`,
-            `If it still won't move, drop to about ${formatWeight(roundToIncrement(top * 0.9, ex.loadIncrementKg), units)} for a week and build back up.`,
+            `If it still won't move, drop to about ${formatWeight(snapLoad(top * 0.9, ex, units), units)} for a week and build back up.`,
           ]
         : ["Slow the lowering phase or add a short pause for a couple of weeks, keeping every rep clean."];
     const sub = substitutesFor(ex.id, { equipment: d.profile.equipment, limitations: d.profile.limitations, limit: 1 })[0];

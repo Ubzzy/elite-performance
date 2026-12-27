@@ -18,7 +18,9 @@ import type {
   ProgressionSuggestion,
   SessionWithSets,
   WorkoutSet,
+  UnitSystem,
 } from "@/lib/types";
+import { kgToLb, lbToKg } from "@/lib/domain/units";
 
 // ---------------------------------------------------------------------------
 // Basics
@@ -36,6 +38,64 @@ export function roundToIncrement(valueKg: number, incrementKg: number): number {
   if (!Number.isFinite(valueKg)) return 0;
   if (!(incrementKg > 0)) return round2(valueKg);
   return round2(Math.round(valueKg / incrementKg) * incrementKg);
+}
+
+/**
+ * The load step in pounds for an exercise: 10 lb where its kg step is over
+ * 2.5 kg (machines, stacks), otherwise 5 lb (a pair of 2.5 lb plates on a
+ * barbell, or the usual dumbbell jump).
+ */
+export function lbStepFor(exercise: Pick<Exercise, "loadIncrementKg"> | undefined): number {
+  const inc = exercise && exercise.loadIncrementKg > 0 ? exercise.loadIncrementKg : 2.5;
+  return inc > 2.5 ? 10 : 5;
+}
+
+/**
+ * Rounds a load (kg) to the nearest weight that can be loaded in the lifter's
+ * units, returned in kg: the exercise's kg step in metric, its lb step in
+ * imperial (so 80 kg, about 176.4 lb, becomes 175 lb).
+ */
+export function snapLoad(
+  valueKg: number,
+  exercise: Pick<Exercise, "loadIncrementKg">,
+  units: UnitSystem = "metric",
+): number {
+  if (!Number.isFinite(valueKg) || valueKg <= 0) return 0;
+  if (units === "metric") return roundToIncrement(valueKg, exercise.loadIncrementKg);
+  const step = lbStepFor(exercise);
+  return round2(lbToKg(Math.round(kgToLb(valueKg) / step) * step));
+}
+
+/** Loads in the lifter's units: the steps suggestions move by and how they're written. */
+function loadSteps(exercise: Exercise, units: UnitSystem) {
+  if (units === "imperial") {
+    const step = lbStepFor(exercise);
+    const lb = (kg: number) => Math.round(kgToLb(kg) / step) * step;
+    const toKg = (pounds: number) => round2(lbToKg(Math.max(0, pounds)));
+    return {
+      /** A logged load as the nearest loadable weight. */
+      hold: (kg: number) => toKg(lb(kg)),
+      up: (kg: number) => toKg(lb(kg) + step),
+      down: (kg: number) => {
+        const from = lb(kg);
+        let next = Math.round((kgToLb(kg) * (1 - LOAD_REDUCTION_FRACTION)) / step) * step;
+        if (next >= from) next = from - step;
+        return toKg(next);
+      },
+      fmt: (kg: number) => `${Math.round(kgToLb(kg) * 10) / 10} lb`,
+    };
+  }
+  const inc = exercise.loadIncrementKg;
+  return {
+    hold: (kg: number) => kg,
+    up: (kg: number) => roundToIncrement(kg + inc, inc),
+    down: (kg: number) => {
+      let next = roundToIncrement(kg * (1 - LOAD_REDUCTION_FRACTION), inc);
+      if (next >= kg) next = roundToIncrement(kg - inc, inc);
+      return next;
+    },
+    fmt: fmtKg,
+  };
 }
 
 function round1(n: number): number {
@@ -91,8 +151,10 @@ export function suggestNext(
   planned: PlannedExercise,
   history: SessionWithSets[],
   exercise: Exercise,
+  units: UnitSystem = "metric",
 ): ProgressionSuggestion {
   const base = { exerciseId: exercise.id };
+  const load = loadSteps(exercise, units);
   const { repMin, repMax, targetRir } = planned;
 
   const last = history.map((h) => workingSets(h.sets, exercise.id)).find((sets) => sets.length > 0);
@@ -113,7 +175,8 @@ export function suggestNext(
   const weights = last.map((s) => s.weightKg ?? 0);
   const topWeight = Math.max(...weights);
   const loaded = topWeight > 0;
-  const currentWeight: number | null = loaded ? topWeight : null;
+  // The weight to stay at: what was logged, or in pounds the nearest loadable weight.
+  const currentWeight: number | null = loaded ? load.hold(topWeight) : null;
   // Judge performance on the sets done at the working (top) weight.
   const judged = loaded ? last.filter((s) => (s.weightKg ?? 0) === topWeight) : last;
   const reps = judged.map((s) => s.reps ?? 0);
@@ -133,13 +196,13 @@ export function suggestNext(
         reason: `You reached ${repMax} reps on every set. Add a rep, or move to a harder variation (slower tempo, a pause, or more leverage) and work back up the ${repMin}–${repMax} range.`,
       };
     }
-    const next = roundToIncrement(topWeight + exercise.loadIncrementKg, exercise.loadIncrementKg);
+    const next = load.up(topWeight);
     return {
       ...base,
       action: "increase_load",
       suggestedWeightKg: next,
       suggestedRepTarget: repMin,
-      reason: `All sets hit ${repMax} reps at ${fmtKg(topWeight)} with reps to spare. Move up to ${fmtKg(next)} and aim for ${repMin}+ reps with the same clean technique.`,
+      reason: `All sets hit ${repMax} reps at ${load.fmt(topWeight)} with reps to spare. Move up to ${load.fmt(next)} and aim for ${repMin}+ reps with the same clean technique.`,
     };
   }
 
@@ -155,16 +218,13 @@ export function suggestNext(
         reason: `Most sets fell short of ${repMin} reps. Use an easier variation (or assistance) so every rep stays controlled, then build back up.`,
       };
     }
-    let reduced = roundToIncrement(topWeight * (1 - LOAD_REDUCTION_FRACTION), exercise.loadIncrementKg);
-    if (reduced >= topWeight)
-      reduced = roundToIncrement(topWeight - exercise.loadIncrementKg, exercise.loadIncrementKg);
-    reduced = Math.max(0, reduced);
+    const reduced = Math.max(0, load.down(topWeight));
     return {
       ...base,
       action: "reduce_load",
       suggestedWeightKg: reduced,
       suggestedRepTarget: repMin,
-      reason: `Reps dropped below ${repMin} at ${fmtKg(topWeight)}. Drop to about ${fmtKg(reduced)} so you can own the full ${repMin}–${repMax} range with good form — technique first, load follows.`,
+      reason: `Reps dropped below ${repMin} at ${load.fmt(topWeight)}. Drop to about ${load.fmt(reduced)} so you can own the full ${repMin}–${repMax} range with good form — technique first, load follows.`,
     };
   }
 
@@ -186,7 +246,7 @@ export function suggestNext(
       action: "increase_reps",
       suggestedWeightKg: currentWeight,
       suggestedRepTarget: target,
-      reason: `Keep ${currentWeight !== null ? fmtKg(currentWeight) : "the same variation"} and aim for one more rep on your weakest set (${lowest} → ${target}).`,
+      reason: `Keep ${currentWeight !== null ? load.fmt(currentWeight) : "the same variation"} and aim for one more rep on your weakest set (${lowest} → ${target}).`,
     };
   }
 

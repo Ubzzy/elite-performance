@@ -4,7 +4,7 @@
  * and summarising a finished session. No React, no storage.
  */
 import { fromKg, formatWeight } from "@/lib/domain/units";
-import { findPersonalRecords, sessionVolumeKg, workingSets } from "@/lib/domain/training";
+import { findPersonalRecords, lbStepFor, sessionVolumeKg, workingSets } from "@/lib/domain/training";
 import type {
   Exercise,
   PersonalRecord,
@@ -136,9 +136,8 @@ export function weightStep(
   exercise: Pick<Exercise, "loadIncrementKg"> | undefined,
   units: UnitSystem,
 ): number {
-  const inc = exercise && exercise.loadIncrementKg > 0 ? exercise.loadIncrementKg : 2.5;
-  if (units === "imperial") return inc > 2.5 ? 10 : 5;
-  return inc;
+  if (units === "imperial") return lbStepFor(exercise);
+  return exercise && exercise.loadIncrementKg > 0 ? exercise.loadIncrementKg : 2.5;
 }
 
 /**

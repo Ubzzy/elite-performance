@@ -7,9 +7,10 @@ import * as React from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useStore } from "@/lib/data/provider";
+import { useDataStore, useStore } from "@/lib/data/provider";
 import { newId } from "@/lib/data/store";
 import { findInProgressSession, planDayFor } from "@/lib/domain/training";
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { useAsync } from "@/lib/hooks/use-async";
 import { createSessionFromDay } from "@/lib/training/start";
 import { queueAndFlush } from "@/lib/training/use-workout-sync";
@@ -83,7 +84,9 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
   if (inProgress && !startAnyway) {
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-4">
-        <h1 className="font-display text-[1.875rem] leading-[1.02] font-bold">You have a workout in progress</h1>
+        <h1 className="font-display text-[1.875rem] leading-[1.02] font-bold">
+          You have a workout in progress
+        </h1>
         <p className="text-muted">
           <span className="font-medium text-foreground">{inProgress.session.title}</span> isn&apos;t finished
           yet. Resume it, or start {day.title} as a new workout.
@@ -110,6 +113,8 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
 /** Creates the session once (guarded against effect double-invocation) and opens the logger. */
 function Creator({ program, day }: { program: Program; day: PlanDay }) {
   const store = useStore();
+  const { profile } = useDataStore();
+  const liftUnits = useLiftUnits(profile?.units);
   const router = useRouter();
   const started = React.useRef(false);
   const [error, setError] = React.useState<Error | null>(null);
@@ -118,7 +123,7 @@ function Creator({ program, day }: { program: Program; day: PlanDay }) {
   React.useEffect(() => {
     if (started.current) return;
     started.current = true;
-    createSessionFromDay(store, program, day, { newId, now: new Date() })
+    createSessionFromDay(store, program, day, { newId, now: new Date(), units: liftUnits })
       .then(({ session, sets }) => {
         // Queue first (crash-safe), send in the background, open the logger immediately.
         void queueAndFlush(store, [

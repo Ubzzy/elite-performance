@@ -5,7 +5,7 @@
  */
 import type { DataStore } from "@/lib/data/store";
 import { getExercise, suggestNext } from "@/lib/domain/training";
-import type { PlanDay, Program, SessionWithSets, WorkoutSession, WorkoutSet } from "@/lib/types";
+import type { PlanDay, Program, SessionWithSets, WorkoutSession, WorkoutSet, UnitSystem } from "@/lib/types";
 
 import { primeSession } from "./session-cache";
 import { prefillSets, tracksEffort } from "./workout";
@@ -14,7 +14,7 @@ export async function createSessionFromDay(
   store: DataStore,
   program: Program | null,
   day: PlanDay,
-  opts: { newId: () => string; now: Date },
+  opts: { newId: () => string; now: Date; units?: UnitSystem },
 ): Promise<{ session: WorkoutSession; sets: WorkoutSet[]; histories: Record<string, SessionWithSets[]> }> {
   const ids = [...new Set(day.exercises.map((e) => e.exerciseId))];
   const results = await Promise.all(
@@ -43,7 +43,9 @@ export async function createSessionFromDay(
   const sets = day.exercises.flatMap((pe, order) => {
     const exercise = getExercise(pe.exerciseId);
     const suggestion =
-      exercise && tracksEffort(exercise) ? suggestNext(pe, histories[pe.exerciseId] ?? [], exercise) : null;
+      exercise && tracksEffort(exercise)
+        ? suggestNext(pe, histories[pe.exerciseId] ?? [], exercise, opts.units)
+        : null;
     return prefillSets(pe, exercise, suggestion, order, ctx);
   });
   primeSession({ session, sets, histories });
