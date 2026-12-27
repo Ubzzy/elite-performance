@@ -411,9 +411,19 @@ export function TodayWorkoutCard({
           </div>
           {lighter ? (
             <p className="border-l-2 border-warning pl-3 text-sm text-foreground">
-              Readiness suggests{" "}
-              {readiness.level === "recover" ? "prioritising recovery" : "a lighter session"} today: fewer
-              sets or a couple more reps in reserve is a good call.
+              {inScene ? (
+                // Shorter over the scene, so Start and the numbers fit a short phone's first screen.
+                <>
+                  {readiness.level === "recover" ? "Recovery first" : "Go lighter"} today: fewer sets or more
+                  reps in reserve.
+                </>
+              ) : (
+                <>
+                  Readiness suggests{" "}
+                  {readiness.level === "recover" ? "prioritising recovery" : "a lighter session"} today: fewer
+                  sets or a couple more reps in reserve is a good call.
+                </>
+              )}
             </p>
           ) : null}
           <Link

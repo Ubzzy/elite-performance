@@ -345,7 +345,7 @@
 :root {
   /* Dark top for the bar and greeting, then the photo, then the page. */
   --scene-veil:
-    linear-gradient(180deg, rgb(12 11 10 / 0.86) 0%, rgb(12 11 10 / 0.72) 32%, rgb(12 11 10 / 0) 52%),
+    linear-gradient(180deg, rgb(12 11 10 / 0.86) 0px, rgb(12 11 10 / 0.74) 190px, rgb(12 11 10 / 0) 280px),
     linear-gradient(180deg, transparent 72%, var(--background) 100%);
   --glass-fill: color-mix(in oklab, var(--surface) 56%, transparent);
   --glass-fill-strong: color-mix(in oklab, var(--surface) 64%, transparent);
@@ -356,7 +356,7 @@
 :root[data-theme="light"] {
   /* Paper below a dark photo: a short, clean change instead of a long grey fade. */
   --scene-veil:
-    linear-gradient(180deg, rgb(12 11 10 / 0.86) 0%, rgb(12 11 10 / 0.72) 32%, rgb(12 11 10 / 0) 52%),
+    linear-gradient(180deg, rgb(12 11 10 / 0.86) 0px, rgb(12 11 10 / 0.74) 190px, rgb(12 11 10 / 0) 280px),
     linear-gradient(180deg, transparent 93%, var(--background) 100%);
   --glass-fill: color-mix(in oklab, var(--surface) 70%, transparent);
   --glass-fill-strong: color-mix(in oklab, var(--surface) 78%, transparent);
@@ -368,7 +368,7 @@
   :root:not([data-theme="dark"]) {
     /* Paper below a dark photo: a short, clean change instead of a long grey fade. */
     --scene-veil:
-      linear-gradient(180deg, rgb(12 11 10 / 0.86) 0%, rgb(12 11 10 / 0.72) 32%, rgb(12 11 10 / 0) 52%),
+      linear-gradient(180deg, rgb(12 11 10 / 0.86) 0px, rgb(12 11 10 / 0.74) 190px, rgb(12 11 10 / 0) 280px),
       linear-gradient(180deg, transparent 93%, var(--background) 100%);
     --glass-fill: color-mix(in oklab, var(--surface) 70%, transparent);
     --glass-fill-strong: color-mix(in oklab, var(--surface) 78%, transparent);
