@@ -113,8 +113,18 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
         </div>
       </div>
 
-      <details className="group" open>
-        <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+      <details
+        className="group"
+        open
+        // Phones start with the muscle list closed so results show first.
+        ref={(el) => {
+          if (el && !el.dataset.initialised) {
+            el.dataset.initialised = "1";
+            if (window.matchMedia("(max-width: 767px)").matches && filters.muscles.length === 0) el.open = false;
+          }
+        }}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
           <span
             aria-hidden="true"
             className="inline-block transition-transform duration-150 group-open:rotate-90 text-subtle"

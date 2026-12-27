@@ -44,7 +44,7 @@ export function NutritionCard({ entries, targets, className }: NutritionCardProp
     <ModuleCard
       title="Nutrition"
       icon={UtensilsCrossed}
-      link={{ href: "/app/nutrition", label: "Log", srLabel: "Log food: open nutrition" }}
+      link={{ href: "/app/nutrition#log-food", label: "Log", srLabel: "Log food: open nutrition" }}
       className={className}
     >
       {/* Narrow (two-up on phones): two bars instead of rings. */}

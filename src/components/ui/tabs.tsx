@@ -58,6 +58,39 @@ export function TabsList({
   label: string;
 }) {
   const listRef = React.useRef<HTMLDivElement>(null);
+  const { value } = useTabs();
+  // Fade the edges while more tabs are hidden off-screen, so a cut-off row
+  // reads as scrollable.
+  const [edges, setEdges] = React.useState({ left: false, right: false });
+
+  React.useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const update = () =>
+      setEdges({
+        left: el.scrollLeft > 2,
+        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2,
+      });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, []);
+
+  // Keep the selected tab in view (for example when opened from a link).
+  React.useEffect(() => {
+    const el = listRef.current;
+    const active = el?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!el || !active) return;
+    const left = active.offsetLeft - el.offsetLeft;
+    if (left < el.scrollLeft || left + active.offsetWidth > el.scrollLeft + el.clientWidth) {
+      el.scrollLeft = Math.max(0, left - 16);
+    }
+  }, [value]);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const tabs = Array.from(
@@ -82,7 +115,13 @@ export function TabsList({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn("flex gap-1 overflow-x-auto border-b border-border", className)}
+      className={cn(
+        "flex gap-1 overflow-x-auto border-b border-border",
+        edges.right && !edges.left && "[mask-image:linear-gradient(to_right,black_85%,transparent)]",
+        edges.left && edges.right && "[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]",
+        edges.left && !edges.right && "[mask-image:linear-gradient(to_right,transparent,black_15%)]",
+        className,
+      )}
     >
       {children}
     </div>

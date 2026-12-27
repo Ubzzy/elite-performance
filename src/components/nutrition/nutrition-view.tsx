@@ -471,7 +471,17 @@ function NutritionScreen({ profile }: { profile: Profile }) {
           />
 
           {/* Fast add: saved meals are one-tap chips; Quick add for anything else. */}
-          <Card>
+          <Card
+            id="log-food"
+            className="scroll-mt-20"
+            // The dashboard's "Log" link points here; scroll once it exists.
+            ref={(el) => {
+              if (el && window.location.hash === "#log-food" && !el.dataset.scrolled) {
+                el.dataset.scrolled = "1";
+                el.scrollIntoView({ block: "start" });
+              }
+            }}
+          >
             <CardHeader>
               <CardTitle>Log food</CardTitle>
               <CardDescription>

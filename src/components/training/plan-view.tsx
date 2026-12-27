@@ -3,7 +3,6 @@
 import {
   CalendarClock,
   Dumbbell,
-  History,
   PauseCircle,
   Pencil,
   Play,
@@ -281,10 +280,6 @@ function ActivePlan({
         description={plan.name}
         actions={
           <>
-            <Link href="/app/training/history" className={buttonVariants({ variant: "ghost" })}>
-              <History aria-hidden="true" />
-              History
-            </Link>
             <Link href="/app/training/edit" className={buttonVariants({ variant: "secondary" })}>
               <Pencil aria-hidden="true" />
               Edit plan
