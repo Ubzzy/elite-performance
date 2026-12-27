@@ -49,7 +49,7 @@ Computed on 2026-12-27 with the WCAG 2.x relative-luminance formula (a Python sc
 | text on ember (`#1a0800`) | 6.9 | 6.9 |
 | field-border | 3.5 … 2.7 on surface-3 | 3.4 … 2.9 on surface-3 |
 
-Known gaps: ember as a progress fill on paper is about 2.6:1 against the page; the number beside every bar carries the value. Fields are never placed on `surface-3`.
+Data fills (progress bars, rings, chart bars) use `accent-ink`, so on paper they read 5.1:1 against the page and 4.3:1 against the track. Fields are never placed on `surface-3`.
 
 ## Typography
 
