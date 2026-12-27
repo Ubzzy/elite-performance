@@ -35,6 +35,8 @@ jobs:
       - run: SCREENSHOTS=1 npx playwright test pwa --project=mobile
       - run: SCREENSHOTS=1 npx playwright test overnight --project=mobile
         if: hashFiles('tests/e2e/overnight.spec.ts') != ''
+      - run: SCREENSHOTS=1 npx playwright test add-exercise --project=mobile
+        if: hashFiles('tests/e2e/add-exercise.spec.ts') != ''
       - run: SCENE=1 npx playwright test scene --project=mobile --project=narrow --project=desktop
         if: hashFiles('tests/e2e/scene.spec.ts') != ''
       - run: AUDIT=1 npx playwright test audit --project=mobile --project=narrow

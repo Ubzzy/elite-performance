@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronLeft, CloudOff, Flag, Loader2, MoreHorizontal, Timer, Trash2 } from "lucide-react";
+import { ChevronLeft, CloudOff, Flag, Loader2, MoreHorizontal, Plus, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { ExercisePickerDialog, type PickerTarget } from "@/components/plan-editor/exercise-picker-dialog";
 import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -38,6 +39,7 @@ import {
   newPersonalRecords,
   nextIncompleteSet,
   planForSlots,
+  prefillSets,
   prefillValues,
   previousSets,
   renumber,
@@ -46,6 +48,7 @@ import {
   tracksEffort,
 } from "@/lib/training/workout";
 import type {
+  Exercise,
   PersonalRecord,
   PlannedExercise,
   Program,
@@ -129,6 +132,18 @@ function fallbackPlanned(exerciseId: string, sets: WorkoutSet[]): PlannedExercis
   };
 }
 
+/**
+ * Starting sets, reps and rest for an exercise added during a workout: three
+ * working sets in a range that suits its kind, prefilled from last time.
+ */
+function addedPrescription(ex: Exercise): PlannedExercise {
+  if (ex.kind === "compound")
+    return { exerciseId: ex.id, sets: 3, repMin: 6, repMax: 10, targetRir: 2, restSeconds: 120 };
+  if (ex.kind === "conditioning" || ex.kind === "mobility")
+    return { exerciseId: ex.id, sets: 1, repMin: 10, repMax: 10, targetRir: 2, restSeconds: 60 };
+  return { exerciseId: ex.id, sets: 3, repMin: 10, repMax: 15, targetRir: 2, restSeconds: 75 };
+}
+
 interface Slot {
   order: number;
   exerciseId: string;
@@ -168,6 +183,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   const requested = React.useRef(new Set(Object.keys(initial.histories)));
   const [swapTarget, setSwapTarget] = React.useState<SwapTarget | null>(null);
   const [finishOpen, setFinishOpen] = React.useState(false);
+  const [addOpen, setAddOpen] = React.useState(false);
   const [discardOpen, setDiscardOpen] = React.useState(false);
   const [busy, setBusy] = React.useState<"finish" | "discard" | null>(null);
   const [justFinished, setJustFinished] = React.useState(false);
@@ -273,6 +289,9 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       })
       .filter((s) => s.exerciseId !== "");
   }, [sets, planned]);
+
+  // A slot past the end of the plan was added during this workout.
+  const isAdded = (slot: Slot) => planned !== null && slot.planned === null;
 
   const exerciseIds = React.useMemo(
     () => [...new Set(slots.map((s) => s.exerciseId))].sort().join("|"),
@@ -503,6 +522,76 @@ function LoggerInner({ initial }: { initial: Loaded }) {
     );
   };
 
+  // ---- adding and removing exercises (this workout only) ------------------------
+  // One stable target while the picker is open: a new object each render (the
+  // clock ticks every second) would make the picker clear what's typed.
+  const inWorkoutIds = slots.map((x) => x.exerciseId).join("|");
+  const addTarget = React.useMemo<PickerTarget | null>(
+    () =>
+      addOpen
+        ? {
+            mode: "add",
+            dayKey: session.dayKey ?? "",
+            dayTitle: session.title,
+            title: "Add an exercise",
+            note: "It goes at the end of this workout only. Your plan stays the same.",
+            exclude: inWorkoutIds.split("|").filter(Boolean),
+          }
+        : null,
+    [addOpen, session.dayKey, session.title, inWorkoutIds],
+  );
+  const onAddExercise = async (exerciseId: string) => {
+    const ex = getExercise(exerciseId);
+    if (!ex) return;
+    setAddOpen(false);
+    let history = histories[exerciseId];
+    if (!history) {
+      history = await store
+        .listExerciseHistory(exerciseId, 100)
+        .then((h) => historyExcluding(h, session.id, session.startedAt))
+        .catch(() => [] as SessionWithSets[]);
+      requested.current.add(exerciseId);
+      const loaded = history;
+      setHistories((prev) => ({ ...prev, [exerciseId]: loaded }));
+    }
+    const order =
+      Math.max(-1, ...slots.map((x) => x.order), ...setsRef.current.map((x) => x.exerciseOrder)) + 1;
+    const prescription = addedPrescription(ex);
+    const suggestion = tracksEffort(ex) ? suggestNext(prescription, history, ex, units) : null;
+    const added = prefillSets(prescription, ex, suggestion, order, {
+      sessionId: session.id,
+      userId: store.userId,
+      nowIso: nowIso(),
+      newId,
+    });
+    commit([...setsRef.current, ...added], added, true);
+    scrollTarget.current = added[0]?.id ?? null;
+    toast.success(`Added ${ex.name}`, "It's in this workout only. Your plan stays the same.");
+  };
+
+  const onRemoveExercise = (order: number) => {
+    const removed = setsRef.current.filter((s) => s.exerciseOrder === order);
+    if (removed.length === 0 || removed.some((s) => s.completed)) return;
+    const name = getExercise(removed[0]!.exerciseId)?.name ?? "Exercise";
+    const next = setsRef.current.filter((s) => s.exerciseOrder !== order);
+    setsRef.current = next;
+    setSets(next);
+    for (const s of removed) sync.deleteSet(s);
+    toast.toast({
+      title: `${name} removed`,
+      tone: "info",
+      duration: 6000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          if (setsRef.current.some((s) => s.exerciseOrder === order)) return;
+          const restored = removed.map((s) => ({ ...s, updatedAt: nowIso() }));
+          commit([...setsRef.current, ...restored], restored, true);
+        },
+      },
+    });
+  };
+
   // ---- finishing -------------------------------------------------------------
   const computePrs = React.useCallback(
     async (s: WorkoutSession, current: WorkoutSet[]) => {
@@ -686,7 +775,9 @@ function LoggerInner({ initial }: { initial: Loaded }) {
                 index={i}
                 exerciseId={slot.exerciseId}
                 substitutedFrom={slot.substitutedFrom}
-                planned={slot.planned ? slot.effective : null}
+                planned={slot.planned || isAdded(slot) ? slot.effective : null}
+                added={isAdded(slot)}
+                onRemoveExercise={isAdded(slot) ? onRemoveExercise : undefined}
                 sets={slot.sets}
                 previous={history ? previousSets(history, slot.exerciseId, session.id) : undefined}
                 suggestion={suggestions.get(slot.order) ?? null}
@@ -720,6 +811,13 @@ function LoggerInner({ initial }: { initial: Loaded }) {
         </div>
       )}
 
+      {!finished ? (
+        <Button variant="secondary" size="lg" block className="mt-4" onClick={() => setAddOpen(true)}>
+          <Plus aria-hidden="true" />
+          Add exercise
+        </Button>
+      ) : null}
+
       <div className="mt-6 flex flex-col gap-3">
         <Button size="touch" block onClick={() => setFinishOpen(true)}>
           <Flag aria-hidden="true" />
@@ -735,6 +833,13 @@ function LoggerInner({ initial }: { initial: Loaded }) {
       <RestTimerBar timer={timer} />
 
       <SwapDialog target={swapTarget} onClose={() => setSwapTarget(null)} onSwap={onSwap} />
+      <ExercisePickerDialog
+        target={addTarget}
+        equipment={profile?.equipment ?? []}
+        limitations={profile?.limitations ?? []}
+        onPick={(_, id) => void onAddExercise(id)}
+        onClose={() => setAddOpen(false)}
+      />
 
       <Dialog
         open={finishOpen}

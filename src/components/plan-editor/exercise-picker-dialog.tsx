@@ -19,6 +19,12 @@ export interface PickerTarget {
   index?: number;
   /** Exercise id being swapped (swap mode). */
   currentId?: string;
+  /** Replaces the dialog's title, e.g. when adding to a running workout. */
+  title?: string;
+  /** Replaces the line under the title. */
+  note?: string;
+  /** Exercises to leave out of the results, e.g. those already in the workout. */
+  exclude?: readonly string[];
 }
 
 function equipmentText(e: Exercise): string {
@@ -105,7 +111,11 @@ export function ExercisePickerDialog({
     ? searchExercises(query, {
         equipment,
         limitations,
-        exclude: [...(target.currentId ? [target.currentId] : []), ...(query.trim() ? [] : suggestedIds)],
+        exclude: [
+          ...(target.currentId ? [target.currentId] : []),
+          ...(target.exclude ?? []),
+          ...(query.trim() ? [] : suggestedIds),
+        ],
         limit: query.trim() ? 25 : 15,
       })
     : [];
@@ -118,14 +128,16 @@ export function ExercisePickerDialog({
       open={target !== null}
       onOpenChange={(o) => !o && onClose()}
       title={
-        target?.mode === "swap"
+        target?.title ??
+        (target?.mode === "swap"
           ? `Swap ${current?.name ?? "exercise"}`
-          : `Add an exercise to ${target?.dayTitle ?? "this day"}`
+          : `Add an exercise to ${target?.dayTitle ?? "this day"}`)
       }
       description={
-        target?.mode === "swap"
+        target?.note ??
+        (target?.mode === "swap"
           ? "Sets, reps, effort and rest stay the same. Suggestions fit your equipment and the movements you'd like to avoid."
-          : "It's added at the end of the day with a starting prescription you can adjust."
+          : "It's added at the end of the day with a starting prescription you can adjust.")
       }
       footer={
         <Button variant="secondary" onClick={onClose}>
