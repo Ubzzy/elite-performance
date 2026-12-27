@@ -4,6 +4,14 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ## [Unreleased]
 
+### Added (workout and readability, 2026-12-27)
+
+- Swap an exercise after its first set: logged sets stay on the exercise they were done on, and the sets left move to the new exercise right after it. Works offline through the sync queue.
+- Logged a food to the wrong meal? The "Added" notice has buttons to move it to another meal, with Undo.
+- Charts can be shown as tables with the same numbers (progress, volume and trend charts), for small screens and screen readers.
+- Lifting weights in kg or lb, chosen in Settings on each device, separate from body weight, food and water. Weights are still stored in kg.
+- Plate calculator on barbell sets: the plates per side under the weight field, the nearest loadable weights when the exact one can't be made, and the bar and plates on hand, remembered on the device.
+
 ### Added (install and offline, 2026-12-27)
 
 - Installable app: manifest with PNG and maskable icons, iPhone icon, install offer in Settings and once on the dashboard after a finished workout (Share, then Add to Home Screen on iPhone).
