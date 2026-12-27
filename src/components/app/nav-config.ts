@@ -1,5 +1,6 @@
 import {
   Bot,
+  CalendarCheck,
   Dumbbell,
   HeartPulse,
   LayoutDashboard,
@@ -25,6 +26,7 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
+  { href: "/app/review", label: "Weekly review", icon: CalendarCheck },
   { href: "/app/recovery", label: "Recovery", icon: HeartPulse },
   { href: "/app/supplements", label: "Supplements", icon: Pill },
   { href: "/app/settings", label: "Settings", icon: Settings },

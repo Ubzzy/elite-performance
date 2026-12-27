@@ -35,8 +35,8 @@ export function ModuleCard({
   const headingId = React.useId();
   return (
     <Card className={cn("flex h-full min-w-0 flex-col", className)}>
-      <section aria-labelledby={headingId} className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+      <section aria-labelledby={headingId} className="@container/card flex flex-1 flex-col">
+        <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-3 @max-3xs/card:px-4 @max-3xs/card:pt-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", chip[tone])}>
               <Icon className="size-4" aria-hidden="true" />
@@ -51,12 +51,12 @@ export function ModuleCard({
               aria-label={link.srLabel}
               className="-mr-2 inline-flex h-9 shrink-0 items-center gap-0.5 rounded-lg pr-1 pl-2 text-xs font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
             >
-              {link.label}
+              <span className="@max-3xs/card:sr-only">{link.label}</span>
               <ChevronRight className="size-3.5" aria-hidden="true" />
             </Link>
           ) : null}
         </header>
-        <div className="@container flex flex-1 flex-col px-5 pb-5">{children}</div>
+        <div className="@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4">{children}</div>
       </section>
     </Card>
   );

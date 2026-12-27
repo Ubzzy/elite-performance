@@ -12,14 +12,16 @@ import type { DashboardModule } from "@/lib/types";
  * width. "Today's training" is always at least hero-sized (8 of 12 columns), so
  * it stays prominent wherever it lands. Visual order always equals DOM order
  * (no grid-flow-dense), which keeps keyboard focus order and reading order
- * the same as what people see. Phones get a single column in the saved order.
+ * the same as what people see. Phones use two columns so the two small
+ * status cards (readiness and nutrition) sit side by side; every other module
+ * takes the full width.
  */
 
 /** Preferred span on the 12-column desktop grid. */
 const LG_SPAN: Record<DashboardModule, number> = {
   today_workout: 8,
   readiness: 4,
-  weekly_summary: 12,
+  weekly_summary: 4,
   // Body map and chips sit side by side, which needs the width.
   muscle_map: 8,
   nutrition: 4,
@@ -33,13 +35,26 @@ const LG_SPAN: Record<DashboardModule, number> = {
 const MD_SPAN: Record<DashboardModule, number> = {
   today_workout: 2,
   readiness: 1,
-  weekly_summary: 2,
+  weekly_summary: 1,
   muscle_map: 2,
   nutrition: 1,
   hydration_supplements: 1,
   strength: 1,
   trend: 2,
   insight: 1,
+};
+
+/** Preferred span on the 2-column phone grid: only the two status cards share a row. */
+const SM_SPAN: Record<DashboardModule, number> = {
+  today_workout: 2,
+  readiness: 1,
+  weekly_summary: 2,
+  muscle_map: 2,
+  nutrition: 1,
+  hydration_supplements: 2,
+  strength: 2,
+  trend: 2,
+  insight: 2,
 };
 
 /**
@@ -94,9 +109,10 @@ const LG_CLASS: Record<number, string> = {
 };
 
 const MD_CLASS: Record<number, string> = { 1: "md:col-span-1", 2: "md:col-span-2" };
+const SM_CLASS: Record<number, string> = { 1: "col-span-1", 2: "col-span-2" };
 
 /** Grid classes for the module container. */
-export const DASHBOARD_GRID = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12";
+export const DASHBOARD_GRID = "grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12";
 
 /** Column-span classes for each module, in the given (visible) order. */
 export function moduleSpans(modules: readonly DashboardModule[]): Map<DashboardModule, string> {
@@ -108,7 +124,11 @@ export function moduleSpans(modules: readonly DashboardModule[]): Map<DashboardM
     modules.map((m) => MD_SPAN[m]),
     2,
   );
-  return new Map(modules.map((m, i) => [m, `${MD_CLASS[md[i]]} ${LG_CLASS[lg[i]]}`]));
+  const sm = packRows(
+    modules.map((m) => SM_SPAN[m]),
+    2,
+  );
+  return new Map(modules.map((m, i) => [m, `${SM_CLASS[sm[i]]} ${MD_CLASS[md[i]]} ${LG_CLASS[lg[i]]}`]));
 }
 
 /** The final desktop span of each module (exported for tests). */

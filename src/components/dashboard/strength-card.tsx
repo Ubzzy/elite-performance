@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 
-import type { RecentRecord } from "@/lib/domain/coach/insights";
+import { NOTABLE_RECORD_RULES, type RecentRecord } from "@/lib/domain/coach/insights";
 import { getExercise } from "@/lib/domain/training";
 import { formatWeight } from "@/lib/domain/units";
 import type { UnitSystem } from "@/lib/types";
@@ -23,7 +23,7 @@ export function StrengthCard({ records, hasHistory, units, className }: Strength
   const top = records.slice(0, 3);
   return (
     <ModuleCard
-      title="Recent strength"
+      title="Records this week"
       icon={Trophy}
       tone="success"
       link={{
@@ -70,15 +70,16 @@ export function StrengthCard({ records, hasHistory, units, className }: Strength
             })}
           </ul>
           <p className="mt-auto pt-3 text-xs text-subtle">
-            {records.length > 3 ? `${records.length} new bests in the last 14 days. ` : ""}1RMs are estimates
-            (Epley) from logged sets.
+            {records.length > 3 ? `${records.length} this week. ` : ""}A record counts when your estimated 1RM
+            beats your earlier best by {Math.round(NOTABLE_RECORD_RULES.minE1rmGain * 1000) / 10}% or more
+            (estimates use the Epley formula).
           </p>
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-start gap-3">
           <p className="text-sm text-muted">
             {hasHistory
-              ? "No new bests in the last 14 days. Steady, repeatable sessions are what set up the next one."
+              ? "No notable records yet this week. Steady, repeatable sessions are what set up the next one."
               : "Personal bests show up here once you've repeated an exercise a couple of times."}
           </p>
           <Link href="/app/training" className={buttonVariants({ variant: "secondary", size: "sm" })}>

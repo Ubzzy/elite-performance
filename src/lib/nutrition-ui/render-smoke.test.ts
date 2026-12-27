@@ -129,7 +129,7 @@ describe("render smoke", () => {
       "2026-12-26",
     );
     const html = renderToStaticMarkup(h(WeekTrendsCard, { days, targets, today: "2026-12-26" }));
-    expect(html).toContain("This week");
+    expect(html).toContain("Last 7 days");
     expect(html).toContain("Target hit 0/1 days");
     expect(html).not.toMatch(/NaN|undefined/);
     const empty = renderToStaticMarkup(

@@ -1,4 +1,5 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
+import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { WeeklySummary } from "@/lib/domain/coach/insights";
@@ -43,8 +44,12 @@ export function WeeklySummaryCard({ summary, units }: { summary: WeeklySummary; 
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nothing logged this week yet. Finish a workout to see your summary.</p>
+          <p className="text-sm text-muted">Nothing logged in the last 7 days. Finish a workout to see your summary.</p>
         )}
+        <Link href="/app/review" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent hover:text-accent-hover">
+          Open the weekly review
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
       </CardContent>
     </Card>
   );

@@ -29,15 +29,29 @@ describe("packRows", () => {
 describe("dashboard layout", () => {
   it("puts today's training and readiness side by side in the default order", () => {
     const spans = desktopSpans(DASHBOARD_MODULES);
-    expect(spans.slice(0, 3)).toEqual([8, 4, 12]);
+    expect(spans.slice(0, 2)).toEqual([8, 4]);
     // The default order packs into full rows with no stretched orphans.
-    expect(spans).toEqual([8, 4, 12, 8, 4, 6, 6, 8, 4]);
+    expect(spans).toEqual([8, 4, 4, 4, 4, 4, 8, 8, 4]);
   });
 
   it("packs the default visible set into full rows", () => {
     const shown = DASHBOARD_MODULES.filter((m) => !DEFAULT_HIDDEN_MODULES.includes(m));
-    // today + readiness | this week | muscle map + nutrition | insight (full width)
-    expect(desktopSpans(shown)).toEqual([8, 4, 12, 8, 4, 12]);
+    // today + readiness | nutrition + this week + records | insight (full width)
+    expect(desktopSpans(shown)).toEqual([8, 4, 4, 4, 4, 12]);
+    // Without records (hidden when there are none): three equal cards in row two.
+    expect(desktopSpans(shown.filter((m) => m !== "strength"))).toEqual([8, 4, 4, 4, 4]);
+  });
+
+  it("puts readiness and nutrition side by side on phones and everything else full width", () => {
+    const shown = DASHBOARD_MODULES.filter((m) => !DEFAULT_HIDDEN_MODULES.includes(m));
+    const map = moduleSpans(shown);
+    expect(map.get("readiness")).toMatch(/^col-span-1 /);
+    expect(map.get("nutrition")).toMatch(/^col-span-1 /);
+    for (const m of ["today_workout", "weekly_summary", "strength", "insight"] as const) {
+      expect(map.get(m)).toMatch(/^col-span-2 /);
+    }
+    // A lone half-width card stretches instead of leaving a hole.
+    expect(moduleSpans(["readiness", "today_workout"]).get("readiness")).toMatch(/^col-span-2 /);
   });
 
   it("keeps today's training at least hero-sized wherever it is moved", () => {
@@ -48,6 +62,6 @@ describe("dashboard layout", () => {
 
   it("returns a class for every module", () => {
     const map = moduleSpans(DASHBOARD_MODULES);
-    for (const m of DASHBOARD_MODULES) expect(map.get(m)).toMatch(/^md:col-span-\d+ lg:col-span-\d+$/);
+    for (const m of DASHBOARD_MODULES) expect(map.get(m)).toMatch(/^col-span-\d md:col-span-\d+ lg:col-span-\d+$/);
   });
 });

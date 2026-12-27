@@ -89,30 +89,45 @@ export type DietPreference = (typeof DIET_PREFERENCES)[number];
 export const ALLERGENS = ["nuts", "peanuts", "dairy", "eggs", "gluten", "soy", "fish", "shellfish"] as const;
 export type Allergen = (typeof ALLERGENS)[number];
 
+/** Dashboard modules in their default order: today's actions first, then progress. */
 export const DASHBOARD_MODULES = [
   "today_workout",
   "readiness",
-  "weekly_summary",
-  "muscle_map",
   "nutrition",
-  "hydration_supplements",
+  "weekly_summary",
   "strength",
-  "trend",
   "insight",
+  "muscle_map",
+  "trend",
+  "hydration_supplements",
 ] as const;
 export type DashboardModule = (typeof DASHBOARD_MODULES)[number];
 
 /**
- * Modules a fresh dashboard starts with hidden, so a new user sees a focused
- * set rather than everything at once. They stay available in Customize.
- * Applied only to new profiles (and the demo); stored choices are never
- * rewritten.
+ * Modules a stock dashboard keeps hidden, so it answers "what do I do today
+ * and how am I doing" without everything at once. They stay available in
+ * Customize, and the muscle map is part of the weekly review.
  */
 export const DEFAULT_HIDDEN_MODULES: readonly DashboardModule[] = [
-  "hydration_supplements",
-  "strength",
+  "muscle_map",
   "trend",
+  "hydration_supplements",
 ];
+
+/**
+ * Hidden sets that earlier versions stored for a dashboard nobody had
+ * customised. A profile whose saved layout is one of these (and has no saved
+ * order) still has the stock dashboard and gets the current default.
+ */
+const STOCK_HIDDEN_SETS: readonly (readonly string[])[] = [
+  [],
+  ["hydration_supplements", "strength", "trend"],
+  DEFAULT_HIDDEN_MODULES,
+];
+
+function sameSet(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((x) => b.includes(x));
+}
 
 /** True when the user has never saved a dashboard choice (nothing hidden, no saved order). */
 export function hasDefaultDashboard(profile: {
@@ -120,6 +135,30 @@ export function hasDefaultDashboard(profile: {
   dashboardOrder?: readonly string[] | null;
 }): boolean {
   return (profile.hiddenModules ?? []).length === 0 && (profile.dashboardOrder ?? []).length === 0;
+}
+
+/**
+ * True when the dashboard has never been customised: no saved order (the
+ * Customize dialog always saves one) and a hidden set that some version used
+ * as its default. Such dashboards follow the current default layout.
+ */
+export function usesStockDashboard(profile: {
+  hiddenModules?: readonly string[] | null;
+  dashboardOrder?: readonly string[] | null;
+}): boolean {
+  if ((profile.dashboardOrder ?? []).length > 0) return false;
+  const hidden = profile.hiddenModules ?? [];
+  return STOCK_HIDDEN_SETS.some((set) => sameSet(set, hidden));
+}
+
+/** The hidden modules that apply: the current default for a stock dashboard, otherwise the saved choice. */
+export function effectiveHiddenModules(profile: {
+  hiddenModules?: readonly string[] | null;
+  dashboardOrder?: readonly string[] | null;
+}): DashboardModule[] {
+  if (usesStockDashboard(profile)) return [...DEFAULT_HIDDEN_MODULES];
+  const known = new Set<string>(DASHBOARD_MODULES);
+  return (profile.hiddenModules ?? []).filter((m): m is DashboardModule => known.has(m));
 }
 
 /**

@@ -2,6 +2,7 @@ import { UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { RingProgress } from "@/components/ui/ring-progress";
 import { remainingMacros, sumMacros } from "@/lib/domain/nutrition";
 import type { FoodEntry, NutritionTargets } from "@/lib/types";
@@ -41,12 +42,41 @@ export function NutritionCard({ entries, targets, className }: NutritionCardProp
   ];
   return (
     <ModuleCard
-      title="Nutrition today"
+      title="Nutrition"
       icon={UtensilsCrossed}
       link={{ href: "/app/nutrition", label: "Log", srLabel: "Log food: open nutrition" }}
       className={className}
     >
-      <div className="flex flex-1 flex-col gap-4">
+      {/* Narrow (two-up on phones): two bars instead of rings. */}
+      <div className="flex flex-1 flex-col gap-3 @3xs:hidden">
+        {rings.map((r) => (
+          <div key={r.key} className="flex flex-col gap-1.5">
+            <p className="flex items-baseline justify-between gap-1 text-xs">
+              <span className="font-medium text-muted">
+                {r.label}
+                {r.unit === "g" ? " (g)" : ""}
+              </span>
+              <span className="tabular text-foreground">
+                <span className="font-semibold">{r.value.toLocaleString("en-US")}</span>
+                <span className="text-subtle">/{r.target.toLocaleString("en-US")}</span>
+              </span>
+            </p>
+            <Progress
+              value={r.value}
+              max={r.target}
+              tone={r.tone}
+              size="sm"
+              label={`${r.label} today`}
+              valueText={`${r.value.toLocaleString("en-US")} of ${r.target.toLocaleString("en-US")} ${r.unit}`}
+            />
+          </div>
+        ))}
+        <p className="mt-auto text-xs text-subtle">
+          {entries.length === 0 ? "Nothing logged yet" : `${entries.length === 1 ? "1 item" : `${entries.length} items`}`} ·
+          targets est.
+        </p>
+      </div>
+      <div className="hidden flex-1 flex-col gap-4 @3xs:flex">
         <div className="grid grid-cols-2 gap-3">
           {rings.map((r) => {
             const pct = r.target > 0 ? Math.round((r.value / r.target) * 100) : 0;

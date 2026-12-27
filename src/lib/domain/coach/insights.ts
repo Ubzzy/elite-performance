@@ -193,6 +193,39 @@ export function recentPersonalRecords(
   );
 }
 
+/**
+ * Stricter rule for records worth celebrating. Every small e1RM bump is a
+ * "best" in the strict sense, but with steady training almost every lift
+ * sets one each week, which makes the count meaningless. A record is notable
+ * when the lift has some history to compare against and the gain is clearly
+ * beyond normal week-to-week noise.
+ */
+export const NOTABLE_RECORD_RULES = {
+  /** Estimated 1RM must beat the earlier best by at least this fraction. */
+  minE1rmGain: 0.025,
+  /** Unloaded exercises: at least this many more reps than the earlier best. */
+  minRepGain: 2,
+  /** Completed sessions with the exercise before the window. */
+  minEarlierSessions: 3,
+} as const;
+
+/** Records from recentPersonalRecords that pass NOTABLE_RECORD_RULES (one per exercise). */
+export function notableRecords(sessions: SessionWithSets[], since: string, until?: string): RecentRecord[] {
+  const earlier = new Map<string, number>();
+  for (const s of completed(sessions)) {
+    if (sessionLocalDate(s) >= since) continue;
+    for (const id of new Set(workingSets(s.sets).map((w) => w.exerciseId))) {
+      earlier.set(id, (earlier.get(id) ?? 0) + 1);
+    }
+  }
+  const R = NOTABLE_RECORD_RULES;
+  return recentPersonalRecords(sessions, since, until).filter((r) => {
+    if ((earlier.get(r.record.exerciseId) ?? 0) < R.minEarlierSessions) return false;
+    if (r.record.kind === "e1rm") return r.previous > 0 && (r.record.value - r.previous) / r.previous >= R.minE1rmGain;
+    return r.record.value - r.previous >= R.minRepGain;
+  });
+}
+
 /** Plain-language description of a record, in the user's units. */
 export function describeRecord(r: RecentRecord, units: UnitSystem): string {
   const name = exerciseName(r.record.exerciseId);
@@ -761,7 +794,7 @@ export function weeklySummary(data: CoachContextData, now: Date = new Date()): W
     recent.reduce((v, s) => v + sessionVolumeKg(s.sets), 0),
     1,
   );
-  const recentPrs = recentPersonalRecords(data.sessions, from, today);
+  const recentPrs = notableRecords(data.sessions, from, today);
 
   const readiness = readinessTrend(data.checkins).filter((r) => inWindow(r.date, from, today));
   const avgReadiness = readiness.length ? Math.round(mean(readiness.map((r) => r.score))) : null;

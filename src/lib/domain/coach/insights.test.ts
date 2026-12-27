@@ -601,6 +601,8 @@ describe("ranking and determinism", () => {
 describe("weeklySummary", () => {
   it("summarises the last 7 days from the data only", () => {
     const sessions = [
+      session("2026-11-28", [["barbell-back-squat", 95, 5]]),
+      session("2026-12-01", [["barbell-back-squat", 97.5, 5]]),
       session("2026-12-05", [["barbell-back-squat", 100, 5]]),
       session("2026-12-11", [["barbell-back-squat", 105, 5]]),
       session("2026-12-14", [["barbell-bench-press", 80, 8, 2]]),

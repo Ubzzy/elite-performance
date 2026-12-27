@@ -11,6 +11,7 @@ import { useStore } from "@/lib/data/provider";
 import {
   DASHBOARD_MODULES,
   DEFAULT_HIDDEN_MODULES,
+  effectiveHiddenModules,
   orderDashboardModules,
   type DashboardModule,
   type Profile,
@@ -66,7 +67,7 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
   const store = useStore();
   const toast = useToast();
   const savedOrder = orderDashboardModules(profile.dashboardOrder);
-  const savedHidden = profile.hiddenModules ?? [];
+  const savedHidden = effectiveHiddenModules(profile);
   const [order, setOrder] = React.useState<DashboardModule[]>(savedOrder);
   const [hidden, setHidden] = React.useState<DashboardModule[]>(savedHidden);
   const [announcement, setAnnouncement] = React.useState("");
@@ -111,6 +112,11 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
     setAnnouncement(`${MODULE_INFO[m].label} ${on ? "shown" : "hidden"}.`);
   }
 
+  const isDefault =
+    hidden.length === DEFAULT_HIDDEN_MODULES.length &&
+    DEFAULT_HIDDEN_MODULES.every((m) => hidden.includes(m)) &&
+    order.every((m, i) => m === DASHBOARD_MODULES[i]);
+
   function reset() {
     setOrder([...DASHBOARD_MODULES]);
     setHidden([...DEFAULT_HIDDEN_MODULES]);
@@ -120,10 +126,12 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
   async function save() {
     setSaving(true);
     try {
+      // Saving the default layout stores no choice, so the dashboard keeps
+      // following the default if it improves later.
       await store.saveProfile({
         ...toInput(profile),
-        hiddenModules: order.filter((m) => hidden.includes(m)),
-        dashboardOrder: order,
+        hiddenModules: isDefault ? [] : order.filter((m) => hidden.includes(m)),
+        dashboardOrder: isDefault ? [] : order,
       });
       toast.success("Dashboard updated");
       onOpenChange(false);
@@ -135,10 +143,6 @@ export function CustomizeDialog({ open, onOpenChange, profile }: CustomizeDialog
   }
 
   const nutritionOff = !profile.nutritionEnabled;
-  const isDefault =
-    hidden.length === DEFAULT_HIDDEN_MODULES.length &&
-    DEFAULT_HIDDEN_MODULES.every((m) => hidden.includes(m)) &&
-    order.every((m, i) => m === DASHBOARD_MODULES[i]);
 
   return (
     <Dialog

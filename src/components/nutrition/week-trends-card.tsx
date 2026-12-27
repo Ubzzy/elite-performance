@@ -37,7 +37,7 @@ function weekdayLabel(iso: string): string {
 export function WeekTrendsCard({ days, targets, today, error, onRetry }: WeekTrendsCardProps) {
   const [metric, setMetric] = React.useState<Metric>("protein");
   const endsToday = days ? days[days.length - 1]?.date === today : false;
-  const title = endsToday ? "This week" : "7-day trend";
+  const title = endsToday ? "Last 7 days" : "7-day trend";
   const range =
     days && days.length > 0 ? `${shortDate(days[0].date)} – ${shortDate(days[days.length - 1].date)}` : "";
 

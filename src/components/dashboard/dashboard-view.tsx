@@ -14,11 +14,12 @@ import {
   targetsForProfile,
   type CoachContextData,
 } from "@/lib/domain/coach/context";
-import { generateInsights, plannedSessionsPerWeek, recentPersonalRecords } from "@/lib/domain/coach/insights";
+import { generateInsights, notableRecords, plannedSessionsPerWeek } from "@/lib/domain/coach/insights";
+import { weekSnapshot } from "@/lib/domain/coach/week";
 import { applyOverrides, calculateTargets } from "@/lib/domain/nutrition";
 import { assessReadiness, readinessTrend } from "@/lib/domain/recovery";
 import { useAsync } from "@/lib/hooks/use-async";
-import { orderDashboardModules, type DashboardModule, type Profile } from "@/lib/types";
+import { effectiveHiddenModules, orderDashboardModules, type DashboardModule, type Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { CustomizeDialog } from "./customize-dialog";
@@ -33,12 +34,11 @@ import { ReadinessCard } from "./readiness-card";
 import { StrengthCard } from "./strength-card";
 import { TodayWorkoutCard } from "./today-workout-card";
 import { TrendCard } from "./trend-card";
-import { WeeklySummaryCard } from "./weekly-summary-card";
-import { compareWeeks } from "./weekly-stats";
+import { WeekCard } from "./week-card";
 
 /** Modules the profile allows, in the saved order (nutrition needs tracking turned on). */
 export function visibleModules(profile: Profile): DashboardModule[] {
-  const hidden = new Set<DashboardModule>(profile.hiddenModules ?? []);
+  const hidden = new Set<DashboardModule>(effectiveHiddenModules(profile));
   return orderDashboardModules(profile.dashboardOrder).filter(
     (m) => !hidden.has(m) && (m !== "nutrition" || profile.nutritionEnabled),
   );
@@ -120,7 +120,7 @@ export function DashboardModules({
     [data, profile],
   );
   const insights = React.useMemo(() => generateInsights(ctx, data.loadedAt), [ctx, data.loadedAt]);
-  const week = React.useMemo(() => compareWeeks(ctx), [ctx]);
+  const snapshot = React.useMemo(() => weekSnapshot(ctx), [ctx]);
   const { today } = ctx;
   const now = data.loadedAt;
 
@@ -128,18 +128,21 @@ export function DashboardModules({
   const earlier = ctx.checkins.filter((c) => c.checkinDate < today);
   const readiness = todaysCheckin ? assessReadiness(todaysCheckin, earlier) : null;
   const trend = readinessTrend(ctx.checkins).filter((t) => t.date >= addDaysIso(today, -6));
-  const records = recentPersonalRecords(ctx.sessions, addDaysIso(today, -13), today);
+  // Same week as everywhere else: Monday to today.
+  const records = notableRecords(ctx.sessions, snapshot.week.start, today);
   const waterTarget =
     ctx.targets?.waterMl ?? applyOverrides(calculateTargets(profile), profile.nutritionOverrides).waterMl;
   const plan = ctx.program?.plan ?? null;
-  const weekFrom = addDaysIso(today, -6);
-  const lastWeekSessions = ctx.sessions.filter((s) => {
+  const weekSessions = ctx.sessions.filter((s) => {
     const d = sessionLocalDate(s);
-    return d >= weekFrom && d <= today;
+    return d >= snapshot.week.start && d <= today;
   });
   const hasHistory = ctx.sessions.some((s) => s.session.completedAt);
 
-  const visible = visibleModules(profile).filter((m) => m !== "nutrition" || ctx.targets);
+  // Nutrition needs targets; records only show when there is something worth showing.
+  const visible = visibleModules(profile).filter(
+    (m) => (m !== "nutrition" || ctx.targets) && (m !== "strength" || records.length > 0),
+  );
 
   if (visible.length === 0) {
     return (
@@ -184,9 +187,9 @@ export function DashboardModules({
           />
         );
       case "weekly_summary":
-        return <WeeklySummaryCard week={week} units={profile.units} hasHistory={hasHistory} />;
+        return <WeekCard snapshot={snapshot} hasHistory={hasHistory} />;
       case "muscle_map":
-        return <MuscleMapCard sessions={lastWeekSessions} profile={profile} plan={plan} className="h-full" />;
+        return <MuscleMapCard sessions={weekSessions} profile={profile} plan={plan} className="h-full" />;
       case "nutrition":
         return ctx.targets ? (
           <NutritionCard entries={ctx.foodEntries.filter((e) => e.eatenOn === today)} targets={ctx.targets} />

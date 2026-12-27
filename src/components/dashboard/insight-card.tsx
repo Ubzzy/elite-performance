@@ -46,7 +46,9 @@ export function InsightCard({ insights, className }: { insights: CoachInsight[];
               {SEVERITY[top.severity].label}
             </Badge>
             <p className="text-base font-semibold leading-snug tracking-tight">{top.title}</p>
-            <p className="max-w-prose text-sm leading-relaxed text-muted">{top.body}</p>
+            <p className="line-clamp-3 max-w-prose text-sm leading-relaxed text-muted @md:line-clamp-none">
+              {top.body}
+            </p>
           </div>
           <p className="text-xs text-subtle">
             {insights.length > 1 ? `1 of ${insights.length} insights. ` : ""}Rule-based, from your logged

@@ -53,8 +53,28 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
       link={{ href: "/app/recovery", label: "Recovery", srLabel: "Recovery: open check-ins and mobility" }}
       className={className}
     >
+      {/* Narrow (two-up on phones): the score and its meaning only. */}
       {readiness ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 @3xs:hidden">
+          <p className="flex items-baseline gap-1">
+            <span className="tabular text-3xl leading-none font-bold">{readiness.score}</span>
+            <span className="text-xs text-subtle">/100 est.</span>
+          </p>
+          <Badge variant={LEVEL[readiness.level].badge} className="w-fit">
+            {LEVEL[readiness.level].label}
+          </Badge>
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col justify-between gap-3 @3xs:hidden">
+          <p className="text-sm text-muted">No check-in yet today.</p>
+          <Link href="/app/recovery" className={buttonVariants({ size: "sm", className: "w-full" })}>
+            <Timer aria-hidden="true" />
+            Check in
+          </Link>
+        </div>
+      )}
+      {readiness ? (
+        <div className="hidden flex-col gap-3 @3xs:flex">
           <div className="flex items-center gap-4">
             <RingProgress
               value={readiness.score}
@@ -85,7 +105,7 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
           <p className="text-sm leading-relaxed text-muted">{readiness.advice}</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="hidden flex-col gap-3 @3xs:flex">
           <p className="text-sm text-muted">
             How did you sleep, and how do you feel? Four quick sliders give today&apos;s readiness estimate.
           </p>
@@ -96,7 +116,7 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
         </div>
       )}
       {logged.length > 0 ? (
-        <div className="mt-auto pt-4">
+        <div className="mt-auto hidden pt-4 @3xs:block">
           <div className="mb-2 flex items-baseline justify-between gap-2 text-xs">
             <span className="font-medium text-muted">Last 7 days</span>
             {avg !== null ? (

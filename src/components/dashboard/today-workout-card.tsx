@@ -158,6 +158,20 @@ function ExerciseList({ day }: { day: PlanDay }) {
   );
 }
 
+/** One line naming the first exercises, for narrow cards where the full list is hidden. */
+function ExercisePreview({ day }: { day: PlanDay }) {
+  const names = day.exercises.map((pe) => getExercise(pe.exerciseId)?.name ?? pe.exerciseId);
+  const shown = names.slice(0, 2);
+  const more = names.length - shown.length;
+  if (names.length === 0) return null;
+  return (
+    <p className="line-clamp-2 text-sm text-muted @md:hidden">
+      {shown.join(", ")}
+      {more > 0 ? ` and ${more} more` : ""}
+    </p>
+  );
+}
+
 export function TodayWorkoutCard({
   plan,
   sessions,
@@ -233,7 +247,11 @@ export function TodayWorkoutCard({
             Resume workout
           </Link>
         </div>
-        {planned && planned.exercises.length > 0 ? <ExerciseList day={planned} /> : null}
+        {planned && planned.exercises.length > 0 ? (
+          <div className="hidden @md:block">
+            <ExerciseList day={planned} />
+          </div>
+        ) : null}
       </div>
     );
   } else if (doneToday) {
@@ -319,7 +337,8 @@ export function TodayWorkoutCard({
               <span className="text-xs text-muted">{plural(day.exercises.length, "exercise")}</span>
             </div>
             <p className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{day.title}</p>
-            <p className="text-sm text-muted">{day.focus}</p>
+            <p className="hidden text-sm text-muted @md:block">{day.focus}</p>
+            <ExercisePreview day={day} />
           </div>
           {lighter ? (
             <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-foreground">
@@ -336,7 +355,9 @@ export function TodayWorkoutCard({
             Start workout
           </Link>
         </div>
-        <ExerciseList day={day} />
+        <div className="hidden @md:block">
+          <ExerciseList day={day} />
+        </div>
       </div>
     );
   } else {
@@ -368,10 +389,11 @@ export function TodayWorkoutCard({
             className={buttonVariants({ variant: "secondary", className: "mt-auto w-full @sm:w-fit" })}
           >
             <Footprints aria-hidden="true" />
-            Open recovery
+            <span className="@md:hidden">Mobility and recovery</span>
+            <span className="hidden @md:inline">Open recovery</span>
           </Link>
         </div>
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2/60 p-4">
+        <div className="hidden flex-col gap-2 rounded-xl border border-border bg-surface-2/60 p-4 @md:flex">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <StretchHorizontal className="size-4 shrink-0 text-secondary" aria-hidden="true" />
             {mobility.title}

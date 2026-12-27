@@ -12,6 +12,7 @@ const PAGES = [
   "/app/nutrition",
   "/app/recovery",
   "/app/progress",
+  "/app/review",
   "/app/coach",
   "/app/settings",
 ];

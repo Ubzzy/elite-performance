@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 
@@ -125,7 +126,14 @@ export function ProgressView() {
     <>
       <PageHeader
         title="Progress"
-        description="Trends over vanity metrics: strength, body measurements, consistency and volume."
+        description={
+          <>
+            Trends over vanity metrics: strength, body measurements, consistency and volume.{" "}
+            <Link href="/app/review" className="font-medium text-accent hover:text-accent-hover">
+              Open this week&apos;s review
+            </Link>
+          </>
+        }
         actions={
           tab !== "photos" ? (
             <Segmented
