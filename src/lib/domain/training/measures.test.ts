@@ -12,7 +12,7 @@ import {
   recordsApply,
   setMeasure,
 } from "./measures";
-import { findPersonalRecords } from "./progression";
+import { findPersonalRecords, sessionVolumeKg } from "./progression";
 import { generatePlan } from "./program";
 
 const stretchOld: PlannedExercise = {
@@ -151,6 +151,10 @@ describe("exercise measures", () => {
     ] as unknown as Parameters<typeof findPersonalRecords>[0]);
     const kinds = records.map((r) => `${r.exerciseId}:${r.kind}`).sort();
     expect(kinds).toEqual(["farmer-carry:weight", "plank:reps_at_weight"]);
+    // Volume is weight × reps, so a carry's metres don't count toward it.
+    expect(
+      sessionVolumeKg([set("a", "farmer-carry", 32, 40), set("d", "barbell-bench-press", 80, 8)] as never),
+    ).toBe(640);
   });
 
   it("explains non-rep measures in a data export", () => {

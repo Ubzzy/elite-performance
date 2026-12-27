@@ -21,7 +21,8 @@ import type {
   UnitSystem,
 } from "@/lib/types";
 import { kgToLb, lbToKg } from "@/lib/domain/units";
-import { e1rmApplies, measureInfo, perSideSuffix, recordsApply } from "./measures";
+import { EXERCISE_MAP } from "./exercises";
+import { e1rmApplies, measureInfo, measureOf, perSideSuffix, recordsApply } from "./measures";
 
 // ---------------------------------------------------------------------------
 // Basics
@@ -134,7 +135,9 @@ export function workingSets(sets: WorkoutSet[], exerciseId?: string): WorkoutSet
 export function sessionVolumeKg(sets: WorkoutSet[]): number {
   let total = 0;
   for (const s of workingSets(sets)) {
-    if (s.weightKg !== null && s.weightKg > 0 && s.reps !== null) total += s.weightKg * s.reps;
+    // Weight × reps only: a carry's metres or a hold's seconds aren't reps.
+    if (s.weightKg !== null && s.weightKg > 0 && s.reps !== null && measureOf(EXERCISE_MAP[s.exerciseId]) === "reps")
+      total += s.weightKg * s.reps;
   }
   return round1(total);
 }
