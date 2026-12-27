@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { ExercisePickerDialog } from "@/components/plan-editor/exercise-picker-dialog";
+import { ExercisePickerDialog, type PickerTarget } from "@/components/plan-editor/exercise-picker-dialog";
 import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -523,6 +523,23 @@ function LoggerInner({ initial }: { initial: Loaded }) {
   };
 
   // ---- adding and removing exercises (this workout only) ------------------------
+  // One stable target while the picker is open: a new object each render (the
+  // clock ticks every second) would make the picker clear what's typed.
+  const inWorkoutIds = slots.map((x) => x.exerciseId).join("|");
+  const addTarget = React.useMemo<PickerTarget | null>(
+    () =>
+      addOpen
+        ? {
+            mode: "add",
+            dayKey: session.dayKey ?? "",
+            dayTitle: session.title,
+            title: "Add an exercise",
+            note: "It goes at the end of this workout only. Your plan stays the same.",
+            exclude: inWorkoutIds.split("|").filter(Boolean),
+          }
+        : null,
+    [addOpen, session.dayKey, session.title, inWorkoutIds],
+  );
   const onAddExercise = async (exerciseId: string) => {
     const ex = getExercise(exerciseId);
     if (!ex) return;
@@ -817,18 +834,7 @@ function LoggerInner({ initial }: { initial: Loaded }) {
 
       <SwapDialog target={swapTarget} onClose={() => setSwapTarget(null)} onSwap={onSwap} />
       <ExercisePickerDialog
-        target={
-          addOpen
-            ? {
-                mode: "add",
-                dayKey: session.dayKey ?? "",
-                dayTitle: session.title,
-                title: "Add an exercise",
-                note: "It goes at the end of this workout only. Your plan stays the same.",
-                exclude: slots.map((x) => x.exerciseId),
-              }
-            : null
-        }
+        target={addTarget}
         equipment={profile?.equipment ?? []}
         limitations={profile?.limitations ?? []}
         onPick={(_, id) => void onAddExercise(id)}

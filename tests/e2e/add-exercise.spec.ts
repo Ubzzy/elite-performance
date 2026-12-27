@@ -74,6 +74,13 @@ test("adds an exercise to the end of the workout, and it stays after a reload an
   test.setTimeout(90_000);
   await enterDemo(page);
   await startWorkout(page);
+  const sessionId = new URL(page.url()).searchParams.get("session");
+  const before = (await demoDoc(page)).programs as {
+    isActive: boolean;
+    plan: { days: { kind: string; exercises: unknown[] }[] };
+  }[];
+  const planLength = before.find((p) => p.isActive)!.plan.days.find((d) => d.kind === "training")!.exercises
+    .length;
   const name = await addExercise(page, "curl");
   // It sits last, marked as added, with the usual controls and planned-looking sets.
   await expect(card(page, name)).toContainText("Added today");
@@ -96,23 +103,24 @@ test("adds an exercise to the end of the workout, and it stays after a reload an
   await page.reload();
   await expect(card(page, name)).toContainText("Added today", { timeout: 15_000 });
 
-  // The plan is unchanged: the added exercise is in no plan day.
-  const doc = await demoDoc(page);
-  const programs = doc.programs as {
-    isActive: boolean;
-    plan: { days: { exercises: { exerciseId: string }[] }[] };
-  }[];
-  const sets = doc.sets as { exerciseId: string; completed: boolean; sessionId: string }[];
-  const inPlan = new Set(
-    programs.find((p) => p.isActive)!.plan.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)),
-  );
-  const sessionId = new URL(page.url()).searchParams.get("session");
-  expect(sets.some((s) => s.sessionId === sessionId && s.completed && !inPlan.has(s.exerciseId))).toBe(true);
-
   // Finishing counts the added set in the summary and history.
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Finish workout" }).click();
   await expect(page.getByText("Workout complete")).toBeVisible({ timeout: 15_000 });
+
+  // The plan is unchanged: the day still has only its own exercises, and the added one was saved
+  // with this session.
+  const doc = await demoDoc(page);
+  const programs = doc.programs as {
+    isActive: boolean;
+    plan: { days: { kind: string; exercises: { exerciseId: string }[] }[] };
+  }[];
+  const day = programs.find((p) => p.isActive)!.plan.days.find((d) => d.kind === "training")!;
+  const sets = doc.sets as { exerciseId: string; completed: boolean; sessionId: string }[];
+  const dayIds = new Set(day.exercises.map((e) => e.exerciseId));
+  expect(day.exercises.length).toBe(planLength);
+  expect(sets.some((s) => s.sessionId === sessionId && s.completed && !dayIds.has(s.exerciseId))).toBe(true);
+
   // The finished session in history lists it with its logged set.
   await page.goto(`/app/training/history?session=${sessionId}`);
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 15_000 });
