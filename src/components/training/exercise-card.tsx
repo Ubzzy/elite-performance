@@ -12,6 +12,7 @@ import {
   Sparkles,
   TrendingUp,
   Trophy,
+  X,
 } from "lucide-react";
 
 import * as React from "react";
@@ -66,6 +67,10 @@ export interface ExerciseCardProps {
   onRemoveSet: (set: WorkoutSet) => void;
   onAddSet: (order: number) => void;
   onSwap: (order: number) => void;
+  /** Set for an exercise added during this workout: it can be removed until a set is logged. */
+  onRemoveExercise?: (order: number) => void;
+  /** Added during this workout, not part of the plan. */
+  added?: boolean;
   /** This session's note for the exercise (raw text while typing). */
   note?: string;
   /** The note left for this exercise last time, shown as a hint. */
@@ -127,6 +132,8 @@ export function ExerciseCard({
   onRemoveSet,
   onAddSet,
   onSwap,
+  onRemoveExercise,
+  added = false,
   note = "",
   previousNote = null,
   noteStatus,
@@ -215,6 +222,7 @@ export function ExerciseCard({
                 {name}
               </span>
               <span className="block truncate text-xs text-subtle">
+                {added ? "Added today · " : ""}
                 {target ? `${target.volume} · ` : ""}
                 {sets.length > 0 ? `${doneCount}/${sets.length} sets` : "No sets"}
                 {recordCount > 0 ? ` · ${recordCount === 1 ? "new best" : `${recordCount} new bests`}` : ""}
@@ -261,8 +269,14 @@ export function ExerciseCard({
             {planned && planned.restSeconds > 0 ? <span>Rest {formatRest(planned.restSeconds)}</span> : null}
             <span className="text-subtle">{muscles}</span>
           </p>
-          {original || recordCount > 0 ? (
+          {original || recordCount > 0 || added ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
+              {added ? (
+                <Badge variant="neutral">
+                  <Plus aria-hidden="true" />
+                  Added today
+                </Badge>
+              ) : null}
               {original ? (
                 <Badge variant="secondary">
                   <ArrowLeftRight aria-hidden="true" />
@@ -289,6 +303,17 @@ export function ExerciseCard({
           >
             <ArrowLeftRight aria-hidden="true" />
           </Button>
+          {onRemoveExercise && !anyDone ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onRemoveExercise(order)}
+              aria-label={`Remove ${name} from this workout`}
+              title="Remove from this workout"
+            >
+              <X aria-hidden="true" />
+            </Button>
+          ) : null}
           {!active ? (
             <Button
               variant="ghost"
