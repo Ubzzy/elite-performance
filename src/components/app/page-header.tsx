@@ -28,7 +28,7 @@ export function PageHeader({
         {eyebrow ? (
           <div className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">{eyebrow}</div>
         ) : null}
-        <h1 className="font-display text-[2.125rem] leading-[0.95] font-bold text-foreground text-balance sm:text-[2.75rem]">
+        <h1 className="font-display text-[2.25rem] leading-[0.92] font-bold uppercase text-foreground text-balance sm:text-[3rem]">
           {title}
         </h1>
         {description ? (

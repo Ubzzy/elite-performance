@@ -184,7 +184,7 @@ export function ExerciseCard({
           {active ? (
             <p className="mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">Now</p>
           ) : null}
-          <h2 id={headingId} className="font-display text-[1.5rem] leading-[1.02] font-bold">
+          <h2 id={headingId} className="font-display text-[1.5rem] leading-[1] font-bold uppercase">
             {name}
             {allDone ? <span className="sr-only"> (all sets done)</span> : null}
             {active ? <span className="sr-only"> (current exercise)</span> : null}

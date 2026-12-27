@@ -50,6 +50,7 @@ export function ReadinessCard({ today, readiness, sleepHours, trend, className }
       title="Readiness"
       icon={HeartPulse}
       tone="secondary"
+      band
       link={{ href: "/app/recovery", label: "Recovery", srLabel: "Recovery: open check-ins and mobility" }}
       className={className}
     >

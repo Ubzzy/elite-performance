@@ -14,6 +14,8 @@ export interface ModuleCardProps {
   tone?: "accent" | "secondary" | "warning" | "success";
   /** The hero module: a lighter surface so it reads first. */
   hero?: boolean;
+  /** On phones, drop the card and show the module as a scoreboard band with a coloured top rule. */
+  band?: boolean;
   className?: string;
   children: React.ReactNode;
 }
@@ -25,6 +27,13 @@ const chip = {
   success: "text-success",
 } as const;
 
+const bandRule = {
+  accent: "max-sm:border-accent",
+  secondary: "max-sm:border-secondary",
+  warning: "max-sm:border-warning",
+  success: "max-sm:border-success",
+} as const;
+
 /** Consistent shell for every dashboard module. */
 export function ModuleCard({
   title,
@@ -32,14 +41,27 @@ export function ModuleCard({
   link,
   tone = "accent",
   hero = false,
+  band = false,
   className,
   children,
 }: ModuleCardProps) {
   const headingId = React.useId();
   return (
-    <Card className={cn("flex h-full min-w-0 flex-col", hero && "bg-surface-2", className)}>
+    <Card
+      className={cn(
+        "flex h-full min-w-0 flex-col",
+        hero && "bg-surface-2",
+        band && ["max-sm:rounded-none max-sm:border-t-2 max-sm:bg-transparent", bandRule[tone]],
+        className,
+      )}
+    >
       <section aria-labelledby={headingId} className="@container/card flex flex-1 flex-col">
-        <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-2 @max-3xs/card:px-4 @max-3xs/card:pt-4">
+        <header
+          className={cn(
+            "flex items-center justify-between gap-2 px-5 pt-5 pb-2 @max-3xs/card:px-4 @max-3xs/card:pt-4",
+            band && "max-sm:px-0 max-sm:pt-3",
+          )}
+        >
           <div className="flex min-w-0 items-center gap-2">
             <Icon className={cn("size-4 shrink-0", chip[tone])} aria-hidden="true" />
             <h2
@@ -60,7 +82,12 @@ export function ModuleCard({
             </Link>
           ) : null}
         </header>
-        <div className="@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4">
+        <div
+          className={cn(
+            "@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4",
+            band && "max-sm:px-0 max-sm:pb-1",
+          )}
+        >
           {children}
         </div>
       </section>

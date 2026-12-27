@@ -100,16 +100,13 @@ export default function LandingPage() {
       <main id="main-content" className="flex-1">
         {/* Hero */}
         <section className="relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="bg-grid absolute inset-0 [mask-image:radial-gradient(70%_60%_at_50%_0%,black,transparent)]"
-          />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:pb-28">
             <div className="flex animate-rise flex-col items-start gap-6">
-              <p className="rounded-full border border-border-strong bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+                <span aria-hidden="true" className="h-px w-8 bg-accent" />
                 Training · Nutrition · Recovery · Coaching
               </p>
-              <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              <h1 className="font-display text-[3.25rem] leading-[0.88] font-extrabold uppercase text-balance sm:text-[4.5rem] lg:text-[5.25rem]">
                 A plan built for you. <span className="text-accent">Logged in seconds.</span>
               </h1>
               <p className="max-w-xl text-lg leading-relaxed text-muted">
@@ -141,20 +138,18 @@ export default function LandingPage() {
         >
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <h2 id="features-title" className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
+              <h2 id="features-title" className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]">
                 Everything a serious lifter needs, nothing that wastes time
               </h2>
               <p className="mt-4 text-lg text-muted">
                 Evidence-informed defaults, clear numbers and a single obvious next step.
               </p>
             </div>
-            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {features.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="rounded-xl border border-border bg-surface p-6 shadow-card">
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-5 text-lg font-semibold">{title}</h3>
+                <li key={title} className="border-t border-border-strong pt-5">
+                  <Icon className="size-5 text-accent" aria-hidden="true" />
+                  <h3 className="mt-4 font-display text-[1.5rem] leading-none font-bold">{title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
                 </li>
               ))}
@@ -166,10 +161,10 @@ export default function LandingPage() {
         <section aria-labelledby="time-title" className="border-t border-border bg-surface/40">
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-secondary">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-secondary">
                 Minimal time commitment
               </p>
-              <h2 id="time-title" className="mt-3 font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
+              <h2 id="time-title" className="mt-3 font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]">
                 Less time managing the app than training
               </h2>
               <p className="mt-4 text-lg leading-relaxed text-muted">
@@ -184,7 +179,7 @@ export default function LandingPage() {
               {timeGoals.map(({ icon: Icon, label, target, detail }) => (
                 <li
                   key={label}
-                  className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5"
+                  className="flex flex-col gap-3 rounded-xl bg-surface p-5"
                 >
                   <Icon className="size-5 text-secondary" aria-hidden="true" />
                   <div>
@@ -201,16 +196,16 @@ export default function LandingPage() {
         {/* How it works */}
         <section aria-labelledby="how-title" className="border-t border-border">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
-            <h2 id="how-title" className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
+            <h2 id="how-title" className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase sm:text-[3rem]">
               How it works
             </h2>
-            <ol className="mt-10 grid gap-4 md:grid-cols-3">
+            <ol className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-3">
               {steps.map((step, i) => (
-                <li key={step.title} className="relative rounded-xl border border-border bg-surface p-6">
-                  <span className="tabular flex size-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">
-                    {i + 1}
+                <li key={step.title} className="relative border-t-2 border-accent pt-5">
+                  <span className="tabular font-display text-[3rem] leading-none font-extrabold text-accent">
+                    {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
+                  <h3 className="mt-3 font-display text-[1.5rem] leading-none font-bold">{step.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
                 </li>
               ))}
@@ -221,14 +216,10 @@ export default function LandingPage() {
         {/* Privacy + CTA */}
         <section aria-labelledby="cta-title" className="border-t border-border">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden rounded-2xl border border-border-strong bg-surface p-8 sm:p-12">
-              <div
-                aria-hidden="true"
-                className="absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(255_107_44/0.16),transparent_70%)]"
-              />
+            <div className="relative overflow-hidden rounded-2xl bg-surface-2 p-8 sm:p-12">
               <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div className="max-w-2xl">
-                  <h2 id="cta-title" className="font-display text-[2.25rem] leading-[1.02] font-bold">
+                  <h2 id="cta-title" className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase">
                     See it with realistic sample data
                   </h2>
                   <p className="mt-3 text-muted">

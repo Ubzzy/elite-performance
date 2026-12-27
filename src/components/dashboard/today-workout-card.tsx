@@ -234,7 +234,7 @@ export function TodayWorkoutCard({
               />
               In progress
             </Badge>
-            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance">{inProgress.session.title}</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">{inProgress.session.title}</p>
             <p className="text-sm text-muted">
               {plural(logged, "working set")} logged so far. Everything is saved as you go.
             </p>
@@ -266,7 +266,7 @@ export function TodayWorkoutCard({
             <Badge variant="success" className="w-fit">
               Done today
             </Badge>
-            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance">{doneToday.session.title}</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">{doneToday.session.title}</p>
           </div>
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
@@ -304,7 +304,7 @@ export function TodayWorkoutCard({
             <Badge variant="secondary" className="w-fit">
               Paused
             </Badge>
-            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance">Program paused</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance">Program paused</p>
           </div>
         </div>
         <p className="text-sm text-muted">
@@ -336,7 +336,7 @@ export function TodayWorkoutCard({
               </span>
               <span className="text-xs text-muted">{plural(day.exercises.length, "exercise")}</span>
             </div>
-            <p className="font-display text-[1.875rem] leading-[1.02] font-bold text-balance sm:text-3xl">{day.title}</p>
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase text-balance sm:text-3xl">{day.title}</p>
             <p className="hidden text-sm text-muted @md:block">{day.focus}</p>
             <ExercisePreview day={day} />
           </div>
@@ -374,7 +374,7 @@ export function TodayWorkoutCard({
             <Badge variant="secondary" className="w-fit">
               {active ? "Active recovery" : "Rest day"}
             </Badge>
-            <p className="font-display text-[1.875rem] leading-[1.02] font-bold">
+            <p className="font-display text-[2.25rem] leading-[0.95] font-bold uppercase">
               {active ? "Easy movement today" : "Recover and recharge"}
             </p>
             <p className="text-sm text-muted">
