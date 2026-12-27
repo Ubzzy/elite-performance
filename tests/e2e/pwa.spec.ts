@@ -85,7 +85,7 @@ test("opens the app and starts a workout offline, and shows the offline page els
       .first(),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: /^Complete set 1 of/i })
+    .getByRole("button", { name: /^Log set 1 of/i })
     .first()
     .click();
   const done = page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first();

@@ -33,7 +33,7 @@ test("swap an exercise after its first set: the logged set stays, the rest chang
   await enterDemo(page);
   await startWorkout(page);
   await page
-    .getByRole("button", { name: /^Complete set 1 of/i })
+    .getByRole("button", { name: /^Log set 1 of/i })
     .first()
     .click();
   await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeVisible();

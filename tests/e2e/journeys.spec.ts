@@ -18,7 +18,7 @@ test.describe("critical journeys (demo mode)", () => {
     await page.goto(`/app/training/workout?day=${day.key}`);
     // An unfinished session may prompt to resume; start the new one if asked.
     await page.waitForURL(/session=/, { timeout: 15_000 });
-    const complete = page.getByRole("button", { name: /^Complete set 1 of/i }).first();
+    const complete = page.getByRole("button", { name: /^Log set 1 of/i }).first();
     await expect(complete).toBeVisible();
     await complete.click();
     await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeVisible();
@@ -48,7 +48,7 @@ test.describe("critical journeys (demo mode)", () => {
     const day = programs.find((p) => p.isActive)!.plan.days.find((d) => d.kind === "training")!;
     await page.goto(`/app/training/workout?day=${day.key}`);
     await page.waitForURL(/session=/, { timeout: 15_000 });
-    await page.getByRole("button", { name: /^Complete set 1 of/i }).first().click();
+    await page.getByRole("button", { name: /^Log set 1 of/i }).first().click();
     const rest = page.getByRole("region", { name: "Rest timer" });
     await expect(rest).toBeVisible();
     // Shorten the rest to about a second, then let it run out.

@@ -61,7 +61,7 @@ test("capture screenshots", async ({ page }, info) => {
     await page.waitForTimeout(800);
     await page.screenshot({ path: `screenshots/${info.project.name}/workout.png`, fullPage: false });
     await page
-      .getByRole("button", { name: /^Complete set 1 of/i })
+      .getByRole("button", { name: /^Log set 1 of/i })
       .first()
       .click();
     await page.waitForTimeout(600);

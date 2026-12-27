@@ -32,7 +32,7 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
   await weight.pressSequentially("77.5");
   // Click without moving focus away from the weight field.
   await page
-    .getByRole("button", { name: `Complete set 1 of ${exercise}`, exact: true })
+    .getByRole("button", { name: `Log set 1 of ${exercise}`, exact: true })
     .dispatchEvent("click");
   await expect(
     page.getByRole("button", { name: `Mark set 1 of ${exercise} as not done`, exact: true }),

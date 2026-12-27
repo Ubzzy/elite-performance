@@ -127,7 +127,7 @@ export const SetRow = React.memo(function SetRow({
   const noWeight = missingLoad(set, showLoad);
   const toggleLabel = set.completed
     ? `Mark ${setName} of ${exerciseName} as not done`
-    : `Complete ${setName} of ${exerciseName}`;
+    : `Log ${setName} of ${exerciseName}`;
 
   const rirPicker =
     showRir && set.completed && !set.isWarmup ? (

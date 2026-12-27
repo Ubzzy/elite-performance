@@ -72,7 +72,7 @@ test("key journey: setup, plan, workout, muscle map, nutrition, dashboard, progr
   await page.goto(`/app/training/workout?day=${day.key}`);
   await page.waitForURL(/session=/, { timeout: 15_000 });
   await page
-    .getByRole("button", { name: /^Complete set 1 of/i })
+    .getByRole("button", { name: /^Log set 1 of/i })
     .first()
     .click();
   await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeVisible();
