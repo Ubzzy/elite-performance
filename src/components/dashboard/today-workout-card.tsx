@@ -227,6 +227,11 @@ export function TodayWorkoutCard({
 }: TodayWorkoutCardProps) {
   const link = { href: "/app/training", label: "Plan", srLabel: "Plan: open your training plan" };
   const pause = useProgramPause(pausedAtProp);
+  // Over the scene the rows inside the hero lose their boxes: one pane, not boxes in a box.
+  const inScene = useInScene();
+  const row = inScene
+    ? "-mx-3 rounded-lg px-3 py-2 hover:bg-foreground/5"
+    : "rounded-lg bg-surface-3/50 p-3 hover:bg-surface-3";
 
   if (!plan) {
     return (
@@ -445,11 +450,14 @@ export function TodayWorkoutCard({
               : "Today is for recovery. A walk and a few minutes of mobility are plenty."}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+        <div className={cn("grid grid-cols-1 @xl:grid-cols-2", inScene ? "gap-2" : "gap-3")}>
           {next ? (
             <Link
               href="/app/training"
-              className="flex items-center gap-3 rounded-lg bg-surface-3/50 p-3 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={cn(
+                "flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                row,
+              )}
             >
               <DayFigure
                 day={next.day}
@@ -471,7 +479,10 @@ export function TodayWorkoutCard({
           ) : null}
           <Link
             href="/app/recovery"
-            className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-3/50 p-3 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className={cn(
+              "flex min-h-14 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              row,
+            )}
           >
             <StretchHorizontal className="size-6 shrink-0 text-secondary" aria-hidden="true" />
             <span className="min-w-0 flex-1">

@@ -357,6 +357,8 @@
   --scene-sky: rgb(255 214 190 / 0.07);
   --scene-veil: rgb(12 11 10 / 0.86);
   --scene-glow-blend: screen;
+  --scene-seam-opacity: 0.95;
+  --scene-glow-strength: 1;
   --glass-fill: color-mix(in oklab, var(--surface) 76%, transparent);
   --glass-fill-strong: color-mix(in oklab, var(--surface) 84%, transparent);
   --glass-edge: rgb(255 255 255 / 0.1);
@@ -364,16 +366,18 @@
   --glass-shadow: rgb(0 0 0 / 0.55);
 }
 :root[data-theme="light"] {
-  --scene-skin-lit: #f3eee6;
-  --scene-skin-mid: #d6cdc1;
-  --scene-skin-dark: #a3988a;
-  --scene-seam: #8a7f72;
-  --scene-detail: #c7bdb0;
+  --scene-skin-lit: #eee7dc;
+  --scene-skin-mid: #cbc0b2;
+  --scene-skin-dark: #8e8273;
+  --scene-seam: #6f6458;
+  --scene-seam-opacity: 0.55;
+  --scene-glow-strength: 0.5;
+  --scene-detail: #bfb4a6;
   --scene-rim: #ffffff;
-  --scene-hot-1: #ffa070;
-  --scene-hot-2: #ff6b2c;
-  --scene-hot-3: #c4460f;
-  --scene-ambient: rgb(255 107 44 / 0.16);
+  --scene-hot-1: #ff8a52;
+  --scene-hot-2: #f2601f;
+  --scene-hot-3: #b7430f;
+  --scene-ambient: rgb(255 107 44 / 0.09);
   --scene-rest-ambient: rgb(255 168 110 / 0.12);
   --scene-cool: rgb(150 186 226 / 0.28);
   --scene-sky: rgb(255 246 230 / 0.95);
@@ -387,16 +391,18 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --scene-skin-lit: #f3eee6;
-    --scene-skin-mid: #d6cdc1;
-    --scene-skin-dark: #a3988a;
-    --scene-seam: #8a7f72;
-    --scene-detail: #c7bdb0;
+    --scene-skin-lit: #eee7dc;
+    --scene-skin-mid: #cbc0b2;
+    --scene-skin-dark: #8e8273;
+    --scene-seam: #6f6458;
+    --scene-seam-opacity: 0.55;
+    --scene-glow-strength: 0.5;
+    --scene-detail: #bfb4a6;
     --scene-rim: #ffffff;
-    --scene-hot-1: #ffa070;
-    --scene-hot-2: #ff6b2c;
-    --scene-hot-3: #c4460f;
-    --scene-ambient: rgb(255 107 44 / 0.16);
+    --scene-hot-1: #ff8a52;
+    --scene-hot-2: #f2601f;
+    --scene-hot-3: #b7430f;
+    --scene-ambient: rgb(255 107 44 / 0.09);
     --scene-rest-ambient: rgb(255 168 110 / 0.12);
     --scene-cool: rgb(150 186 226 / 0.28);
     --scene-sky: rgb(255 246 230 / 0.95);

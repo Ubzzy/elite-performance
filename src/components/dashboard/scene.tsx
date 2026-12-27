@@ -115,7 +115,7 @@ function bestView(hot: MuscleGroup[]): MapView {
 // The scene's own drawing space; the figure is scaled and cropped inside it.
 const W = 390;
 const H = 460;
-const SCALE = 1.62;
+const SCALE = 1.74;
 
 const noSubscribe = () => () => undefined;
 
@@ -142,8 +142,9 @@ export function SceneArt({ state }: { state: SceneState }) {
   // Aim the crop so the light source sits a little above the middle of the scene.
   const ys = state.hot.map((m) => MUSCLE_Y[m]).filter((y): y is number => y !== undefined);
   const focusY = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 130;
-  const ty = Math.min(28, Math.max(H - VIEWBOX.height * SCALE, H * 0.44 - focusY * SCALE));
-  const tx = W - VIEWBOX.width * SCALE * 0.86;
+  const ty = Math.min(40, Math.max(H - VIEWBOX.height * SCALE, H * 0.5 - focusY * SCALE));
+  // Right of centre, cropped by the edge: the left side stays calm for the greeting.
+  const tx = W - VIEWBOX.width * SCALE * 0.7;
   const lightX = tx + 100 * SCALE;
   const lightY = ty + focusY * SCALE;
   const rest = state.mood === "rest";
@@ -190,6 +191,9 @@ export function SceneArt({ state }: { state: SceneState }) {
             <stop offset="0.5" style={{ stopColor: "var(--scene-hot-2)" }} />
             <stop offset="1" style={{ stopColor: "var(--scene-hot-3)" }} />
           </radialGradient>
+          <filter id={id("soft")} x="-5%" y="-5%" width="110%" height="110%">
+            <feGaussianBlur stdDeviation="0.55" />
+          </filter>
           <filter id={id("glow")} x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="7" />
           </filter>
@@ -216,15 +220,21 @@ export function SceneArt({ state }: { state: SceneState }) {
             <path key={`d${i}`} d={d} style={{ fill: "var(--scene-detail)" }} opacity="0.7" />
           ))}
           {regions.map((r) => (
-            <path
-              key={r.id}
-              d={r.d}
-              fill={`url(#${id("skin")})`}
-              style={{ stroke: "var(--scene-seam)" }}
-              strokeWidth={0.7}
-              strokeLinejoin="round"
-            />
+            <path key={r.id} d={r.d} fill={`url(#${id("skin")})`} />
           ))}
+          {/* Seams between muscles, softened so they read as shadow rather than lines. */}
+          <g filter={`url(#${id("soft")})`} style={{ opacity: "var(--scene-seam-opacity)" }}>
+            {regions.map((r) => (
+              <path
+                key={`e${r.id}`}
+                d={r.d}
+                fill="none"
+                style={{ stroke: "var(--scene-seam)" }}
+                strokeWidth={0.9}
+                strokeLinejoin="round"
+              />
+            ))}
+          </g>
           {regions.map((r) => (
             <path key={`v${r.id}`} d={r.d} fill={`url(#${id("volume")})`} />
           ))}
@@ -244,8 +254,10 @@ export function SceneArt({ state }: { state: SceneState }) {
           <g className="scene-breathe">
             <g
               filter={`url(#${id("spill")})`}
-              style={{ mixBlendMode: "var(--scene-glow-blend)" as React.CSSProperties["mixBlendMode"] }}
-              opacity={rest ? 0.35 : 0.75}
+              style={{
+                mixBlendMode: "var(--scene-glow-blend)" as React.CSSProperties["mixBlendMode"],
+                opacity: `calc(var(--scene-glow-strength) * ${rest ? 0.35 : 0.75})`,
+              }}
             >
               {lit.map((r) => (
                 <path key={`p${r.id}`} d={r.d} style={{ fill: "var(--scene-hot-2)" }} />
@@ -267,8 +279,10 @@ export function SceneArt({ state }: { state: SceneState }) {
           <g className="scene-breathe">
             <g
               filter={`url(#${id("glow")})`}
-              opacity={rest ? 0.3 : 0.7}
-              style={{ mixBlendMode: "var(--scene-glow-blend)" as React.CSSProperties["mixBlendMode"] }}
+              style={{
+                mixBlendMode: "var(--scene-glow-blend)" as React.CSSProperties["mixBlendMode"],
+                opacity: `calc(var(--scene-glow-strength) * ${rest ? 0.3 : 0.7})`,
+              }}
             >
               {lit.map((r) => (
                 <path key={`g${r.id}`} d={r.d} style={{ fill: "var(--scene-hot-1)" }} />
@@ -294,7 +308,7 @@ export function SceneArt({ state }: { state: SceneState }) {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(90deg, var(--scene-veil) 0%, transparent 58%), linear-gradient(180deg, transparent 52%, var(--background) 96%)",
+            "linear-gradient(90deg, var(--scene-veil) 0%, color-mix(in oklab, var(--scene-veil) 70%, transparent) 38%, transparent 66%), linear-gradient(180deg, transparent 50%, var(--background) 96%)",
         }}
       />
     </div>
