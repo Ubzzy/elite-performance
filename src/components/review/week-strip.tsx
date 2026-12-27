@@ -44,16 +44,17 @@ export function WeekStrip({
   className?: string;
   size?: "sm" | "md";
 }) {
-  const cell = size === "sm" ? "size-8" : "size-9";
+  // Cells shrink with narrow cards (seven must always fit) but never grow past 32–36 px.
+  const cell = size === "sm" ? "aspect-square w-full max-w-8" : "aspect-square w-full max-w-9";
   return (
-    <ol className={cn("grid grid-cols-7 gap-1", className)} aria-label="This week, Monday to Sunday">
+    <ol className={cn("grid grid-cols-7 gap-0.5 sm:gap-1", className)} aria-label="This week, Monday to Sunday">
       {days.map((d) => (
-        <li key={d.date} className="flex flex-col items-center gap-1.5">
+        <li key={d.date} className="flex min-w-0 flex-col items-center gap-1.5">
           <span className="sr-only">{describeWeekDay(d)}</span>
           <span
             aria-hidden="true"
             className={cn(
-              "flex items-center justify-center rounded-full [&_svg]:size-4",
+              "flex items-center justify-center rounded-full [&_svg]:size-[min(1rem,60%)]",
               cell,
               d.status === "done" && "bg-accent text-accent-foreground",
               d.status === "extra" && "bg-accent/70 text-accent-foreground",
