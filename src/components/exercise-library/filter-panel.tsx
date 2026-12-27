@@ -98,7 +98,7 @@ export function FilterPanel({ filters, onChange, canFitMine }: FilterPanelProps)
               type="search"
               value={filters.query}
               onChange={(e) => set("query", e.target.value)}
-              placeholder="Search exercises, e.g. row, glutes"
+              placeholder="Search exercises"
               className="pl-9"
               autoComplete="off"
             />

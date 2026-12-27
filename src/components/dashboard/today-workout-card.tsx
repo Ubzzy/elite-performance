@@ -126,7 +126,7 @@ function DayFigure({ day, caption, className }: { day: PlanDay; caption: string;
         size="sm"
         captions={false}
         label={`${caption}: ${day.title}. Main muscles: ${muscles.primary.map(muscleLabel).join(", ")}.`}
-        className={className ?? "w-[9.5rem] sm:w-[11rem]"}
+        className={className ?? "w-[7.5rem] min-[400px]:w-[9.5rem] sm:w-[11rem]"}
       />
       <figcaption className="text-[0.7rem] font-medium uppercase tracking-[0.1em] text-subtle">
         {caption}
@@ -264,7 +264,7 @@ export function TodayWorkoutCard({
     const logged = workingSets(inProgress.sets).length;
     const planned = plan.days.find((d) => d.key === inProgress.session.dayKey);
     body = (
-      <div className="grid gap-6 @xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2">
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -377,7 +377,7 @@ export function TodayWorkoutCard({
     const lighter = readiness && readiness.level !== "train";
     const totalSets = day.exercises.reduce((n, pe) => n + pe.sets, 0);
     body = (
-      <div className="grid gap-6 @xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2">
         <div className="flex flex-col gap-4">
           <p className="font-display text-[2.25rem] leading-[0.92] font-bold uppercase text-balance sm:text-[2.75rem]">
             {day.title}
@@ -442,13 +442,17 @@ export function TodayWorkoutCard({
               : "Today is for recovery. A walk and a few minutes of mobility are plenty."}
           </p>
         </div>
-        <div className="grid gap-3 @xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
           {next ? (
             <Link
               href="/app/training"
               className="flex items-center gap-3 rounded-lg bg-surface-3/50 p-3 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <DayFigure day={next.day} caption={days === 1 ? "Tomorrow" : "Next"} className="w-[6.5rem]" />
+              <DayFigure
+                day={next.day}
+                caption={days === 1 ? "Tomorrow" : "Next"}
+                className="w-[5.5rem] min-[400px]:w-[6.5rem]"
+              />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs text-muted">
                   Next session {days !== null ? relativeDay(days, next.date) : ""}
