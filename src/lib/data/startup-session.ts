@@ -35,6 +35,11 @@ export interface StartupResult {
   session: Session | null;
   /** True when the session came from the device, not a confirmed check with Supabase. */
   fromDevice: boolean;
+  /**
+   * Nobody is signed in on this device: no session, and none saved (not a
+   * network failure hiding one). Saved reads left behind can be cleared.
+   */
+  nobodySignedIn?: boolean;
 }
 
 export const STARTUP_TIMEOUT_MS = 4000;
@@ -44,6 +49,11 @@ export function isNetworkAuthError(error: { name?: string; status?: number } | n
 }
 
 export async function startupSession(auth: AuthLike, opts: StartupOptions): Promise<StartupResult> {
+  const result = await findSession(auth, opts);
+  return result.session ? result : { ...result, nobodySignedIn: !opts.stored() };
+}
+
+async function findSession(auth: AuthLike, opts: StartupOptions): Promise<StartupResult> {
   if (!opts.online) {
     const session = opts.stored();
     return { session, fromDevice: !!session };

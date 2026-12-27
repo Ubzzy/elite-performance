@@ -195,10 +195,13 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
           const supabase = getBrowserSupabase();
           supabaseRef.current = supabase;
           // Never wait on a token refresh with no signal: see startup-session.ts.
-          ({ session } = await startupSession(supabase.auth, {
+          const start = await startupSession(supabase.auth, {
             online: typeof navigator === "undefined" || navigator.onLine !== false,
             stored: storedSession,
-          }));
+          });
+          session = start.session;
+          // Nobody is signed in here: saved reads of whoever was have no owner. Unsynced sets stay.
+          if (start.nobodySignedIn) clearReadCache(browserStorage());
           const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
             if (cancelled || event === "INITIAL_SESSION") return;
             if (event === "SIGNED_IN" && next) clearDemoFlag();

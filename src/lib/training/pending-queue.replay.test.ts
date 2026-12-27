@@ -329,3 +329,72 @@ describe("a flush on a connection where nothing gets through", () => {
     expect(server.sets.has("x")).toBe(true);
   });
 });
+
+describe("this device's own saves are never reported as clashes", () => {
+  it("a save that landed with its reply lost, then an edit, goes through the conditional update", async () => {
+    let now = at(0);
+    const server = fakeServer(() => now);
+    const storage = memoryStorage();
+    enqueue(storage, { kind: "set", set: set("x", { reps: 6 }) }, at(0));
+    // The save lands on the server, but the reply never arrives.
+    const original = server.target.saveSets;
+    server.target.saveSets = vi.fn(async (list: WorkoutSet[]) => {
+      now = at(2);
+      await original(list);
+      throw new Error("Failed to fetch");
+    });
+    await flushQueue(storage, server.target, A, at(1));
+    server.target.saveSets = original;
+    // Edited again later, still before the replay.
+    enqueue(storage, { kind: "set", set: set("x", { reps: 7 }) }, at(3));
+    now = at(10);
+    const r = await flushQueue(storage, server.target, A, now);
+    expect(r.conflicts).toEqual([]);
+    expect(server.target.saveSetIfUnchanged).toHaveBeenCalled();
+    expect(server.sets.get("x")!.value.reps).toBe(7);
+    expect(pendingFor(storage, A)).toEqual([]);
+  });
+
+  it("the same holds for a send that ran past its time limit and landed later", async () => {
+    let now = at(0);
+    const server = fakeServer(() => now);
+    const storage = memoryStorage();
+    enqueue(storage, { kind: "set", set: set("x", { reps: 6 }) }, at(0));
+    let land: () => void = () => undefined;
+    const original = server.target.saveSets;
+    server.target.saveSets = vi.fn(
+      (list: WorkoutSet[]) =>
+        new Promise<void>((resolve) => {
+          land = () => {
+            now = at(4);
+            void original(list).then(resolve);
+          };
+        }),
+    );
+    const slow = flushWithLock(storage, server.target, A, 20);
+    await slow; // gave up after its limit; the send is still out
+    enqueue(storage, { kind: "set", set: set("x", { reps: 8 }) }, at(3));
+    land(); // the slow send lands after the edit
+    await new Promise((r) => setTimeout(r, 0));
+    server.target.saveSets = original;
+    now = at(10);
+    const r = await flushQueue(storage, server.target, A, now);
+    expect(r.conflicts).toEqual([]);
+    expect(server.sets.get("x")!.value.reps).toBe(8);
+  });
+
+  it("another device's change is still a clash", async () => {
+    const server = fakeServer(() => at(10));
+    const storage = memoryStorage();
+    enqueue(storage, { kind: "set", set: set("x", { reps: 6 }) }, at(0));
+    const original = server.target.saveSets;
+    server.target.saveSets = vi.fn(async () => {
+      throw new Error("Failed to fetch"); // never landed
+    });
+    await flushQueue(storage, server.target, A, at(1));
+    server.target.saveSets = original;
+    server.serverWrite(set("x", { reps: 11 }), at(5)); // other device
+    const r = await flushQueue(storage, server.target, A, at(10));
+    expect(r.conflicts).toEqual(["set:x"]);
+  });
+});

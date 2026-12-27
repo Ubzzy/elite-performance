@@ -53,6 +53,12 @@ export interface PendingEntry {
   conflict?: PendingConflict | null;
   /** After "keep mine": the server version the user chose to replace; the write is conditional on it. */
   baseUpdatedAt?: string | null;
+  /**
+   * The last version of this record this device sent. If its reply was lost
+   * (or the send ran past its time limit) and the record was edited again, a
+   * server copy equal to this is this device's own save, not another device's.
+   */
+  lastSent?: WorkoutSession | WorkoutSet | null;
 }
 
 export interface PendingConflict {
@@ -187,6 +193,7 @@ export function enqueue(storage: StorageLike, op: PendingOp, now: Date = new Dat
     // A new local edit keeps an open conflict open: the user still has to choose.
     conflict: existing?.conflict ?? null,
     baseUpdatedAt: existing?.baseUpdatedAt ?? null,
+    lastSent: existing?.lastSent ?? null,
   };
   const next = entries.filter((e) => e.key !== key && e.key !== opposite);
   next.push(entry);
@@ -215,6 +222,22 @@ export function markFlushed(
         : e,
     );
   writeQueue(storage, entries);
+}
+
+/** Notes what is about to be sent for each entry (see PendingEntry.lastSent). */
+function markSending(storage: StorageLike, entries: PendingEntry[]): void {
+  if (entries.length === 0) return;
+  const byKey = new Map(entries.map((e) => [e.key, e]));
+  writeQueue(
+    storage,
+    readQueue(storage).map((e) => {
+      const sent = byKey.get(e.key);
+      if (!sent) return e;
+      const value =
+        sent.op.kind === "session" ? sent.op.session : sent.op.kind === "set" ? sent.op.set : null;
+      return { ...e, lastSent: value };
+    }),
+  );
 }
 
 /** Records a failed attempt for the given keys (entries stay queued). */
@@ -372,14 +395,18 @@ export async function flushQueue(
       succeed([entry]);
       return "done";
     }
-    const changedSince = entry.baseUpdatedAt
-      ? server.updatedAt !== entry.baseUpdatedAt
-      : // The local change is based on what the server had when it was first queued.
-        Date.parse(server.updatedAt) > Date.parse(entry.queuedAt);
+    const ownSave = !!entry.lastSent && sameContent(server.value, entry.lastSent);
+    const changedSince = ownSave
+      ? false // the server holds what this device last sent: nobody else changed it
+      : entry.baseUpdatedAt
+        ? server.updatedAt !== entry.baseUpdatedAt
+        : // The local change is based on what the server had when it was first queued.
+          Date.parse(server.updatedAt) > Date.parse(entry.queuedAt);
     if (changedSince) {
       conflict(entry, server);
       return "done";
     }
+    markSending(storage, [entry]);
     if (await write(server.updatedAt)) {
       succeed([entry]);
       return "done";
@@ -387,7 +414,12 @@ export async function flushQueue(
     // Zero rows changed: someone wrote between our read and our write.
     const latest = await reread();
     if (latest && sameContent(latest.value, local)) succeed([entry]);
-    else if (latest) conflict(entry, latest);
+    else if (latest && entry.lastSent && sameContent(latest.value, entry.lastSent)) {
+      // The write that got in first was this device's own (another tab, or a
+      // send that ran past its time limit): try once more against it.
+      if (await write(latest.updatedAt)) succeed([entry]);
+      else conflict(entry, (await reread()) ?? latest);
+    } else if (latest) conflict(entry, latest);
     else return "plain";
     return "done";
   }
@@ -427,6 +459,7 @@ export async function flushQueue(
           continue;
         }
       }
+      markSending(storage, [entry]);
       await target.saveSession(session);
       succeed([entry]);
     } catch (err) {
@@ -464,6 +497,7 @@ export async function flushQueue(
   }
   if (sendable.length > 0) {
     try {
+      markSending(storage, sendable);
       await target.saveSets(sendable.flatMap((e) => (e.op.kind === "set" ? [e.op.set] : [])));
       succeed(sendable);
     } catch (err) {

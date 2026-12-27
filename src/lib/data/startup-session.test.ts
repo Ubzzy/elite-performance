@@ -76,10 +76,20 @@ describe("opening the app", () => {
   });
 
   it("a real sign-out from Supabase (no session, no network error) stays signed out", async () => {
-    const storage = deviceWithSession();
+    const storage = new MapStorage(); // Supabase removed the saved session
     const auth: AuthLike = { getSession: async () => ({ data: { session: null }, error: null }) };
     const r = await startupSession(auth, { online: true, stored: () => storedSession(storage) });
     expect(r.session).toBeNull();
+    expect(r.nobodySignedIn).toBe(true);
+  });
+
+  it("a network failure with a saved sign-in is never taken as signed out", async () => {
+    const storage = deviceWithSession();
+    const auth: AuthLike = {
+      getSession: async () => ({ data: { session: null }, error: { name: "AuthRetryableFetchError" } }),
+    };
+    const r = await startupSession(auth, { online: true, stored: () => storedSession(storage) });
+    expect(r.nobodySignedIn).toBeFalsy();
   });
 
   it("a confirmed session wins over the saved one", async () => {

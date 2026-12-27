@@ -86,6 +86,12 @@ side, **Keep this device's** (written next, again conditional on the server
 version shown) or **Keep the other** (the local change is dropped). Deletions
 of sets are not version-checked.
 
+Each entry also remembers the version this device last sent. If a send
+landed but its reply was lost (or it ran past its time limit and landed
+later), and the record was edited again, the server's copy equals that
+version: it is treated as unchanged and the edit goes through the
+conditional update, rather than being reported as a clash.
+
 When a send succeeds while the same record was edited again, the newer edit stays queued with its queue time restarted at that moment, so the device's own earlier save is never reported as a clash.
 
 Limits: the "changed after it was queued" check compares the server's clock with the
@@ -101,6 +107,7 @@ between the read and the write.
   account's own, and Supabase row-level security rejects anything else.
 - Signing out with unsynced changes asks first: **Stay signed in**, **Sign out, keep for later** (they sync when that account signs in again) or **Sign out and delete**.
 - Signing out works offline: if the server sign-out fails or takes more than 4 seconds, the app signs out on this device only and checks the saved token is gone, so the next launch opens signed out.
+- When the app opens and finds nobody signed in (no session and none saved on the device, not a network failure), it removes any saved reads left behind. Unsynced changes stay.
 - Deleting the account removes its saved reads and unsynced changes from the device. Any other sign-out (an expired session, another tab) removes the saved reads and keeps unsynced changes for when that account returns.
 
 Demo mode keeps everything in the browser already and needs none of this.
