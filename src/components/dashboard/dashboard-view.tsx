@@ -121,7 +121,7 @@ export function DashboardView() {
       <DashboardScene state={scene} />
       {header}
       {/* Room for the scene: the first panel rises over its lower part. */}
-      <div aria-hidden="true" className="h-[14svh] max-h-40 min-h-20 lg:h-48" />
+      <div aria-hidden="true" className="h-[21svh] max-h-48 min-h-24 lg:h-56" />
       {content}
       {/* On phones the layout control sits after the content, out of the way of today's actions. */}
       {data ? (

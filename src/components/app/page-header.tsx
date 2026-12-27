@@ -29,7 +29,7 @@ export function PageHeader({
     <header className={cn("mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="flex min-w-0 flex-col gap-1.5">
         {eyebrow ? (
-          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle [.scene-header_&]:text-muted">
+          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle [.scene-header_&]:text-foreground">
             {eyebrow}
           </div>
         ) : null}

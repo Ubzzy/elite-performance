@@ -345,8 +345,8 @@
 :root {
   /* Dark top for the bar and greeting, then the photo, then the page. */
   --scene-veil:
-    linear-gradient(180deg, rgb(12 11 10 / 0.72) 0%, rgb(12 11 10 / 0.25) 30%, rgb(12 11 10 / 0) 46%),
-    linear-gradient(180deg, transparent 58%, var(--background) 97%);
+    linear-gradient(180deg, rgb(12 11 10 / 0.8) 0%, rgb(12 11 10 / 0.5) 38%, rgb(12 11 10 / 0) 56%),
+    linear-gradient(180deg, transparent 72%, var(--background) 100%);
   --glass-fill: color-mix(in oklab, var(--surface) 56%, transparent);
   --glass-fill-strong: color-mix(in oklab, var(--surface) 64%, transparent);
   --glass-edge: rgb(255 255 255 / 0.12);
