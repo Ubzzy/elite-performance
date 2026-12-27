@@ -3,6 +3,7 @@
 import { AlertTriangle, ArrowRight, CalendarDays, CircleX, Info, Trophy } from "lucide-react";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { DifficultyBadge, EquipmentBadges } from "@/components/exercise-library/badges";
 import type { PlanAppearance } from "@/components/exercise-library/filter";
 import { HIGHLIGHT_FILL, MuscleMap } from "@/components/muscle-map/muscle-map";
@@ -125,6 +126,7 @@ function ExerciseDetailBody({
   planAppearances?: PlanAppearance[];
 }) {
   const { profile } = useDataStore();
+  const liftUnits = useLiftUnits(profile?.units);
   const opts = { equipment: profile?.equipment ?? [], limitations: profile?.limitations ?? [] };
   const flagged = exercise.avoidWith.filter((l) => profile?.limitations.includes(l));
   const mistakes = exercise.commonMistakes ?? [];
@@ -201,7 +203,7 @@ function ExerciseDetailBody({
         </section>
       ) : null}
 
-      <HistorySection exercise={exercise} units={profile?.units ?? "metric"} />
+      <HistorySection exercise={exercise} units={liftUnits} />
 
       {subs.length > 0 ? (
         <section aria-labelledby="ex-subs">

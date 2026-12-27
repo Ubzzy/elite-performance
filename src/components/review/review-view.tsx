@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { PageHeader } from "@/components/app/page-header";
 import { shortDate } from "@/components/charts/theme";
 import { Button } from "@/components/ui/button";
@@ -166,6 +167,7 @@ function ReviewContent({
   const review = React.useMemo(() => weeklyReview(ctx, week === "last" ? 1 : 0), [ctx, week]);
   const { snapshot } = review;
   const units = ctx.profile.units;
+  const liftUnits = useLiftUnits(units);
   const range = `${shortDate(snapshot.week.start)} – ${shortDate(snapshot.week.end)}`;
   // On the last day the week can still be logged, so it isn't called finished.
   const status = !snapshot.complete
@@ -195,12 +197,12 @@ function ReviewContent({
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
-          <BriefCard review={review} units={units} />
+          <BriefCard review={review} units={liftUnits} />
           <NextWeekCard review={review} ctx={ctx} onChanged={onChanged} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
           <CoverageCard rows={review.coverage} complete={snapshot.complete} hasPlan={!!ctx.program} />
-          <StrengthCard review={review} units={units} />
+          <StrengthCard review={review} units={liftUnits} />
           <NutritionRecoveryCard review={review} units={units} />
         </div>
       </div>

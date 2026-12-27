@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -141,7 +142,7 @@ interface Slot {
 function LoggerInner({ initial }: { initial: Loaded }) {
   const store = useStore();
   const { profile } = useDataStore();
-  const units = profile?.units ?? "metric";
+  const units = useLiftUnits(profile?.units);
   const toast = useToast();
   const router = useRouter();
   const sync = useWorkoutSync(store);

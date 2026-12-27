@@ -3,6 +3,7 @@
 import { BarChart3 } from "lucide-react";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { CalendarHeatmap, type HeatmapDay } from "@/components/charts/calendar-heatmap";
 import { compactNumber, shortDate } from "@/components/charts/theme";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -46,6 +47,8 @@ function firstLast(metrics: BodyMetric[], key: "weightKg" | "waistCm", r: { from
 
 export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: OverviewTabProps) {
   const units = profile.units;
+  // Training volume follows the lifting-units choice; body measurements follow the general setting.
+  const liftUnits = useLiftUnits(units);
   const inR = sessions.filter((s) => inRange(sessionLocalDate(s), range));
   const earliestSession = sessions.map(sessionLocalDate).sort()[0] ?? null;
   // Compare with the previous period only when training history reaches back that far.
@@ -99,7 +102,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
       previous = Math.round(
         fromKg(
           ps.reduce((v, s) => v + sessionVolumeKg(s.sets), 0),
-          units,
+          liftUnits,
         ),
       );
     }
@@ -107,7 +110,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
       week: b.to,
       from: b.from,
       days: b.days,
-      volume: Math.round(fromKg(kg, units)),
+      volume: Math.round(fromKg(kg, liftUnits)),
       previous,
       sets: ss.reduce((n, s) => n + workingSets(s.sets).length, 0),
       sessions: ss.length,
@@ -138,7 +141,7 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
     });
   }
   const trainedDays = days.filter((d) => d.value > 0).length;
-  const wl = unitLabels(units).weight;
+  const wl = unitLabels(liftUnits).weight;
   const noComparison = range.previous
     ? `Comparison needs ${RANGE_LABEL[range.key].toLowerCase()} of earlier history`
     : undefined;
@@ -210,9 +213,9 @@ export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: 
           <Stat
             label="Total volume"
             value={
-              Math.round(fromKg(volume, units)) >= 100_000
-                ? compactNumber(Math.round(fromKg(volume, units)))
-                : groupThousands(Math.round(fromKg(volume, units)))
+              Math.round(fromKg(volume, liftUnits)) >= 100_000
+                ? compactNumber(Math.round(fromKg(volume, liftUnits)))
+                : groupThousands(Math.round(fromKg(volume, liftUnits)))
             }
             unit={wl}
             delta={

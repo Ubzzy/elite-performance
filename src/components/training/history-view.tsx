@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export function HistoryView() {
 function SessionList() {
   const store = useStore();
   const { profile } = useDataStore();
-  const units = profile?.units ?? "metric";
+  const units = useLiftUnits(profile?.units);
   const [limit, setLimit] = React.useState(PAGE);
   const data = useAsync(() => store.listSessions({ limit: limit + 1 }), [store, limit]);
   const sessions = data.data?.slice(0, limit) ?? [];
@@ -172,7 +173,7 @@ function SessionRow({ item, units }: { item: SessionWithSets; units: UnitSystem 
 function SessionDetail({ sessionId, startEditing }: { sessionId: string; startEditing: boolean }) {
   const store = useStore();
   const { profile } = useDataStore();
-  const units = profile?.units ?? "metric";
+  const units = useLiftUnits(profile?.units);
   const toast = useToast();
   const router = useRouter();
   const data = useAsync(() => store.getSession(sessionId), [store, sessionId]);

@@ -3,6 +3,7 @@
 import { ChevronDown, Medal, Trophy } from "lucide-react";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { shortDate } from "@/components/charts/theme";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -58,7 +59,7 @@ function dayHeading(date: string, today: string): string {
 }
 
 export function RecordsTab({ profile, range, today, sessions }: RecordsTabProps) {
-  const units = profile.units;
+  const units = useLiftUnits(profile.units);
   const events = React.useMemo(() => recordTimeline(sessions, sessionLocalDate), [sessions]);
   const exercises = React.useMemo(
     () => [...new Set(events.map((e) => e.exerciseId))].sort((a, b) => nameOf(a).localeCompare(nameOf(b))),

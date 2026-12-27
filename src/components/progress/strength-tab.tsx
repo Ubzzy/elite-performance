@@ -3,6 +3,7 @@
 import { Dumbbell, TrendingUp, TriangleAlert } from "lucide-react";
 import * as React from "react";
 
+import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { shortDate } from "@/components/charts/theme";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -34,7 +35,7 @@ export interface StrengthTabProps {
 const nameOf = (id: string) => getExercise(id)?.name ?? id;
 
 export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
-  const units = profile.units;
+  const units = useLiftUnits(profile.units);
   const options = React.useMemo(() => frequentExercises(sessions, 1), [sessions]);
   const defaultId = React.useMemo(
     () =>
