@@ -45,7 +45,11 @@ export function ModuleCard({
     <Card
       className={cn(
         "flex h-full min-w-0 flex-col",
-        glass ? (hero ? "glass-hero rounded-2xl" : "glass-panel rounded-2xl") : hero && "bg-surface-2",
+        glass
+          ? hero
+            ? "glass-hero relative rounded-2xl"
+            : "glass-panel rounded-2xl"
+          : hero && "bg-surface-2",
         className,
       )}
     >
@@ -54,7 +58,8 @@ export function ModuleCard({
           className={cn(
             "flex items-center justify-between gap-2 px-5 pt-5 pb-2 @max-3xs/card:px-4 @max-3xs/card:pt-4",
             glass && "px-6 pt-6 @max-3xs/card:px-4 @max-3xs/card:pt-4",
-            glass && hero && "pb-0",
+            // The hero's one link sits in its corner, so the title starts at the top.
+            glass && hero && "absolute top-3 right-4 z-10 p-0 @max-3xs/card:p-0",
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -87,6 +92,7 @@ export function ModuleCard({
           className={cn(
             "@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4",
             glass && "px-6 pb-6 @max-3xs/card:px-4 @max-3xs/card:pb-4",
+            glass && hero && "pt-6",
           )}
         >
           {children}

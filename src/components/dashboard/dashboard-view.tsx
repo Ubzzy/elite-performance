@@ -84,6 +84,9 @@ export function DashboardView() {
       eyebrow={longDate(now)}
       title={`${greeting(now)}${name ? `, ${name}` : ""}`}
       actionsClassName="hidden sm:flex"
+      // Over the scene: a quieter greeting, so today's panel and Start fit on the first screen.
+      className="scene-header mb-0"
+      titleClassName="text-[1.75rem] sm:text-[2.25rem]"
       actions={
         <Button variant="secondary" size="sm" onClick={() => setCustomizing(true)} disabled={!data}>
           <SlidersHorizontal aria-hidden="true" />
@@ -119,7 +122,7 @@ export function DashboardView() {
       <DashboardScene state={scene} />
       {header}
       {/* Room for the scene: the first panel rises over its lower part. */}
-      <div aria-hidden="true" className="h-[22svh] max-h-56 min-h-28 lg:h-52" />
+      <div aria-hidden="true" className="h-[14svh] max-h-40 min-h-20 lg:h-48" />
       {content}
       {/* On phones the layout control sits after the content, out of the way of today's actions. */}
       {data ? (

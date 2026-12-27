@@ -267,6 +267,7 @@ export function TodayWorkoutCard({
     </p>
   ) : null;
 
+  const numbersFirst = inScene && !inProgress && day?.kind !== "training";
   let body: React.ReactNode;
   if (inProgress) {
     const logged = workingSets(inProgress.sets).length;
@@ -450,6 +451,8 @@ export function TodayWorkoutCard({
               : "Today is for recovery. A walk and a few minutes of mobility are plenty."}
           </p>
         </div>
+        {/* Over the scene, a rest day's numbers come before the optional extras. */}
+        {numbersFirst && status ? <StatusBand {...status} className="sm:hidden" /> : null}
         <div className={cn("grid grid-cols-1 @xl:grid-cols-2", inScene ? "gap-2" : "gap-3")}>
           {next ? (
             <Link
@@ -504,7 +507,7 @@ export function TodayWorkoutCard({
   return (
     <ModuleCard title="Today's training" icon={Dumbbell} link={link} hero className={className}>
       {body}
-      {status ? <StatusBand {...status} className="mt-5 sm:hidden" /> : null}
+      {status && !numbersFirst ? <StatusBand {...status} className="mt-5 sm:hidden" /> : null}
     </ModuleCard>
   );
 }
