@@ -10,6 +10,7 @@ import { AppSkeleton } from "./app-skeleton";
 import { DemoBanner } from "./demo-banner";
 import { Wordmark } from "./logo";
 import { MobileHeader, MobileTabBar } from "./mobile-nav";
+import { sceneKind } from "./scene-paths";
 import { Sidebar } from "./sidebar";
 import { SyncStatus } from "./sync-status";
 
@@ -69,21 +70,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // A running workout gets the whole phone screen: no top bar, tab bar or demo strip.
   const focus = pathname.startsWith(WORKOUT_PATH);
-  const scene = pathname === "/app";
+  const scene = sceneKind(pathname);
 
   return (
     <div className={cn("min-h-dvh", focus && "max-md:[--tabbar-height:0px]")}>
       <Sidebar />
       <div className="relative flex min-h-dvh flex-col md:pl-[var(--sidebar-width)]">
-        {/* The dashboard draws its scene here, full width behind the header. */}
+        {/* The dashboard and the training plan draw their scene here, full width behind the header. */}
         {scene ? (
           <div
-            id="dashboard-scene"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[min(62svh,560px)] overflow-hidden md:left-[var(--sidebar-width)] lg:h-[600px]"
+            id="page-scene"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 top-0 overflow-hidden md:left-[var(--sidebar-width)]",
+              scene === "dashboard"
+                ? "h-[min(62svh,560px)] lg:h-[600px]"
+                : "h-[min(56svh,500px)] lg:h-[480px]",
+            )}
           />
         ) : null}
         {focus ? null : <MobileHeader />}
-        {mode === "demo" && !focus ? <DemoBanner glass={scene} /> : null}
+        {mode === "demo" && !focus ? <DemoBanner glass={scene !== null} /> : null}
         <SyncStatus hidden={focus} />
         <main
           id="main-content"

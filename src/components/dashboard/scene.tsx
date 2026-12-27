@@ -11,7 +11,7 @@ import type { MuscleGroup, PlanDay, TrainingPlan } from "@/lib/types";
  * graded in the brand's ember colours and matched to the day (training or rest).
  * Decorative (aria-hidden): the panels over it carry the words.
  *
- * Rendered into the app shell's #dashboard-scene slot so it can sit behind the
+ * Rendered into the app shell's #page-scene slot so it can sit behind the
  * header, full width, while the dashboard's own content stays in flow. Photo
  * credits and licences: docs/CREDITS.md.
  */
@@ -89,20 +89,26 @@ export function sceneFor(plan: TrainingPlan | null, now: Date, inProgressDayKey?
 
 const noSubscribe = () => () => undefined;
 
-export function DashboardScene({ state }: { state: SceneState }) {
+/**
+ * Draws the scene into the app shell's slot. `offset` moves the photo further
+ * down on phones, for a page with more text over the top (the training plan's
+ * tabs and title).
+ */
+export function PageScene({ state, offset = 0 }: { state: SceneState; offset?: number }) {
   const slot = React.useSyncExternalStore(
     noSubscribe,
-    () => document.getElementById("dashboard-scene"),
+    () => document.getElementById("page-scene"),
     () => null,
   );
   if (!slot) return null;
-  return createPortal(<ScenePhotoLayer state={state} />, slot);
+  return createPortal(<ScenePhotoLayer state={state} offset={offset} />, slot);
 }
 
-export function ScenePhotoLayer({ state }: { state: SceneState }) {
+export function ScenePhotoLayer({ state, offset = 0 }: { state: SceneState; offset?: number }) {
   const layout = PHOTO_LAYOUT[state.photo];
   const vars = {
-    "--scene-photo-top": `${layout.top}px`,
+    // The quiet rest photo has no one in it, so it can start at the top.
+    "--scene-photo-top": `${layout.top > 0 ? layout.top + offset : 0}px`,
     "--scene-photo-pos": layout.phone,
     "--scene-photo-pos-lg": layout.desktop,
   } as React.CSSProperties;
@@ -124,4 +130,12 @@ export function ScenePhotoLayer({ state }: { state: SceneState }) {
       <div className="absolute inset-0" style={{ background: "var(--scene-veil)" }} />
     </div>
   );
+}
+
+/**
+ * A small crop of a day's photo for a row in a list (the training week),
+ * centred on its subject. Loaded lazily; about 6 KB each.
+ */
+export function photoThumb(photo: ScenePhoto): string {
+  return `/scene/${photo}-thumb.webp`;
 }

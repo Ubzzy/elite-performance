@@ -1,9 +1,10 @@
 "use client";
 
-import { CheckCircle2, ChevronDown, Clock, Info, Play } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Clock, Info, Play } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { photoThumb, type ScenePhoto } from "@/components/dashboard/scene";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getExercise } from "@/lib/domain/training";
@@ -20,6 +21,11 @@ export interface PlanDayCardProps {
   /** Hide the start link (e.g. when previewing a plan that isn't active yet). */
   canStart: boolean;
   onShowExercise: (id: string) => void;
+  /**
+   * A narrow slice of the day's photo at the start of the row (push, pull, legs
+   * or the quiet gym), so the week reads at a glance. Leave out for no photo.
+   */
+  photo?: ScenePhoto | null;
 }
 
 export function PlanDayCard({
@@ -29,6 +35,7 @@ export function PlanDayCard({
   defaultOpen = false,
   canStart,
   onShowExercise,
+  photo = null,
 }: PlanDayCardProps) {
   const [open, setOpen] = React.useState(defaultOpen);
   const panelId = React.useId();
@@ -36,38 +43,74 @@ export function PlanDayCard({
   const kindVariant =
     day.kind === "training" ? "accent" : day.kind === "active_recovery" ? "secondary" : "neutral";
 
-  const header = (
-    <>
-      <div className="flex w-14 shrink-0 flex-col items-start">
-        <span
-          className={cn(
-            "text-xs font-semibold uppercase tracking-[0.1em]",
-            isToday ? "text-accent-ink" : "text-muted",
-          )}
-        >
-          {weekdayLabel(day.weekday, "short")}
-        </span>
-        {isToday ? <span className="text-xs font-medium text-accent-ink">Today</span> : null}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-foreground">{day.title}</span>
-          <Badge variant={kindVariant}>{DAY_KIND_LABELS[day.kind]}</Badge>
-          {doneThisWeek ? (
-            <Badge variant="success">
-              <CheckCircle2 aria-hidden="true" />
-              Done
-            </Badge>
-          ) : null}
-        </div>
-        <p className="mt-0.5 text-sm text-muted">{day.focus}</p>
-      </div>
-      {day.estimatedMinutes > 0 ? (
-        <span className="tabular hidden shrink-0 items-center gap-1 text-sm text-muted sm:inline-flex">
-          <Clock className="size-4" aria-hidden="true" />
-          {formatMinutes(day.estimatedMinutes)}
+  const quiet = day.kind !== "training";
+  const slice = photo ? (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "relative w-14 shrink-0 self-stretch overflow-hidden rounded-l-xl bg-[#0c0b0a]",
+        isToday && "w-16",
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- a 144 px webp, stored for offline use */}
+      <img
+        src={photoThumb(photo)}
+        alt=""
+        width={144}
+        height={240}
+        loading="lazy"
+        decoding="async"
+        className={cn(
+          "absolute inset-0 h-full w-full object-cover object-[50%_30%]",
+          quiet && "opacity-45",
+          doneThisWeek && "opacity-40 grayscale-[0.4]",
+        )}
+      />
+      {doneThisWeek ? (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex size-7 items-center justify-center rounded-full bg-success text-white shadow-md">
+            <Check className="size-4" strokeWidth={3} />
+          </span>
         </span>
       ) : null}
+    </span>
+  ) : null;
+
+  const header = (
+    <>
+      {slice}
+      <div className={cn("flex min-w-0 flex-1 items-center gap-3", photo ? "py-3" : null)}>
+        <div className={cn("flex shrink-0 flex-col items-start", photo ? "w-11" : "w-14")}>
+          <span
+            className={cn(
+              "text-xs font-semibold uppercase tracking-[0.1em]",
+              isToday ? "text-accent-ink" : "text-muted",
+            )}
+          >
+            {weekdayLabel(day.weekday, "short")}
+          </span>
+          {isToday ? <span className="text-xs font-medium text-accent-ink">Today</span> : null}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-foreground">{day.title}</span>
+            <Badge variant={kindVariant}>{DAY_KIND_LABELS[day.kind]}</Badge>
+            {doneThisWeek ? (
+              <Badge variant="success">
+                <CheckCircle2 aria-hidden="true" />
+                Done
+              </Badge>
+            ) : null}
+          </div>
+          <p className="mt-0.5 text-sm text-muted">{day.focus}</p>
+        </div>
+        {day.estimatedMinutes > 0 ? (
+          <span className="tabular hidden shrink-0 items-center gap-1 text-sm text-muted sm:inline-flex">
+            <Clock className="size-4" aria-hidden="true" />
+            {formatMinutes(day.estimatedMinutes)}
+          </span>
+        ) : null}
+      </div>
     </>
   );
 
@@ -76,6 +119,8 @@ export function PlanDayCard({
       className={cn(
         "rounded-xl transition-colors",
         isToday ? "bg-surface-2" : "bg-surface",
+        // Today stands out in the week: an accent edge around the row.
+        isToday && photo && "ring-2 ring-accent/70",
       )}
     >
       {expandable ? (
@@ -84,7 +129,10 @@ export function PlanDayCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((o) => !o)}
-          className="flex min-h-16 w-full items-center gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className={cn(
+            "flex min-h-16 w-full items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            photo ? "pr-4" : "px-4 py-3",
+          )}
         >
           {header}
           <ChevronDown
@@ -97,7 +145,7 @@ export function PlanDayCard({
           <span className="sr-only">{open ? "Hide exercises" : "Show exercises"}</span>
         </button>
       ) : (
-        <div className="flex min-h-16 items-center gap-3 px-4 py-3">{header}</div>
+        <div className={cn("flex min-h-16 items-center gap-3", photo ? "pr-4" : "px-4 py-3")}>{header}</div>
       )}
 
       {expandable && open ? (

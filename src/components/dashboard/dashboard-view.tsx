@@ -38,7 +38,7 @@ import { InsightCard } from "./insight-card";
 import { DASHBOARD_GRID, moduleSpans } from "./layout";
 import { loadDashboard, type DashboardData } from "./load-dashboard";
 import { NutritionCard } from "./nutrition-card";
-import { DashboardScene, SceneContext, sceneFor, type SceneState } from "./scene";
+import { PageScene, SceneContext, sceneFor, type SceneState } from "./scene";
 import { ReadinessCard } from "./readiness-card";
 import { StrengthCard } from "./strength-card";
 import { TodayWorkoutCard } from "./today-workout-card";
@@ -118,7 +118,7 @@ export function DashboardView() {
 
   return (
     <SceneContext.Provider value>
-      <DashboardScene state={scene} />
+      <PageScene state={scene} />
       {header}
       {/* Room for the scene: the first panel rises over its lower part. */}
       <div aria-hidden="true" className="h-[max(2.5rem,calc(52svh-17.75rem))] max-h-44 lg:h-56" />

@@ -9,12 +9,21 @@ import {
   PlayCircle,
   RefreshCw,
   RotateCcw,
+  Settings2,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
 import { PageHeader } from "@/components/app/page-header";
+import {
+  PageScene,
+  SceneContext,
+  photoForDay,
+  sceneFor,
+  useInScene,
+  type SceneState,
+} from "@/components/dashboard/scene";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,9 +73,21 @@ export function PlanView() {
     return { program, sessions };
   }, [store]);
 
+  const now = useNow(60_000);
+  const program = data.data?.program ?? null;
+  const inProgress =
+    program && now > 0 ? findInProgressSession(data.data?.sessions ?? [], new Date(now)) : null;
+  // Today's photo, as on the dashboard; the quiet gym while loading, paused or with no plan.
+  const scene: SceneState =
+    program && now > 0 && !program.pausedAt
+      ? sceneFor(program.plan, new Date(now), inProgress?.session.dayKey)
+      : { mood: "idle", photo: "rest" };
+
   return (
-    <>
-      <TrainingNav />
+    <SceneContext.Provider value>
+      {/* The tabs and title sit lower here than the dashboard's greeting, so the photo starts lower too. */}
+      <PageScene state={scene} offset={70} />
+      <TrainingNav className="on-scene" />
       {data.loading && !data.data ? (
         <LoadingBlock label="Loading your training plan" rows={5} />
       ) : data.error && !data.data ? (
@@ -92,7 +113,7 @@ export function PlanView() {
           }
         />
       )}
-    </>
+    </SceneContext.Provider>
   );
 }
 
@@ -143,6 +164,8 @@ function NoProgram({ profile, onActivated }: { profile: Profile; onActivated: ()
         eyebrow="Suggested plan"
         title={preview.name}
         description="Built from your profile. Review the week, then activate it to start logging."
+        className="scene-header on-scene"
+        titleClassName="text-[1.75rem] sm:text-[2.25rem]"
         actions={
           <Button size="lg" onClick={activate} loading={busy}>
             <Sparkles aria-hidden="true" />
@@ -232,7 +255,7 @@ function ActivePlan({
   }
 
   const manage = (
-    <Card>
+    <Card id="manage-program" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>Manage program</CardTitle>
         <CardDescription>
@@ -245,6 +268,15 @@ function ActivePlan({
           <Pencil aria-hidden="true" />
           Edit plan
         </Link>
+        <Button
+          variant="secondary"
+          block
+          onClick={() => setRegenMode("regenerate")}
+          disabled={!profile || busy !== null}
+        >
+          <RefreshCw aria-hidden="true" />
+          Regenerate plan
+        </Button>
         {paused ? (
           <Button block onClick={() => void setPaused(false)} loading={busy === "resume"}>
             <PlayCircle aria-hidden="true" />
@@ -278,19 +310,22 @@ function ActivePlan({
         eyebrow={plan.splitName}
         title="This week"
         description={plan.name}
+        className="scene-header on-scene mb-0"
+        titleClassName="text-[1.75rem] sm:text-[2.25rem]"
+        // Editing and regenerating sit in Manage program, out of Start's way; this jumps there.
+        actionsClassName="hidden sm:flex"
         actions={
-          <>
-            <Link href="/app/training/edit" className={buttonVariants({ variant: "secondary" })}>
-              <Pencil aria-hidden="true" />
-              Edit plan
-            </Link>
-            <Button variant="secondary" onClick={() => setRegenMode("regenerate")} disabled={!profile}>
-              <RefreshCw aria-hidden="true" />
-              Regenerate plan
-            </Button>
-          </>
+          <a
+            href="#manage-program"
+            className={buttonVariants({ variant: "ghost", size: "sm", className: "text-foreground" })}
+          >
+            <Settings2 aria-hidden="true" />
+            Manage plan
+          </a>
         }
       />
+      {/* Room for the scene: today's panel rises over its lower part. */}
+      <div aria-hidden="true" className="h-[max(1.5rem,calc(56svh-22rem))] max-h-40 lg:h-32" />
       {paused && program.pausedAt ? (
         <section
           aria-label="Program paused"
@@ -535,15 +570,28 @@ function HeroLayout({
   detail: string;
   action: React.ReactNode;
 }) {
+  const inScene = useInScene();
   return (
     <section
       aria-label="Today"
-      className="relative mb-6 overflow-hidden rounded-xl bg-surface-2 p-5 sm:p-6"
+      className={cn(
+        "relative mb-6 overflow-hidden p-5 sm:p-6",
+        inScene ? "glass-hero rounded-2xl" : "rounded-xl bg-surface-2",
+      )}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">{eyebrow}</p>
-          <h2 className="mt-1 font-display text-[1.6rem] leading-[1.02] font-bold text-foreground sm:text-[1.875rem]">{title}</h2>
+          <h2
+            className={cn(
+              "mt-1 font-display font-bold text-foreground",
+              inScene
+                ? "text-[2rem] leading-[0.95] uppercase text-balance sm:text-[2.5rem]"
+                : "text-[1.6rem] leading-[1.02] sm:text-[1.875rem]",
+            )}
+          >
+            {title}
+          </h2>
           <p className="mt-1 max-w-xl text-sm text-muted">{detail}</p>
         </div>
         <div className="shrink-0 [&>a]:w-full sm:[&>a]:w-auto">{action}</div>
@@ -573,6 +621,7 @@ function PlanBody({
   sidebar?: React.ReactNode;
 }) {
   const now = useNow(60_000);
+  const inScene = useInScene();
   const todayWeekday = now > 0 ? new Date(now).getDay() : -1;
   const doneKeys = React.useMemo(
     () =>
@@ -615,6 +664,7 @@ function PlanBody({
               doneThisWeek={doneKeys.has(d.key)}
               canStart={canStart}
               onShowExercise={onShowExercise}
+              photo={inScene ? (d.kind === "training" ? photoForDay(d) : "rest") : null}
             />
           ))}
         </ul>

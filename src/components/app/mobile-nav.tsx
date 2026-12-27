@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { Wordmark } from "./logo";
 import { isActivePath, MOBILE_COACH, MOBILE_TABS } from "./nav-config";
+import { sceneKind } from "./scene-paths";
 
 /** Sticky top bar on small screens: wordmark, coach and settings. */
 export function MobileHeader() {
@@ -20,7 +21,7 @@ export function MobileHeader() {
       className={cn(
         "pt-safe sticky top-0 z-30 backdrop-blur-md md:hidden",
         // Over the dashboard's scene the bar is glass, so the scene runs behind it.
-        pathname === "/app" ? "on-scene bg-background/35 backdrop-saturate-150" : "bg-background/90",
+        sceneKind(pathname) ? "on-scene bg-background/35 backdrop-saturate-150" : "bg-background/90",
       )}
     >
       <div className="flex h-14 items-center justify-between px-4">

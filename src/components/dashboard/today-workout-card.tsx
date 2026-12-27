@@ -302,7 +302,8 @@ export function TodayWorkoutCard({
           </Link>
         </div>
         {planned && planned.exercises.length > 0 ? (
-          <div className="hidden @md:block">
+          // Over the scene the list waits for two columns, so the numbers stay on a phone's first screen.
+          <div className={inScene ? "hidden @xl:block" : "hidden @md:block"}>
             <ExerciseList day={planned} />
           </div>
         ) : null}

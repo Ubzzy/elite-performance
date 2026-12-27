@@ -359,7 +359,8 @@
     linear-gradient(180deg, rgb(12 11 10 / 0.86) 0px, rgb(12 11 10 / 0.74) 190px, rgb(12 11 10 / 0) 280px),
     linear-gradient(180deg, transparent 93%, var(--background) 100%);
   --glass-fill: color-mix(in oklab, var(--surface) 70%, transparent);
-  --glass-fill-strong: color-mix(in oklab, var(--surface) 78%, transparent);
+  /* Near solid on paper, so the photo's edge does not show through as a line. */
+  --glass-fill-strong: color-mix(in oklab, var(--surface) 95%, transparent);
   --glass-edge: rgb(255 255 255 / 0.95);
   --glass-line: rgb(70 45 20 / 0.07);
   --glass-shadow: rgb(90 55 20 / 0.18);
@@ -371,7 +372,8 @@
       linear-gradient(180deg, rgb(12 11 10 / 0.86) 0px, rgb(12 11 10 / 0.74) 190px, rgb(12 11 10 / 0) 280px),
       linear-gradient(180deg, transparent 93%, var(--background) 100%);
     --glass-fill: color-mix(in oklab, var(--surface) 70%, transparent);
-    --glass-fill-strong: color-mix(in oklab, var(--surface) 78%, transparent);
+    /* Near solid on paper, so the photo's edge does not show through as a line. */
+    --glass-fill-strong: color-mix(in oklab, var(--surface) 95%, transparent);
     --glass-edge: rgb(255 255 255 / 0.95);
     --glass-line: rgb(70 45 20 / 0.07);
     --glass-shadow: rgb(90 55 20 / 0.18);
