@@ -321,6 +321,7 @@ export function ExerciseCard({
               weightStep={step}
               weightStart={weightStart(exercise, units)}
               showLoad={load}
+              plates={!!exercise?.equipment.includes("barbell")}
               showRir={effort}
               repsUnit={unit}
               status={statusOf(set.id)}

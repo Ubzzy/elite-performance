@@ -11,6 +11,8 @@ import type { SaveStatus } from "@/lib/training/use-workout-sync";
 import type { UnitSystem, WorkoutSet } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { PlateLine } from "./plate-calculator";
+
 export interface SetRowProps {
   set: WorkoutSet;
   /** "1", "2"… for working sets, "W" for warm-ups. */
@@ -40,6 +42,8 @@ export interface SetRowProps {
   onExpand?: () => void;
   /** In compact mode, show the reps-in-reserve picker under the row (the set just logged). */
   rirInline?: boolean;
+  /** Barbell exercise: show the plates per side under the weight field. */
+  plates?: boolean;
 }
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4] as const;
@@ -108,6 +112,7 @@ export const SetRow = React.memo(function SetRow({
   compact = false,
   onExpand,
   rirInline = false,
+  plates = false,
 }: SetRowProps) {
   const weightUnit = unitLabels(units).weight;
   const setName = set.isWarmup ? "warm-up set" : `set ${label}`;
@@ -351,6 +356,14 @@ export const SetRow = React.memo(function SetRow({
             placeholder={repsUnit === "min" ? "Min" : "Reps"}
           />
         </div>
+        {showLoad && plates ? (
+          <PlateLine
+            weight={set.weightKg === null ? null : fromKg(set.weightKg, units)}
+            units={units}
+            exerciseName={exerciseName}
+            onUseWeight={(w) => onChange({ weightKg: toKg(w, units) })}
+          />
+        ) : null}
         <button
           type="button"
           onClick={onToggleComplete}
