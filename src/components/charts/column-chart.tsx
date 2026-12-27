@@ -4,6 +4,7 @@ import * as React from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 
 import { ChartFrame } from "./chart-frame";
+import { ChartTable, useChartTableToggle } from "./chart-table";
 import { ChartTooltip } from "./chart-tooltip";
 import { axisTick, CHART, compactNumber, toneColor, type ChartTone } from "./theme";
 
@@ -29,6 +30,8 @@ export interface ColumnChartProps {
   rowTone?: (row: Record<string, unknown>) => ChartTone | undefined;
   footer?: (row: Record<string, unknown>) => React.ReactNode;
   categoryWidth?: number;
+  /** Heading of the first column in the table view. */
+  categoryLabel?: string;
 }
 
 /** Column / bar chart with thin, rounded bars growing from one baseline. */
@@ -41,6 +44,7 @@ export function ColumnChart({
   orientation = "vertical",
   valueFormatter = (v) => compactNumber(v),
   categoryFormatter = (c) => c,
+  categoryLabel = "Item",
   reference,
   rowTone,
   footer,
@@ -64,71 +68,90 @@ export function ColumnChart({
     interval: 0 as const,
   };
 
-  return (
-    <ChartFrame height={height} label={label}>
-      <BarChart
-        data={data}
-        layout={horizontal ? "vertical" : "horizontal"}
-        margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
-        barGap={2}
-        barCategoryGap={horizontal ? 6 : "24%"}
-      >
-        <CartesianGrid vertical={horizontal} horizontal={!horizontal} stroke={CHART.grid} strokeWidth={1} />
-        {horizontal ? (
-          <>
-            <XAxis type="number" {...valueAxisProps} />
-            <YAxis type="category" width={categoryWidth} {...categoryAxisProps} />
-          </>
-        ) : (
-          <>
-            <XAxis {...categoryAxisProps} interval="preserveStartEnd" minTickGap={8} />
-            <YAxis width={52} {...valueAxisProps} />
-          </>
-        )}
-        <Tooltip
-          cursor={{ fill: "var(--surface-2)" }}
-          content={(props) => (
-            <ChartTooltip
-              active={props.active}
-              label={props.label}
-              payload={props.payload}
-              labelFormatter={(l) => categoryFormatter(l)}
-              valueFormatter={(v, k) => valueFormatter(v, k)}
-              footer={footer}
-            />
-          )}
+  const { asTable, toggle } = useChartTableToggle();
+  if (asTable)
+    return (
+      <div className="flex flex-col">
+        <ChartTable
+          caption={label}
+          rows={data}
+          categoryKey={categoryKey}
+          categoryLabel={categoryLabel}
+          columns={series.map((s) => ({ key: s.key, label: s.label }))}
+          formatCategory={categoryFormatter}
+          formatValue={valueFormatter}
         />
-        {series.map((s, i) => (
-          <Bar
-            key={s.key}
-            dataKey={s.key}
-            name={s.label}
-            fill={toneColor(s.tone)}
-            radius={radius}
-            maxBarSize={24}
-            animationDuration={500}
-          >
-            {i === 0 && rowTone
-              ? data.map((row, j) => <Cell key={j} fill={toneColor(rowTone(row) ?? s.tone)} />)
-              : null}
-          </Bar>
-        ))}
-        {reference ? (
-          <ReferenceLine
-            {...(horizontal ? { x: reference.value } : { y: reference.value })}
-            stroke={CHART.reference}
-            strokeWidth={1.5}
-            strokeDasharray="6 4"
-            ifOverflow="extendDomain"
-            label={{
-              value: `${reference.label} ${valueFormatter(reference.value, "reference")}`,
-              position: horizontal ? "insideTopRight" : "insideTopRight",
-              fill: CHART.reference,
-              fontSize: 11,
-            }}
+        {toggle}
+      </div>
+    );
+  return (
+    <div className="flex flex-col">
+      <ChartFrame height={height} label={label}>
+        <BarChart
+          data={data}
+          layout={horizontal ? "vertical" : "horizontal"}
+          margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
+          barGap={2}
+          barCategoryGap={horizontal ? 6 : "24%"}
+        >
+          <CartesianGrid vertical={horizontal} horizontal={!horizontal} stroke={CHART.grid} strokeWidth={1} />
+          {horizontal ? (
+            <>
+              <XAxis type="number" {...valueAxisProps} />
+              <YAxis type="category" width={categoryWidth} {...categoryAxisProps} />
+            </>
+          ) : (
+            <>
+              <XAxis {...categoryAxisProps} interval="preserveStartEnd" minTickGap={8} />
+              <YAxis width={52} {...valueAxisProps} />
+            </>
+          )}
+          <Tooltip
+            cursor={{ fill: "var(--surface-2)" }}
+            content={(props) => (
+              <ChartTooltip
+                active={props.active}
+                label={props.label}
+                payload={props.payload}
+                labelFormatter={(l) => categoryFormatter(l)}
+                valueFormatter={(v, k) => valueFormatter(v, k)}
+                footer={footer}
+              />
+            )}
           />
-        ) : null}
-      </BarChart>
-    </ChartFrame>
+          {series.map((s, i) => (
+            <Bar
+              key={s.key}
+              dataKey={s.key}
+              name={s.label}
+              fill={toneColor(s.tone)}
+              radius={radius}
+              maxBarSize={24}
+              animationDuration={500}
+            >
+              {i === 0 && rowTone
+                ? data.map((row, j) => <Cell key={j} fill={toneColor(rowTone(row) ?? s.tone)} />)
+                : null}
+            </Bar>
+          ))}
+          {reference ? (
+            <ReferenceLine
+              {...(horizontal ? { x: reference.value } : { y: reference.value })}
+              stroke={CHART.reference}
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+              ifOverflow="extendDomain"
+              label={{
+                value: `${reference.label} ${valueFormatter(reference.value, "reference")}`,
+                position: horizontal ? "insideTopRight" : "insideTopRight",
+                fill: CHART.reference,
+                fontSize: 11,
+              }}
+            />
+          ) : null}
+        </BarChart>
+      </ChartFrame>
+      {toggle}
+    </div>
   );
 }
