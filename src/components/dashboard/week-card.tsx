@@ -36,7 +36,10 @@ export function WeekCard({ snapshot, hasHistory, className }: WeekCardProps) {
         <div className="flex flex-col gap-3">
           <WeekStrip days={days} />
           <p className="text-sm text-muted">Log your first workout and your week fills in here.</p>
-          <Link href="/app/training" className={buttonVariants({ variant: "secondary", size: "sm", className: "w-fit" })}>
+          <Link
+            href="/app/training"
+            className={buttonVariants({ variant: "secondary", size: "sm", className: "w-fit" })}
+          >
             <Dumbbell aria-hidden="true" />
             Open training
           </Link>
@@ -47,7 +50,7 @@ export function WeekCard({ snapshot, hasHistory, className }: WeekCardProps) {
 
   const sessionsLine =
     tally.planned > 0
-      ? `${tally.completed} of ${tally.planned} planned sessions`
+      ? `${tally.completed} of ${tally.planned} planned`
       : plural(tally.completed, "session");
   const status = complete
     ? tally.missed > 0
@@ -71,7 +74,12 @@ export function WeekCard({ snapshot, hasHistory, className }: WeekCardProps) {
             <dd className="tabular font-semibold text-foreground">
               {sessionsLine}
               {status ? (
-                <span className={cn("block text-xs font-normal", tally.missed > 0 ? "text-warning" : "text-muted")}>
+                <span
+                  className={cn(
+                    "block text-xs font-normal",
+                    tally.missed > 0 ? "text-warning" : "text-muted",
+                  )}
+                >
                   {status}
                 </span>
               ) : null}

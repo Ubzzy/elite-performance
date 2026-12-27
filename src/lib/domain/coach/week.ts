@@ -7,7 +7,13 @@
  * week is never measured against a whole one.
  */
 import { readinessTrend } from "@/lib/domain/recovery";
-import { estimate1RM, getExercise, sessionVolumeKg, VOLUME_LANDMARKS, workingSets } from "@/lib/domain/training";
+import {
+  estimate1RM,
+  getExercise,
+  sessionVolumeKg,
+  VOLUME_LANDMARKS,
+  workingSets,
+} from "@/lib/domain/training";
 import {
   addExerciseGroupVolume,
   emptyGroupVolume,
@@ -196,7 +202,10 @@ export interface WeekSnapshot {
   previous: ReturnType<typeof sameDaysLastWeek>;
 }
 
-export function weekSnapshot(ctx: Pick<CoachContextData, "sessions" | "program" | "today">, weeksBack = 0): WeekSnapshot {
+export function weekSnapshot(
+  ctx: Pick<CoachContextData, "sessions" | "program" | "today">,
+  weeksBack = 0,
+): WeekSnapshot {
   const week = weekWindow(ctx.today, weeksBack);
   const days = weekDays(ctx, week);
   return {
@@ -450,7 +459,11 @@ function strengthTrends(ctx: CoachContextData, week: WeekWindow): StrengthTrend[
       earlier: prev.value,
       changePct,
       direction:
-        changePct >= REVIEW_RULES.strengthUp ? "up" : changePct <= REVIEW_RULES.strengthDown ? "down" : "steady",
+        changePct >= REVIEW_RULES.strengthUp
+          ? "up"
+          : changePct <= REVIEW_RULES.strengthDown
+            ? "down"
+            : "steady",
     });
   }
   return out.sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct)).slice(0, 3);
@@ -483,7 +496,9 @@ function consistency(ctx: CoachContextData, snap: WeekSnapshot): ConsistencyWeek
 
 function nutrition(ctx: CoachContextData, week: WeekWindow): NutritionReview {
   const enabled = ctx.profile.nutritionEnabled;
-  const entries = enabled ? ctx.foodEntries.filter((e) => e.eatenOn >= week.start && e.eatenOn <= week.through) : [];
+  const entries = enabled
+    ? ctx.foodEntries.filter((e) => e.eatenOn >= week.start && e.eatenOn <= week.through)
+    : [];
   const byDay = new Map<string, { kcal: number; protein: number }>();
   for (const e of entries) {
     const cur = byDay.get(e.eatenOn) ?? { kcal: 0, protein: 0 };
@@ -530,7 +545,8 @@ function recovery(ctx: CoachContextData, week: WeekWindow): RecoveryReview {
     checkins: now.length,
     avgReadiness: avg === null ? null : Math.round(avg),
     avgSleep: avgSleep === null ? null : round1(avgSleep),
-    previousAvgReadiness: prev.length >= REVIEW_RULES.minCheckins && avgPrev !== null ? Math.round(avgPrev) : null,
+    previousAvgReadiness:
+      prev.length >= REVIEW_RULES.minCheckins && avgPrev !== null ? Math.round(avgPrev) : null,
     sufficient: now.length >= REVIEW_RULES.minCheckins,
   };
 }
@@ -572,7 +588,9 @@ export function applyPlanChanges(plan: TrainingPlan, changes: readonly PlanChang
       return {
         ...day,
         exercises: day.exercises.map((pe, i) => {
-          const c = mine.find((m) => m.exerciseIndex === i && m.exerciseId === pe.exerciseId && m.from === pe.sets);
+          const c = mine.find(
+            (m) => m.exerciseIndex === i && m.exerciseId === pe.exerciseId && m.from === pe.sets,
+          );
           return c ? { ...pe, sets: c.to } : pe;
         }),
       };
@@ -600,9 +618,17 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
     const due = days.filter((d) => d.plannedDayKey && (d.date < week.today || d.status === "done")).length;
     const doneOnPlan = days.filter((d) => d.status === "done").length;
     if (complete && doneOnPlan >= tally.planned) {
-      achievements.push({ id: "all-sessions", text: `Every planned session done (${tally.planned} of ${tally.planned}).`, basis: "measured" });
+      achievements.push({
+        id: "all-sessions",
+        text: `Every planned session done (${tally.planned} of ${tally.planned}).`,
+        basis: "measured",
+      });
     } else if (!complete && due > 0 && doneOnPlan >= due) {
-      achievements.push({ id: "on-track", text: `On track: ${doneOnPlan} of ${due} sessions due so far are done.`, basis: "measured" });
+      achievements.push({
+        id: "on-track",
+        text: `On track: ${doneOnPlan} of ${due} sessions due so far are done.`,
+        basis: "measured",
+      });
     }
   }
   if (missed.length > 0) {
@@ -643,7 +669,11 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
   if (cons) {
     const met = cons.filter((w) => w.completed >= w.planned).length;
     if (met >= 3) {
-      achievements.push({ id: "consistency", text: `Hit your plan in ${met} of the last ${cons.length} weeks.`, basis: "measured" });
+      achievements.push({
+        id: "consistency",
+        text: `Hit your plan in ${met} of the last ${cons.length} weeks.`,
+        basis: "measured",
+      });
     }
   }
 
@@ -665,7 +695,11 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
     });
   }
   if (complete && below.length === 0 && tally.completed > 0 && cov.every((c) => c.status === "in_range")) {
-    achievements.push({ id: "coverage-ok", text: "Every major muscle group landed in its typical weekly range.", basis: "calculated" });
+    achievements.push({
+      id: "coverage-ok",
+      text: "Every major muscle group landed in its typical weekly range.",
+      basis: "calculated",
+    });
   }
 
   // --- Nutrition
@@ -687,7 +721,9 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
 
   // --- Recovery
   if (rec.sufficient && rec.avgReadiness !== null) {
-    const dropped = rec.previousAvgReadiness !== null && rec.previousAvgReadiness - rec.avgReadiness >= REVIEW_RULES.readinessDrop;
+    const dropped =
+      rec.previousAvgReadiness !== null &&
+      rec.previousAvgReadiness - rec.avgReadiness >= REVIEW_RULES.readinessDrop;
     if (rec.avgReadiness < REVIEW_RULES.lowReadiness || dropped) {
       attention.push({
         id: "readiness-low",
@@ -706,7 +742,8 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
   if (!plan) {
     planChangeNote = "Plan suggestions need a training plan.";
   } else if (!complete) {
-    planChangeNote = "Plan suggestions appear once the week is finished, so a half-done week never changes your plan.";
+    planChangeNote =
+      "Plan suggestions appear once the week is finished, so a half-done week never changes your plan.";
   } else if (tally.completed === 0) {
     planChangeNote = "No workouts were logged this week, so there's nothing to base plan changes on.";
   } else {

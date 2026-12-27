@@ -56,7 +56,9 @@ export function ModuleCard({
             </Link>
           ) : null}
         </header>
-        <div className="@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4">{children}</div>
+        <div className="@container flex flex-1 flex-col px-5 pb-5 @max-3xs/card:px-4 @max-3xs/card:pb-4">
+          {children}
+        </div>
       </section>
     </Card>
   );

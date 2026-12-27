@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { Program, TrainingPlan } from "@/lib/types";
 
-import { activeReviewUndo, clearReviewUndo, REVIEW_UNDO_KEY, saveReviewUndo, type ReviewUndo } from "./review-undo";
+import {
+  activeReviewUndo,
+  clearReviewUndo,
+  REVIEW_UNDO_KEY,
+  saveReviewUndo,
+  type ReviewUndo,
+} from "./review-undo";
 
 class Mem {
   data = new Map<string, string>();
@@ -24,7 +30,9 @@ const plan = (sets: number): TrainingPlan =>
         key: "a",
         weekday: 1,
         kind: "training",
-        exercises: [{ exerciseId: "barbell-bench-press", sets, repMin: 6, repMax: 10, targetRir: 2, restSeconds: 120 }],
+        exercises: [
+          { exerciseId: "barbell-bench-press", sets, repMin: 6, repMax: 10, targetRir: 2, restSeconds: 120 },
+        ],
       },
     ],
   }) as unknown as TrainingPlan;

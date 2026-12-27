@@ -19,7 +19,6 @@ import * as React from "react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { shortDate } from "@/components/charts/theme";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -42,7 +41,12 @@ import { formatWeight } from "@/lib/domain/units";
 import { getExercise } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { recomputePlan } from "@/lib/training/plan-edits";
-import { activeReviewUndo, clearReviewUndo, saveReviewUndo, type ReviewUndo } from "@/lib/training/review-undo";
+import {
+  activeReviewUndo,
+  clearReviewUndo,
+  saveReviewUndo,
+  type ReviewUndo,
+} from "@/lib/training/review-undo";
 import type { UnitSystem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -58,11 +62,7 @@ const BASIS_LABEL: Record<Basis, string> = {
 };
 
 function BasisTag({ basis }: { basis: Basis }) {
-  return (
-    <span className="ml-1.5 inline-flex rounded border border-border px-1.5 text-[0.7rem] leading-5 font-medium text-subtle">
-      {BASIS_LABEL[basis]}
-    </span>
-  );
+  return <span className="ml-1 text-xs whitespace-nowrap text-subtle">· {BASIS_LABEL[basis]}</span>;
 }
 
 function Section({
@@ -194,7 +194,6 @@ function ReviewContent({
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
           <BriefCard review={review} units={units} />
           <NextWeekCard review={review} ctx={ctx} onChanged={onChanged} />
-          <FindingsCard achievements={review.achievements} attention={review.attention} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
           <CoverageCard rows={review.coverage} complete={snapshot.complete} hasPlan={!!ctx.program} />
@@ -212,13 +211,16 @@ function signedNumber(n: number): string {
 }
 
 function BriefCard({ review, units }: { review: WeeklyReview; units: UnitSystem }) {
-  const { snapshot, consistency } = review;
+  const { snapshot } = review;
   const { tally, previous } = snapshot;
   return (
     <Section title="The week in brief" description="Written by fixed rules from what you logged, not by AI.">
       <ul className="flex flex-col gap-2">
         {review.summary.map((line, i) => (
-          <li key={i} className={cn("text-sm leading-relaxed", i === 0 ? "font-medium text-foreground" : "text-muted")}>
+          <li
+            key={i}
+            className={cn("text-sm leading-relaxed", i === 0 ? "font-medium text-foreground" : "text-muted")}
+          >
             {line}
           </li>
         ))}
@@ -232,50 +234,32 @@ function BriefCard({ review, units }: { review: WeeklyReview; units: UnitSystem 
           <dt className="text-xs text-muted">Sessions</dt>
           <dd className="tabular text-lg font-semibold">
             {tally.completed}
-            {tally.planned > 0 ? <span className="text-sm font-normal text-muted"> of {tally.planned}</span> : null}
+            {tally.planned > 0 ? (
+              <span className="text-sm font-normal text-muted"> of {tally.planned}</span>
+            ) : null}
           </dd>
         </div>
         <div className="min-w-0">
           <dt className="text-xs text-muted">Working sets</dt>
           <dd className="tabular text-lg font-semibold">{tally.sets.toLocaleString("en-US")}</dd>
           {previous.hasData ? (
-            <dd className="tabular text-xs text-muted">{signedNumber(tally.sets - previous.sets)} last week</dd>
+            <dd className="tabular text-xs text-muted">
+              {signedNumber(tally.sets - previous.sets)} last week
+            </dd>
           ) : null}
         </div>
         <div className="min-w-0">
           <dt className="text-xs text-muted">Volume</dt>
-          <dd className="tabular truncate text-lg font-semibold">{formatWeight(Math.round(tally.volumeKg), units)}</dd>
+          <dd className="tabular truncate text-lg font-semibold">
+            {formatWeight(Math.round(tally.volumeKg), units)}
+          </dd>
           <dd className="text-xs text-muted">weight × reps</dd>
         </div>
       </dl>
       {previous.hasData && !snapshot.complete ? (
         <p className="-mt-2 text-xs text-subtle">Compared with the same days of last week.</p>
       ) : null}
-      {consistency ? (
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <p className="text-xs text-muted">Sessions in recent weeks, against your current plan</p>
-          <ol className="grid grid-cols-4 gap-2" aria-label="Sessions completed in recent weeks">
-            {consistency.map((w) => {
-              const met = w.completed >= w.planned;
-              return (
-                <li key={w.start} className="flex flex-col gap-1">
-                  <span className="sr-only">
-                    Week of {shortDate(w.start)}: {w.completed} of {w.planned} sessions{met ? ", plan met" : ""}.
-                  </span>
-                  <span aria-hidden="true" className="flex h-1.5 gap-0.5">
-                    {Array.from({ length: w.planned }, (_, i) => (
-                      <span key={i} className={cn("flex-1 rounded-full", i < w.completed ? "bg-accent" : "bg-surface-3")} />
-                    ))}
-                  </span>
-                  <span aria-hidden="true" className="tabular text-xs text-subtle">
-                    {shortDate(w.start)} · {w.completed}/{w.planned}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      ) : null}
+      <Findings achievements={review.achievements} attention={review.attention} />
     </Section>
   );
 }
@@ -283,7 +267,8 @@ function BriefCard({ review, units }: { review: WeeklyReview; units: UnitSystem 
 function linkFor(rec: Recommendation): { href: string; label: string } | null {
   if (rec.id.startsWith("move-")) return { href: "/app/training/edit", label: "Open the plan editor" };
   if (rec.id === "recovery") return { href: "/app/recovery", label: "Open recovery" };
-  if (rec.id === "protein" || rec.id === "log-food") return { href: "/app/nutrition", label: "Open nutrition" };
+  if (rec.id === "protein" || rec.id === "log-food")
+    return { href: "/app/nutrition", label: "Open nutrition" };
   return null;
 }
 
@@ -423,7 +408,9 @@ function NextWeekCard({
             : "Nothing needs changing right now. Keep to the plan for the days left."}
         </p>
       ) : null}
-      {review.planChangeNote && complete ? <p className="text-xs text-subtle">{review.planChangeNote}</p> : null}
+      {review.planChangeNote && complete ? (
+        <p className="text-xs text-subtle">{review.planChangeNote}</p>
+      ) : null}
       <ApplyChangesDialog
         recommendation={pending}
         busy={busy}
@@ -454,14 +441,18 @@ function FindingList({ items, tone }: { items: Finding[]; tone: "good" | "watch"
   );
 }
 
-function FindingsCard({ achievements, attention }: { achievements: Finding[]; attention: Finding[] }) {
-  if (achievements.length === 0 && attention.length === 0) return null;
+/** Findings shown elsewhere with their numbers (the Strength card) are left out here. */
+const SHOWN_ELSEWHERE = new Set(["records", "strength-up"]);
+
+function Findings({ achievements, attention }: { achievements: Finding[]; attention: Finding[] }) {
+  const good = achievements.filter((f) => !SHOWN_ELSEWHERE.has(f.id));
+  if (good.length === 0 && attention.length === 0) return null;
   return (
-    <Section title="Highlights" description="Logged means counted from your entries; calculated and estimate are worked out from them.">
-      {achievements.length > 0 ? (
+    <div className="flex flex-col gap-4 border-t border-border pt-4">
+      {good.length > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Went well</h3>
-          <FindingList items={achievements} tone="good" />
+          <FindingList items={good} tone="good" />
         </div>
       ) : null}
       {attention.length > 0 ? (
@@ -470,7 +461,10 @@ function FindingsCard({ achievements, attention }: { achievements: Finding[]; at
           <FindingList items={attention} tone="watch" />
         </div>
       ) : null}
-    </Section>
+      <p className="text-xs text-subtle">
+        Logged: counted from your entries. Calculated and estimate: worked out from them.
+      </p>
+    </div>
   );
 }
 
@@ -483,9 +477,68 @@ const COVERAGE_TEXT: Record<CoverageRow["status"], string> = {
   not_due: "Not due yet",
 };
 
-function CoverageCard({ rows, complete, hasPlan }: { rows: CoverageRow[]; complete: boolean; hasPlan: boolean }) {
+function CoverageCard({
+  rows,
+  complete,
+  hasPlan,
+}: {
+  rows: CoverageRow[];
+  complete: boolean;
+  hasPlan: boolean;
+}) {
   const scaleMax = Math.max(...rows.map((r) => Math.max(r.range.max, r.sets, r.plannedWeek))) * 1.1 || 1;
   const range = rows[0]?.range;
+  const isFlagged = (r: CoverageRow) => r.status === "below" || r.status === "behind" || r.status === "above";
+  const flaggedRows = rows.filter(isFlagged);
+  const okRows = rows.filter((r) => !isFlagged(r));
+  const okText = complete
+    ? `All ${rows.length} muscle groups landed in their typical range.`
+    : `All ${rows.length} muscle groups are on track for what was planned so far.`;
+  const renderRows = (list: CoverageRow[]) => (
+    <ul className="flex flex-col gap-3">
+      {list.map((r) => {
+        const target = complete ? null : r.plannedDue;
+        const flagged = r.status === "below" || r.status === "behind" || r.status === "above";
+        return (
+          <li key={r.group} className="grid grid-cols-[6.5rem_1fr] items-center gap-x-3 gap-y-1">
+            <span className="text-sm font-medium text-foreground">{r.label}</span>
+            <span className="flex items-center justify-between gap-2 text-xs">
+              <span className="tabular text-foreground">
+                {r.sets} {r.sets === 1 ? "set" : "sets"}
+                {target !== null && target > 0 ? (
+                  <span className="text-muted"> of {target} so far</span>
+                ) : null}
+              </span>
+              <span className={cn("inline-flex items-center gap-1", flagged ? "text-warning" : "text-muted")}>
+                {flagged ? <CircleAlert className="size-3.5" aria-hidden="true" /> : null}
+                {COVERAGE_TEXT[r.status]}
+              </span>
+            </span>
+            <span aria-hidden="true" className="relative col-span-2 h-2 rounded-full bg-surface-3">
+              {complete ? (
+                <span
+                  className="absolute inset-y-0 rounded-full bg-surface-2 ring-1 ring-border-strong"
+                  style={{
+                    left: `${(r.range.min / scaleMax) * 100}%`,
+                    width: `${((r.range.max - r.range.min) / scaleMax) * 100}%`,
+                  }}
+                />
+              ) : target ? (
+                <span
+                  className="absolute inset-y-0 left-0 rounded-full ring-1 ring-border-strong"
+                  style={{ width: `${(target / scaleMax) * 100}%` }}
+                />
+              ) : null}
+              <span
+                className={cn("absolute inset-y-0 left-0 rounded-full", flagged ? "bg-warning" : "bg-accent")}
+                style={{ width: `${Math.min(100, (r.sets / scaleMax) * 100)}%` }}
+              />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <Section
       title="Muscle coverage"
@@ -506,47 +559,25 @@ function CoverageCard({ rows, complete, hasPlan }: { rows: CoverageRow[]; comple
         </Link>
       }
     >
-      <ul className="flex flex-col gap-3">
-        {rows.map((r) => {
-          const target = complete ? null : r.plannedDue;
-          const flagged = r.status === "below" || r.status === "behind" || r.status === "above";
-          return (
-            <li key={r.group} className="grid grid-cols-[6.5rem_1fr] items-center gap-x-3 gap-y-1">
-              <span className="text-sm font-medium text-foreground">{r.label}</span>
-              <span className="flex items-center justify-between gap-2 text-xs">
-                <span className="tabular text-foreground">
-                  {r.sets} {r.sets === 1 ? "set" : "sets"}
-                  {target !== null && target > 0 ? <span className="text-muted"> of {target} so far</span> : null}
-                </span>
-                <span className={cn("inline-flex items-center gap-1", flagged ? "text-warning" : "text-muted")}>
-                  {flagged ? <CircleAlert className="size-3.5" aria-hidden="true" /> : null}
-                  {COVERAGE_TEXT[r.status]}
-                </span>
-              </span>
-              <span aria-hidden="true" className="relative col-span-2 h-2 rounded-full bg-surface-3">
-                {complete ? (
-                  <span
-                    className="absolute inset-y-0 rounded-full bg-surface-2 ring-1 ring-border-strong"
-                    style={{
-                      left: `${(r.range.min / scaleMax) * 100}%`,
-                      width: `${((r.range.max - r.range.min) / scaleMax) * 100}%`,
-                    }}
-                  />
-                ) : target ? (
-                  <span
-                    className="absolute inset-y-0 left-0 rounded-full ring-1 ring-border-strong"
-                    style={{ width: `${(target / scaleMax) * 100}%` }}
-                  />
-                ) : null}
-                <span
-                  className={cn("absolute inset-y-0 left-0 rounded-full", flagged ? "bg-warning" : "bg-accent")}
-                  style={{ width: `${Math.min(100, (r.sets / scaleMax) * 100)}%` }}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {flaggedRows.length > 0 ? (
+        renderRows(flaggedRows)
+      ) : (
+        <p className="flex items-center gap-2 text-sm text-foreground">
+          <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
+          {okText}
+        </p>
+      )}
+      {okRows.length > 0 ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg text-sm font-semibold text-accent hover:text-accent-hover [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+            {flaggedRows.length > 0
+              ? `Show the other ${okRows.length} groups`
+              : `Show all ${okRows.length} groups`}
+          </summary>
+          <div className="pt-2">{renderRows(okRows)}</div>
+        </details>
+      ) : null}
       <p className="text-xs text-subtle">
         {complete
           ? "The outlined band is the typical range. A set counts fully for the main muscles worked and half for helpers."
@@ -559,7 +590,10 @@ function CoverageCard({ rows, complete, hasPlan }: { rows: CoverageRow[]; comple
 function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSystem }) {
   const { records, strength } = review;
   return (
-    <Section title="Strength" description="Estimated 1RM from your logged sets (an estimate, not a tested max).">
+    <Section
+      title="Strength"
+      description="Estimated 1RM from your logged sets (an estimate, not a tested max)."
+    >
       {records.length === 0 && strength.length === 0 ? (
         <p className="text-sm text-muted">
           Not enough history yet. Trends appear once a lift has been logged in a few sessions.
@@ -572,7 +606,10 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
             {records.slice(0, 3).map((r) => {
               const e1rm = r.record.kind === "e1rm";
               return (
-                <li key={r.record.exerciseId} className="flex items-center justify-between gap-3 py-2 first:pt-0">
+                <li
+                  key={r.record.exerciseId}
+                  className="flex items-center justify-between gap-3 py-2 first:pt-0"
+                >
                   <span className="min-w-0 truncate text-sm text-foreground">
                     {getExercise(r.record.exerciseId)?.name ?? r.record.exerciseId}
                   </span>
@@ -590,18 +627,25 @@ function StrengthCard({ review, units }: { review: WeeklyReview; units: UnitSyst
       ) : null}
       {strength.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">Main lifts vs previous 4 weeks</h3>
+          <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">
+            Main lifts vs previous 4 weeks
+          </h3>
           <ul className="flex flex-col gap-1.5">
             {strength.map((s) => {
               const pct = Math.round(s.changePct * 100);
-              const Icon = s.direction === "up" ? ArrowUpRight : s.direction === "down" ? ArrowDownRight : Minus;
+              const Icon =
+                s.direction === "up" ? ArrowUpRight : s.direction === "down" ? ArrowDownRight : Minus;
               return (
                 <li key={s.exerciseId} className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate text-foreground">{s.name}</span>
                   <span
                     className={cn(
                       "tabular inline-flex shrink-0 items-center gap-1 text-xs font-medium",
-                      s.direction === "up" ? "text-success" : s.direction === "down" ? "text-warning" : "text-muted",
+                      s.direction === "up"
+                        ? "text-success"
+                        : s.direction === "down"
+                          ? "text-warning"
+                          : "text-muted",
                     )}
                   >
                     <Icon className="size-3.5" aria-hidden="true" />
@@ -621,15 +665,18 @@ function NutritionRecoveryCard({ review, units }: { review: WeeklyReview; units:
   const n = review.nutrition;
   const r = review.recovery;
   return (
-    <Section title="Nutrition and recovery" description="Averages over the days you logged.">
+    <Section
+      title="Nutrition and recovery"
+      description="Averages over the days you logged. Estimates, not medical advice."
+    >
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-medium text-foreground">Nutrition</h3>
         {!n.enabled ? (
           <p className="text-sm text-muted">Nutrition tracking is off. You can turn it on in Settings.</p>
         ) : !n.sufficient ? (
           <p className="text-sm text-muted">
-            Food logged on {n.daysLogged} {n.daysLogged === 1 ? "day" : "days"}. At least 3 days are needed before
-            averages mean much, so no conclusions this week.
+            Food logged on {n.daysLogged} {n.daysLogged === 1 ? "day" : "days"}. At least 3 days are needed
+            before averages mean much, so no conclusions this week.
           </p>
         ) : (
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -638,7 +685,10 @@ function NutritionRecoveryCard({ review, units }: { review: WeeklyReview; units:
               <dd className="tabular font-semibold">
                 {n.avgCalories?.toLocaleString("en-US")}
                 {n.targetCalories ? (
-                  <span className="font-normal text-muted"> / {n.targetCalories.toLocaleString("en-US")} kcal</span>
+                  <span className="font-normal text-muted">
+                    {" "}
+                    / {n.targetCalories.toLocaleString("en-US")} kcal
+                  </span>
                 ) : null}
               </dd>
             </div>
@@ -646,23 +696,28 @@ function NutritionRecoveryCard({ review, units }: { review: WeeklyReview; units:
               <dt className="text-xs text-muted">Protein</dt>
               <dd className="tabular font-semibold">
                 {n.avgProtein}
-                {n.targetProtein ? <span className="font-normal text-muted"> / {n.targetProtein} g</span> : null}
+                {n.targetProtein ? (
+                  <span className="font-normal text-muted"> / {n.targetProtein} g</span>
+                ) : null}
               </dd>
             </div>
-            <p className="col-span-2 text-xs text-subtle">
-              {n.daysLogged} of 7 days logged · targets are estimates
-              {n.weightChangeKg !== null
-                ? ` · bodyweight ${n.weightChangeKg === 0 ? "unchanged" : `${n.weightChangeKg > 0 ? "up" : "down"} ${formatWeight(Math.abs(n.weightChangeKg), units)}`} over ${n.weighIns} weigh-ins`
-                : ""}
-            </p>
           </dl>
         )}
+        {n.enabled && n.sufficient ? (
+          <p className="text-xs text-subtle">
+            {n.daysLogged} of 7 days logged · targets are estimates
+            {n.weightChangeKg !== null
+              ? ` · bodyweight ${n.weightChangeKg === 0 ? "unchanged" : `${n.weightChangeKg > 0 ? "up" : "down"} ${formatWeight(Math.abs(n.weightChangeKg), units)}`} over ${n.weighIns} weigh-ins`
+              : ""}
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-col gap-1 border-t border-border pt-4">
         <h3 className="text-sm font-medium text-foreground">Recovery</h3>
         {!r.sufficient ? (
           <p className="text-sm text-muted">
-            {r.checkins} {r.checkins === 1 ? "check-in" : "check-ins"} this week. Three or more give a useful read.
+            {r.checkins} {r.checkins === 1 ? "check-in" : "check-ins"} this week. Three or more give a useful
+            read.
           </p>
         ) : (
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -682,15 +737,14 @@ function NutritionRecoveryCard({ review, units }: { review: WeeklyReview; units:
             </div>
             <div>
               <dt className="text-xs text-muted">Sleep</dt>
-              <dd className="tabular font-semibold">{r.avgSleep !== null ? `${r.avgSleep} h` : "Not logged"}</dd>
+              <dd className="tabular font-semibold">
+                {r.avgSleep !== null ? `${r.avgSleep} h` : "Not logged"}
+              </dd>
             </div>
-            <p className="col-span-2 text-xs text-subtle">{r.checkins} check-ins</p>
           </dl>
         )}
+        {r.sufficient ? <p className="text-xs text-subtle">{r.checkins} check-ins</p> : null}
       </div>
-      <Badge variant="neutral" className="w-fit">
-        Not medical advice
-      </Badge>
     </Section>
   );
 }

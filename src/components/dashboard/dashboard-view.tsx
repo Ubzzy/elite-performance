@@ -19,7 +19,12 @@ import { weekSnapshot } from "@/lib/domain/coach/week";
 import { applyOverrides, calculateTargets } from "@/lib/domain/nutrition";
 import { assessReadiness, readinessTrend } from "@/lib/domain/recovery";
 import { useAsync } from "@/lib/hooks/use-async";
-import { effectiveHiddenModules, orderDashboardModules, type DashboardModule, type Profile } from "@/lib/types";
+import {
+  effectiveHiddenModules,
+  orderDashboardModules,
+  type DashboardModule,
+  type Profile,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { CustomizeDialog } from "./customize-dialog";
@@ -68,7 +73,13 @@ export function DashboardView() {
       title={`${greeting(now)}${name ? `, ${name}` : ""}`}
       description="Here's what matters today."
       actions={
-        <Button variant="secondary" size="sm" onClick={() => setCustomizing(true)} disabled={!data}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setCustomizing(true)}
+          disabled={!data}
+          className="hidden sm:inline-flex"
+        >
           <SlidersHorizontal aria-hidden="true" />
           Customize
         </Button>
@@ -101,6 +112,15 @@ export function DashboardView() {
     <>
       {header}
       {content}
+      {/* On phones the layout control sits after the content, out of the way of today's actions. */}
+      {data ? (
+        <div className="mt-4 flex justify-center sm:hidden">
+          <Button variant="ghost" size="md" onClick={() => setCustomizing(true)}>
+            <SlidersHorizontal aria-hidden="true" />
+            Customize dashboard
+          </Button>
+        </div>
+      ) : null}
       <CustomizeDialog open={customizing} onOpenChange={setCustomizing} profile={profile} />
     </>
   );

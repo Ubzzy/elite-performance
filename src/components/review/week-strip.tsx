@@ -29,7 +29,15 @@ export function describeWeekDay(d: WeekDay): string {
  * outline (missed), ringed (today), dashed outline (planned) and a small dot
  * (rest).
  */
-export function WeekStrip({ days, className, size = "md" }: { days: WeekDay[]; className?: string; size?: "sm" | "md" }) {
+export function WeekStrip({
+  days,
+  className,
+  size = "md",
+}: {
+  days: WeekDay[];
+  className?: string;
+  size?: "sm" | "md";
+}) {
   const cell = size === "sm" ? "size-8" : "size-9";
   return (
     <ol className={cn("grid grid-cols-7 gap-1", className)} aria-label="This week, Monday to Sunday">

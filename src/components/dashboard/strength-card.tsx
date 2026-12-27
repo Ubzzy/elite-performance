@@ -70,9 +70,8 @@ export function StrengthCard({ records, hasHistory, units, className }: Strength
             })}
           </ul>
           <p className="mt-auto pt-3 text-xs text-subtle">
-            {records.length > 3 ? `${records.length} this week. ` : ""}A record counts when your estimated 1RM
-            beats your earlier best by {Math.round(NOTABLE_RECORD_RULES.minE1rmGain * 1000) / 10}% or more
-            (estimates use the Epley formula).
+            {records.length > 3 ? `${records.length} this week. ` : ""}Estimated 1RM at least{" "}
+            {Math.round(NOTABLE_RECORD_RULES.minE1rmGain * 1000) / 10}% above your earlier best.
           </p>
         </div>
       ) : (

@@ -52,7 +52,9 @@ export function ApplyChangesDialog({
           </Button>
           <Button onClick={() => onApply(chosen)} loading={busy} disabled={chosen.length === 0}>
             <Check aria-hidden="true" />
-            {chosen.length === changes.length ? "Apply to my plan" : `Apply ${chosen.length} of ${changes.length}`}
+            {chosen.length === changes.length
+              ? "Apply to my plan"
+              : `Apply ${chosen.length} of ${changes.length}`}
           </Button>
         </>
       }

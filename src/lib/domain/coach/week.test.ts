@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { FoodEntry, PlanDay, PlannedExercise, Profile, Program, SessionWithSets, WorkoutSet } from "@/lib/types";
+import type {
+  FoodEntry,
+  PlanDay,
+  PlannedExercise,
+  Profile,
+  Program,
+  SessionWithSets,
+  WorkoutSet,
+} from "@/lib/types";
 
 import type { CoachContextData } from "./context";
 import { notableRecords, NOTABLE_RECORD_RULES } from "./insights";
@@ -149,8 +157,20 @@ describe("week window", () => {
     expect(mondayOf("2026-12-20")).toBe("2026-12-14");
     expect(mondayOf("2026-12-14")).toBe("2026-12-14");
     const w = weekWindow(WED);
-    expect(w).toMatchObject({ start: "2026-12-14", end: "2026-12-20", through: WED, isCurrent: true, daysElapsed: 3 });
-    expect(weekWindow(WED, 1)).toMatchObject({ start: "2026-12-07", end: "2026-12-13", through: "2026-12-13", isCurrent: false, daysElapsed: 7 });
+    expect(w).toMatchObject({
+      start: "2026-12-14",
+      end: "2026-12-20",
+      through: WED,
+      isCurrent: true,
+      daysElapsed: 3,
+    });
+    expect(weekWindow(WED, 1)).toMatchObject({
+      start: "2026-12-07",
+      end: "2026-12-13",
+      through: "2026-12-13",
+      isCurrent: false,
+      daysElapsed: 7,
+    });
   });
 });
 
@@ -158,8 +178,19 @@ describe("week days", () => {
   it("marks done, extra, missed, today, upcoming and rest days", () => {
     const sessions = [session("2026-12-15", UPPER)]; // Tuesday, not a planned day
     const days = weekDays(ctx({ sessions }), weekWindow(WED));
-    expect(days.map((d) => d.status)).toEqual(["missed", "extra", "today", "rest", "upcoming", "rest", "rest"]);
-    const trained = weekDays(ctx({ sessions: [session("2026-12-14", UPPER), session(WED, LOWER)] }), weekWindow(WED));
+    expect(days.map((d) => d.status)).toEqual([
+      "missed",
+      "extra",
+      "today",
+      "rest",
+      "upcoming",
+      "rest",
+      "rest",
+    ]);
+    const trained = weekDays(
+      ctx({ sessions: [session("2026-12-14", UPPER), session(WED, LOWER)] }),
+      weekWindow(WED),
+    );
     expect(trained.map((d) => d.status).slice(0, 3)).toEqual(["done", "rest", "done"]);
     expect(trained[0].sets).toBe(9);
   });
@@ -176,13 +207,17 @@ describe("week days", () => {
     const prev = sameDaysLastWeek(ctx({ sessions }), weekWindow(WED));
     // Mon–Wed of last week: upper (9 sets) and lower (10 sets); Friday is left out.
     expect(prev).toMatchObject({ sets: 19, sessions: 2, hasData: true });
-    expect(sameDaysLastWeek(ctx({ sessions: [session("2026-12-14", UPPER)] }), weekWindow(WED)).hasData).toBe(false);
+    expect(sameDaysLastWeek(ctx({ sessions: [session("2026-12-14", UPPER)] }), weekWindow(WED)).hasData).toBe(
+      false,
+    );
   });
 });
 
 describe("notable records", () => {
   it("needs history and a clear gain", () => {
-    const early = ["2026-11-23", "2026-11-30", "2026-12-07"].map((d) => session(d, [pe("barbell-back-squat", 3)], 100, 5));
+    const early = ["2026-11-23", "2026-11-30", "2026-12-07"].map((d) =>
+      session(d, [pe("barbell-back-squat", 3)], 100, 5),
+    );
     const small = session("2026-12-14", [pe("barbell-back-squat", 3)], 101, 5);
     const big = session("2026-12-14", [pe("barbell-back-squat", 3)], 105, 5);
     expect(notableRecords([...early, small], "2026-12-14", WED)).toHaveLength(0);
@@ -227,12 +262,23 @@ describe("weekly review", () => {
 
   it("keeps the plan when sets fell short only because of a missed session", () => {
     const big = program([
-      day("upper-a", 1, UPPER.map((e) => ({ ...e, sets: 5 }))),
+      day(
+        "upper-a",
+        1,
+        UPPER.map((e) => ({ ...e, sets: 5 })),
+      ),
       day("lower", 3, [pe("barbell-back-squat", 5), pe("romanian-deadlift", 5), pe("leg-curl", 5)]),
       day("lower-b", 4, [pe("leg-press", 5), pe("romanian-deadlift", 5), pe("leg-curl", 5)]),
-      day("upper-b", 5, UPPER.map((e) => ({ ...e, sets: 5 }))),
+      day(
+        "upper-b",
+        5,
+        UPPER.map((e) => ({ ...e, sets: 5 })),
+      ),
     ]);
-    const sessions = [session("2026-12-07", big.plan.days[0].exercises), session("2026-12-11", big.plan.days[3].exercises)];
+    const sessions = [
+      session("2026-12-07", big.plan.days[0].exercises),
+      session("2026-12-11", big.plan.days[3].exercises),
+    ];
     const r = weeklyReview(ctx({ program: big, sessions }), 1);
     expect(r.attention.map((a) => a.id)).toContain("missed");
     const keep = r.recommendations.find((x) => x.id === "coverage-missed");
@@ -241,7 +287,10 @@ describe("weekly review", () => {
   });
 
   it("draws no nutrition conclusions from too few logged days", () => {
-    const few = weeklyReview(ctx({ sessions: fullWeek("2026-12-07"), foodEntries: [food("2026-12-08", 80)] }), 1);
+    const few = weeklyReview(
+      ctx({ sessions: fullWeek("2026-12-07"), foodEntries: [food("2026-12-08", 80)] }),
+      1,
+    );
     expect(few.nutrition).toMatchObject({ daysLogged: 1, sufficient: false });
     expect(few.attention.map((a) => a.id)).not.toContain("protein-low");
     const low = weeklyReview(
@@ -264,7 +313,9 @@ describe("weekly review", () => {
     expect(r.recovery.sufficient).toBe(false);
     // The plan existed, so empty weeks count as empty rather than being hidden.
     expect(r.consistency?.every((w) => w.completed === 0)).toBe(true);
-    expect(weeklyReview(ctx({ program: { ...PROGRAM, createdAt: "2026-12-14T09:00:00.000Z" } })).consistency).toBeNull();
+    expect(
+      weeklyReview(ctx({ program: { ...PROGRAM, createdAt: "2026-12-14T09:00:00.000Z" } })).consistency,
+    ).toBeNull();
   });
 
   it("works without a plan", () => {

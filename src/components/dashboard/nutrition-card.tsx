@@ -72,8 +72,10 @@ export function NutritionCard({ entries, targets, className }: NutritionCardProp
           </div>
         ))}
         <p className="mt-auto text-xs text-subtle">
-          {entries.length === 0 ? "Nothing logged yet" : `${entries.length === 1 ? "1 item" : `${entries.length} items`}`} ·
-          targets est.
+          {entries.length === 0
+            ? "Nothing logged yet"
+            : `${entries.length === 1 ? "1 item" : `${entries.length} items`}`}{" "}
+          · targets est.
         </p>
       </div>
       <div className="hidden flex-1 flex-col gap-4 @3xs:flex">
