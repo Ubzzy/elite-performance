@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { enterDemo } from "./helpers";
+import { demoDoc, enterDemo } from "./helpers";
 
 // Captures README screenshots from the real app running on demo data.
 // Run with: SCREENSHOTS=1 npx playwright test screenshots
@@ -39,5 +39,18 @@ test("capture screenshots", async ({ page }, info) => {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `screenshots/${info.project.name}/${name}-full.png`, fullPage: true });
+  }
+  // The workout logger, with one set done so the rest timer shows.
+  const doc = await demoDoc(page);
+  const programs = doc.programs as { isActive: boolean; plan: { days: { key: string; kind: string }[] } }[];
+  const day = programs.find((p) => p.isActive)?.plan.days.find((d) => d.kind === "training");
+  if (day) {
+    await page.goto(`/app/training/workout?day=${day.key}`);
+    await page.waitForURL(/session=/, { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `screenshots/${info.project.name}/workout.png`, fullPage: false });
+    await page.getByRole("button", { name: /^Complete set 1 of/i }).first().click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `screenshots/${info.project.name}/workout-resting.png`, fullPage: false });
   }
 });
