@@ -36,9 +36,8 @@ export function DemoBanner() {
           <p className="flex min-w-0 flex-1 items-center gap-2 text-muted">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-secondary" />
             <span className="truncate">
-              <strong className="font-semibold text-foreground">Demo</strong>
+              <strong className="font-semibold text-foreground">Demo mode</strong>
               <span className="hidden sm:inline"> · sample data stored only in this browser</span>
-              <span className="sm:hidden"> · sample data</span>
             </span>
           </p>
           <button
