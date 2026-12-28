@@ -114,7 +114,7 @@ export function MuscleMapCard({ sessions, profile, plan, className }: MuscleMapC
                       className="inline-flex h-7 items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-2.5 text-xs font-medium text-warning transition-colors hover:border-warning/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {MUSCLE_NAMES[g.muscle]}
-                      <span className="tabular font-normal opacity-80">
+                      <span className="tabular font-normal">
                         {formatSets(Math.round(g.weekly * 10) / 10)}/{formatSets(g.target)}
                       </span>
                     </Link>

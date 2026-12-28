@@ -29,10 +29,10 @@ Tokens are CSS custom properties on `:root` (dark) and `[data-theme="light"]` / 
 | `--foreground` | `#f2ede4` bone | `#16140f` ink | Text |
 | `--muted` / `--subtle` | `#b3aa9c` / `#9a9184` | `#4f4a43` / `#5f594f` | Secondary text / metadata |
 | `--accent` | `#ff6b2c` ember | `#ff6b2c` ember | Fills: main button, current item, progress, logo |
-| `--accent-ink` | `#ff6b2c` | `#b93d0a` | Orange text (deeper on paper for contrast) |
+| `--accent-ink` | `#ff6b2c` | `#a8350a` | Orange text (deeper on paper for contrast) |
 | `--accent-foreground` | `#1a0800` | `#1a0800` | Text on ember |
 | `--secondary` | `#7cc4e8` glacier | `#2a52be` cobalt | Second data series, recovery |
-| `--success` / `--warning` / `--danger` | `#4cc38a` / `#f2b441` / `#ff5d6c` | `#1a7a4c` / `#8a5a00` / `#c22f3d` | States |
+| `--success` / `--warning` / `--danger` | `#4cc38a` / `#f2b441` / `#ff5d6c` | `#1a7a4c` / `#7a4f00` / `#c22f3d` | States |
 
 Depth comes from tone, not outlines or shadows: each surface step is a little lighter (dark) or darker (light). Only dialogs and toasts keep a shadow.
 

@@ -423,7 +423,7 @@ export function MuscleSummary({
                   {undertrainedRows.map((r) => (
                     <li key={r.muscle}>
                       <MuscleChip muscle={r.muscle} onSelect={onSelect}>
-                        <span className="tabular font-normal opacity-80">
+                        <span className="tabular font-normal">
                           {formatSets(Math.round(r.weekly * 10) / 10)}/{formatSets(r.target)}
                         </span>
                       </MuscleChip>

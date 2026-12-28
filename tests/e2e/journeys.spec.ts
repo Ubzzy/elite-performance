@@ -112,6 +112,8 @@ test.describe("critical journeys (demo mode)", () => {
 });
 
 test("starting a different day from the plan leaves the workout usable", async ({ page }) => {
+  // "Start a different day" shows on rest days only, so pin a day the demo plan rests.
+  await page.clock.setFixedTime(new Date("2026-12-27T17:00:00"));
   await enterDemo(page);
   await page.goto("/app/training");
   await page.getByRole("button", { name: /^Start a different day$|^Start a workout$/ }).first().click();
