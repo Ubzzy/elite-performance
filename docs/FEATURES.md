@@ -64,6 +64,7 @@ Status as of 2026-12-27. The live site runs `ca4049f`; the exercise measures (`9
 ### Settings and privacy
 
 - Edit profile (optionally regenerating the plan), units (metric/imperial display), nutrition toggle, AI consent, dashboard modules.
+- **Visit notice:** opening the live site sends the owner's own site (delawala.net) the page (every app page as `/app`, no query or hash) and the referring site's origin, like his other projects; the receiver also sees the IP address, from which it logs a rough location. Nothing about accounts or health is sent, and development, test and preview builds send nothing ([SECURITY.md](SECURITY.md#external-services-and-what-each-receives)).
 - Export all data as JSON.
 - Delete all data: Account deletes photos, then the account (cascading to every table) and signs out; Demo clears the browser's demo data.
 

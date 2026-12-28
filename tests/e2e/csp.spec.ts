@@ -29,7 +29,13 @@ test("the Report-Only policy is sent and nothing on the main pages would be bloc
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).toContain("object-src 'none'");
+  expect(csp).toContain("https://delawala.net");
 
+  // The visit notice is sent only from the live host, never from a test build.
+  const pings: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("delawala.net")) pings.push(r.url());
+  });
   const violations: string[] = [];
   page.on("console", (msg) => {
     const text = msg.text();
@@ -46,4 +52,5 @@ test("the Report-Only policy is sent and nothing on the main pages would be bloc
   await page.reload();
   await page.waitForLoadState("networkidle");
   expect(violations).toEqual([]);
+  expect(pings).toEqual([]);
 });

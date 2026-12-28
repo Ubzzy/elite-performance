@@ -28,7 +28,8 @@ function contentSecurityPolicy(): string {
     "style-src 'self' 'unsafe-inline'",
     list("img-src 'self' data: blob:", supabase),
     "font-src 'self'",
-    list("connect-src 'self'", supabase, realtime),
+    // The visit notice to the owner's site (src/lib/visit-ping.ts).
+    list("connect-src 'self'", supabase, realtime, "https://delawala.net"),
     "worker-src 'self'",
     "manifest-src 'self'",
     "frame-src 'none'",

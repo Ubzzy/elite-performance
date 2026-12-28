@@ -31,7 +31,9 @@ export default function PrivacyPage() {
       <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 sm:px-6">
         <header className="flex flex-col gap-3">
           <p className="text-sm font-semibold uppercase tracking-[0.12em] text-subtle">Privacy</p>
-          <h1 className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">Your data, in plain language</h1>
+          <h1 className="font-display text-[2.25rem] leading-[1.02] font-bold sm:text-[3rem]">
+            Your data, in plain language
+          </h1>
           <p className="text-lg leading-relaxed text-muted">
             Fitness data is personal. This page explains what ELITE PERFORMANCE stores, where it lives, which
             services receive it and how you stay in control.
@@ -65,7 +67,10 @@ export default function PrivacyPage() {
                 through short-lived signed links.
               </li>
             </ul>
-            <p>There are no advertising trackers and your data is never sold.</p>
+            <p>
+              There are no advertising trackers and your data is never sold. Opening the site sends the owner
+              a visit notice, described below.
+            </p>
           </Section>
 
           <Section id="where" title="Where it lives">
@@ -76,8 +81,8 @@ export default function PrivacyPage() {
             </p>
             <p>
               <strong>Demo mode</strong> is different: its sample data, and anything you change while
-              exploring, lives only in your browser&apos;s local storage. Nothing from the demo is sent to a
-              server. Clearing your browser data or choosing &ldquo;Reset demo&rdquo; removes it.
+              exploring, lives only in your browser&apos;s local storage. None of the demo&apos;s data is sent
+              to a server. Clearing your browser data or choosing &ldquo;Reset demo&rdquo; removes it.
             </p>
           </Section>
 
@@ -87,7 +92,18 @@ export default function PrivacyPage() {
                 <strong>Supabase</strong> hosts the database, sign-in and photo storage.
               </li>
               <li>
-                <strong>Vercel</strong> (when the app is deployed there) hosts the web application and processes requests to it.
+                <strong>Vercel</strong> (when the app is deployed there) hosts the web application and
+                processes requests to it.
+              </li>
+              <li>
+                <strong>The owner&apos;s website</strong> receives a visit notice when you open a page (see{" "}
+                <a
+                  href="#visits"
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-accent-ink"
+                >
+                  Visit notices
+                </a>
+                ).
               </li>
               <li>
                 <strong>An AI provider</strong>, only if you turn on AI coaching and give consent. It receives
@@ -95,6 +111,23 @@ export default function PrivacyPage() {
                 photos or contact details. With AI off, the coach uses rules that run without any third party.
               </li>
             </ul>
+          </Section>
+
+          <Section id="visits" title="Visit notices">
+            <p>
+              When you open the site, your browser sends a short visit notice to the project owner&apos;s own
+              website (delawala.net). It says which page was opened (every page inside the app counts as
+              &ldquo;/app&rdquo;, and nothing after a &ldquo;?&rdquo; or &ldquo;#&rdquo; is included) and
+              which site linked you here. It never includes your account, workouts, food, health data or
+              anything you type.
+            </p>
+            <p>
+              Like any request on the internet, it carries your network (IP) address. The owner&apos;s site
+              uses it to look up a rough location (city, region and country) and network name through an IP
+              lookup service, keeps only a scrambled form of the address, and adds your device type, browser
+              and language from the request. The owner gets an email and a row in a private spreadsheet for
+              each visit. It is sent once per page load, and never from the demo&apos;s data.
+            </p>
           </Section>
 
           <Section id="control" title="Export and deletion">

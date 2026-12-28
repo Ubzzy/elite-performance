@@ -47,6 +47,7 @@ Demo mode never sends data to a server: `LocalDataStore` has no network code, an
 **What it leaves out:** display name, email, user id, photos, free-text notes (session notes, per-exercise notes, check-in notes, limitation notes) and food names. The question the user types is sent as written, so anything they type in it goes to the provider.
 
 The system prompt tells the model to treat the summary as data, not instructions, not to diagnose or prescribe, never to encourage training through pain, and to avoid extreme dieting and unsafe supplement claims.
+| **The owner's website** (delawala.net, visit notices) | Once per page load on the live host: the site name, the page path (every `/app` page sent as `/app`, never a query or hash), the referring site's origin, and whether the address had `?me`. Like any request it also carries the visitor's IP address, user agent and language: the receiver looks the IP up with an IP lookup service (ipinfo.io) for city, region, country and network, keeps only a salted hash of the IP, and emails the owner and logs a row in his Google Sheet. Nothing about accounts, workouts, food or health is sent. | Every full page load on `elite-performance-ashy.vercel.app` from a production build; never in development, CI, tests, Vercel previews or automated browsers (`src/lib/visit-ping.ts`) |
 
 ## Authentication and authorization
 
@@ -75,7 +76,7 @@ The system prompt tells the model to treat the summary as data, not instructions
 
 Production builds send a `Content-Security-Policy-Report-Only` header (built in `next.config.ts`). In Report-Only mode the browser logs what it would block in the console and blocks nothing, so sign-in, progress photos, offline use and the theme script can't break while the policy is checked. `tests/e2e/csp.spec.ts` walks the main pages in demo mode, including a light-theme load, and fails if the browser reports any violation.
 
-The policy: `default-src 'self'`; scripts and styles from the site itself plus inline; images from the site, `data:`, `blob:` and the Supabase project; network requests to the site and the Supabase project (HTTPS and its realtime WebSocket); the service worker and manifest from the site; no frames, plugins or embedding in other sites (`frame-ancestors 'none'`); `base-uri` and form posts limited to the site. The Supabase origin is read from `NEXT_PUBLIC_SUPABASE_URL` at build time, so the project's address is never written in the repo.
+The policy: `default-src 'self'`; scripts and styles from the site itself plus inline; images from the site, `data:`, `blob:` and the Supabase project; network requests to the site, the Supabase project (HTTPS and its realtime WebSocket) and the owner's site for the visit notice (`https://delawala.net`); the service worker and manifest from the site; no frames, plugins or embedding in other sites (`frame-ancestors 'none'`); `base-uri` and form posts limited to the site. The Supabase origin is read from `NEXT_PUBLIC_SUPABASE_URL` at build time, so the project's address is never written in the repo.
 
 What enforcing it takes:
 

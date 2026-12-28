@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { PwaManager } from "@/components/app/pwa-manager";
+import { VisitPing } from "@/components/app/visit-ping";
 import { ToastProvider } from "@/components/ui/toast";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
+        <VisitPing />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-foreground"
