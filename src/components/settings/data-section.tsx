@@ -100,7 +100,7 @@ export function DataSection() {
         <CardTitle>Data &amp; privacy</CardTitle>
         <CardDescription>
           {isDemo
-            ? "Demo data lives only in this browser. Nothing is sent anywhere."
+            ? "Demo data lives only in this browser and is never sent to a server. Opening the site sends the owner a visit notice."
             : "Your data is private to your account. Take a copy or remove it whenever you like."}
         </CardDescription>
       </CardHeader>
