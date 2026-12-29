@@ -131,3 +131,49 @@ test("lifting weights in pounds while the rest stays metric, with plates per sid
 function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+test("a lift with a dumbbell in each hand is logged per dumbbell", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await enterDemo(page);
+  const doc = await demoDoc(page);
+  const programs = doc.programs as {
+    isActive: boolean;
+    plan: { days: { key: string; kind: string; exercises: { exerciseId: string }[] }[] };
+  }[];
+  // Lifts logged with a dumbbell in each hand, by name.
+  const pairs = new Map([
+    ["dumbbell-bench-press", "Dumbbell Bench Press"],
+    ["incline-dumbbell-press", "Incline Dumbbell Press"],
+    ["seated-dumbbell-shoulder-press", "Seated Dumbbell Shoulder Press"],
+    ["dumbbell-lateral-raise", "Dumbbell Lateral Raise"],
+    ["dumbbell-reverse-fly", "Dumbbell Reverse Fly"],
+    ["chest-supported-row", "Chest-Supported Dumbbell Row"],
+    ["dumbbell-curl", "Dumbbell Curl"],
+    ["hammer-curl", "Hammer Curl"],
+    ["dumbbell-romanian-deadlift", "Dumbbell Romanian Deadlift"],
+    ["bulgarian-split-squat", "Bulgarian Split Squat"],
+  ]);
+  const day = programs
+    .find((p) => p.isActive)!
+    .plan.days.find((d) => d.kind === "training" && d.exercises.some((e) => pairs.has(e.exerciseId)));
+  test.skip(!day, "The demo plan has no two-dumbbell lift.");
+  const name = pairs.get(day!.exercises.find((e) => pairs.has(e.exerciseId))!.exerciseId)!;
+  await page.goto(`/app/training/workout?day=${day!.key}`);
+  await page.waitForURL(/session=/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name }).first()).toBeVisible({ timeout: 15_000 });
+  // Open its card if it isn't the current exercise, then its first set.
+  const header = page.getByRole("heading", { name }).getByRole("button", { expanded: false });
+  if (await header.count()) await header.first().click();
+  const set1 = page.getByRole("button", { name: new RegExp(`^Edit set 1 of ${escape(name)}`) });
+  if (await set1.count()) await set1.first().click();
+  const weight = page.getByRole("spinbutton", { name: /^Weight per dumbbell, / }).first();
+  await weight.scrollIntoViewIfNeeded();
+  await weight.fill("25");
+  await weight.blur();
+  await expect(page.getByText("Per dumbbell", { exact: true }).first()).toBeVisible();
+  // The label sits under the field, inside the phone's width.
+  const box = await page.getByText("Per dumbbell", { exact: true }).first().boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  await weight.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(page, "per-dumbbell");
+});
