@@ -3,31 +3,34 @@
  * unit setting (body weight, food, water). Someone who uses metric for
  * everything else can log their gym's pound plates in pounds.
  *
- * Stored in localStorage ("ep-lift-units"); no value means "same as the
- * general setting". Weights are always stored in kg; this only changes how
- * they're shown and entered.
+ * Stored in localStorage ("ep-lift-units"). No stored value means pounds, on
+ * every device, whatever the general setting is: most gyms here load in lb.
+ * A stored "metric" or "imperial" wins. Weights are always stored in kg; this
+ * only changes how they're shown and entered.
  */
 import type { UnitSystem } from "@/lib/types";
 
 export const LIFT_UNITS_KEY = "ep-lift-units";
-export type LiftUnitsChoice = UnitSystem | "same";
+export type LiftUnitsChoice = UnitSystem;
+
+/** Lifting units when this device has no saved choice. */
+export const DEFAULT_LIFT_UNITS: UnitSystem = "imperial";
 
 const listeners = new Set<() => void>();
 
 export function readLiftUnitsChoice(): LiftUnitsChoice {
   try {
-    if (typeof window === "undefined") return "same";
+    if (typeof window === "undefined") return DEFAULT_LIFT_UNITS;
     const v = window.localStorage.getItem(LIFT_UNITS_KEY);
-    return v === "metric" || v === "imperial" ? v : "same";
+    return v === "metric" || v === "imperial" ? v : DEFAULT_LIFT_UNITS;
   } catch {
-    return "same";
+    return DEFAULT_LIFT_UNITS;
   }
 }
 
 export function setLiftUnitsChoice(choice: LiftUnitsChoice): void {
   try {
-    if (choice === "same") window.localStorage.removeItem(LIFT_UNITS_KEY);
-    else window.localStorage.setItem(LIFT_UNITS_KEY, choice);
+    window.localStorage.setItem(LIFT_UNITS_KEY, choice);
   } catch {
     /* storage blocked: the choice lasts until reload */
   }
@@ -46,15 +49,12 @@ export function subscribeLiftUnits(listener: () => void): () => void {
   };
 }
 
-/** Units for lifting weights given the general setting and this device's choice. */
-export function resolveLiftUnits(
-  general: UnitSystem,
-  choice: LiftUnitsChoice = readLiftUnitsChoice(),
-): UnitSystem {
-  return choice === "same" ? general : choice;
+/** Units for lifting weights: this device's choice, or lb. The general setting doesn't apply. */
+export function resolveLiftUnits(choice: LiftUnitsChoice = readLiftUnitsChoice()): UnitSystem {
+  return choice;
 }
 
-/** For code outside React (coach text): the profile's general units plus this device's choice. */
-export function liftUnitsOf(profile: { units: UnitSystem }): UnitSystem {
-  return resolveLiftUnits(profile.units);
+/** For code outside React (coach text). */
+export function liftUnitsOf(): UnitSystem {
+  return resolveLiftUnits();
 }

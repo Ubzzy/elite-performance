@@ -116,14 +116,14 @@ export function UnitsSection({ profile }: { profile: Profile }) {
           }}
           className="flex w-full flex-wrap sm:inline-flex sm:w-auto"
         />
-        <LiftUnitsChoice general={profile.units} />
+        <LiftUnitsChoice />
       </CardContent>
     </Card>
   );
 }
 
 /** Lifting weights can use other units than body weight and food, e.g. a metric user at a gym with pound plates. */
-function LiftUnitsChoice({ general }: { general: UnitSystem }) {
+function LiftUnitsChoice() {
   const choice = useLiftUnitsChoice();
   const { success } = useToast();
   return (
@@ -131,24 +131,24 @@ function LiftUnitsChoice({ general }: { general: UnitSystem }) {
       <div className="flex flex-col gap-0.5">
         <p className="text-sm font-medium text-foreground">Lifting weights</p>
         <p className="text-sm text-muted">
-          For the logger, plate math, records and progress. Body weight, food and water keep the setting
-          above. Saved on this device only.
+          For the logger, the bar and plates, records and progress. Pounds unless you pick kg. Body weight,
+          food and water keep the setting above. Saved on this device only.
         </p>
       </div>
       <Segmented<LiftUnitsSetting>
         label="Lifting weights"
         options={[
-          { value: "same", label: `Same as above (${general === "imperial" ? "lb" : "kg"})` },
-          { value: "metric", label: "kg" },
           { value: "imperial", label: "lb" },
+          { value: "metric", label: "kg" },
         ]}
         value={choice}
         onValueChange={(next) => {
           if (next === choice) return;
           setLiftUnitsChoice(next);
-          const shown =
-            next === "same" ? (general === "imperial" ? "lb" : "kg") : next === "imperial" ? "lb" : "kg";
-          success(`Lifting weights in ${shown}`, "On this device. Your logged sets don't change.");
+          success(
+            `Lifting weights in ${next === "imperial" ? "lb" : "kg"}`,
+            "On this device. Your logged sets don't change.",
+          );
         }}
         className="flex w-full flex-wrap sm:inline-flex sm:w-auto"
       />

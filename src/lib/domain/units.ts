@@ -50,6 +50,16 @@ export function toKg(value: number, units: UnitSystem): number {
   return roundTo(units === "imperial" ? lbToKg(value) : value, 2);
 }
 
+/**
+ * A weight from a field back to kg, keeping the stored kg when the field still
+ * shows it. Leaving a field untouched (or tabbing through it) never changes a
+ * saved set: 60 kg shows as 132.3 lb, and 132.3 lb would otherwise save as 60.01 kg.
+ */
+export function weightToKg(shown: number, units: UnitSystem, storedKg: number | null): number {
+  if (storedKg !== null && fromKg(storedKg, units) === roundTo(shown, 1)) return storedKg;
+  return toKg(shown, units);
+}
+
 /** Convert a length entered in the user's units to cm (rounded to 0.1 cm). */
 export function toCm(value: number, units: UnitSystem): number {
   return roundTo(units === "imperial" ? inToCm(value) : value, 1);

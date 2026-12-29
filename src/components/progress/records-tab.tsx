@@ -64,8 +64,8 @@ function dayHeading(date: string, today: string): string {
   return `${weekday}, ${shortDate(date)}${year}`;
 }
 
-export function RecordsTab({ profile, range, today, sessions }: RecordsTabProps) {
-  const units = useLiftUnits(profile.units);
+export function RecordsTab({ range, today, sessions }: RecordsTabProps) {
+  const units = useLiftUnits();
   const events = React.useMemo(() => recordTimeline(sessions, sessionLocalDate), [sessions]);
   const exercises = React.useMemo(
     () => [...new Set(events.map((e) => e.exerciseId))].sort((a, b) => nameOf(a).localeCompare(nameOf(b))),

@@ -48,7 +48,7 @@ function firstLast(metrics: BodyMetric[], key: "weightKg" | "waistCm", r: { from
 export function OverviewTab({ profile, range, sessions, bodyMetrics, program }: OverviewTabProps) {
   const units = profile.units;
   // Training volume follows the lifting-units choice; body measurements follow the general setting.
-  const liftUnits = useLiftUnits(units);
+  const liftUnits = useLiftUnits();
   const inR = sessions.filter((s) => inRange(sessionLocalDate(s), range));
   const earliestSession = sessions.map(sessionLocalDate).sort()[0] ?? null;
   // Compare with the previous period only when training history reaches back that far.

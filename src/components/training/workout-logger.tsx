@@ -156,7 +156,7 @@ interface Slot {
 function LoggerInner({ initial }: { initial: Loaded }) {
   const store = useStore();
   const { profile } = useDataStore();
-  const units = useLiftUnits(profile?.units);
+  const units = useLiftUnits();
   const toast = useToast();
   const router = useRouter();
   const sync = useWorkoutSync(store);

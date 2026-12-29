@@ -5,6 +5,7 @@ import * as React from "react";
 import type { UnitSystem } from "@/lib/types";
 
 import {
+  DEFAULT_LIFT_UNITS,
   readLiftUnitsChoice,
   resolveLiftUnits,
   subscribeLiftUnits,
@@ -13,11 +14,10 @@ import {
 
 /** This device's lifting-units choice, live. */
 export function useLiftUnitsChoice(): LiftUnitsChoice {
-  return React.useSyncExternalStore(subscribeLiftUnits, readLiftUnitsChoice, () => "same" as const);
+  return React.useSyncExternalStore(subscribeLiftUnits, readLiftUnitsChoice, () => DEFAULT_LIFT_UNITS);
 }
 
-/** Units for lifting weights: this device's choice, or the general setting. */
-export function useLiftUnits(general: UnitSystem | undefined): UnitSystem {
-  const choice = useLiftUnitsChoice();
-  return resolveLiftUnits(general ?? "metric", choice);
+/** Units for lifting weights: this device's choice, or lb. The general setting doesn't apply. */
+export function useLiftUnits(): UnitSystem {
+  return resolveLiftUnits(useLiftUnitsChoice());
 }

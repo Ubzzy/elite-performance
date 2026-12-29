@@ -78,7 +78,7 @@ function profileSection(d: CoachContextData): string[] {
   }
   if (p.typicalSleepHours) lines.push(`- Typical sleep: ${r1(p.typicalSleepHours)} h`);
   lines.push(
-    `- Nutrition tracking: ${p.nutritionEnabled ? "on" : "off"}; display units: ${p.units === "imperial" ? "imperial (lb/in)" : "metric"}; lifting weights in ${liftUnitsOf(p) === "imperial" ? "lb" : "kg"}`,
+    `- Nutrition tracking: ${p.nutritionEnabled ? "on" : "off"}; display units: ${p.units === "imperial" ? "imperial (lb/in)" : "metric"}; lifting weights in ${liftUnitsOf() === "imperial" ? "lb" : "kg"}`,
   );
   return lines;
 }

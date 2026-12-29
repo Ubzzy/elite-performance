@@ -31,9 +31,7 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
   await weight.fill("");
   await weight.pressSequentially("77.5");
   // Click without moving focus away from the weight field.
-  await page
-    .getByRole("button", { name: `Log set 1 of ${exercise}`, exact: true })
-    .dispatchEvent("click");
+  await page.getByRole("button", { name: `Log set 1 of ${exercise}`, exact: true }).dispatchEvent("click");
   await expect(
     page.getByRole("button", { name: `Mark set 1 of ${exercise} as not done`, exact: true }),
   ).toBeVisible();
@@ -58,7 +56,8 @@ test("a typed weight is saved even if the field never loses focus", async ({ pag
       },
       { timeout: 8_000 },
     )
-    .toContainEqual(expect.objectContaining({ weightKg: 77.5 }));
+    // Lifting weights are in lb unless the device chose kg: 77.5 lb is stored as 35.15 kg.
+    .toContainEqual(expect.objectContaining({ weightKg: 35.15 }));
 
   // Clearing the weight on the completed set shows the missing-weight note.
   // A logged set folds to a slim row; tapping it opens the fields again.

@@ -38,8 +38,8 @@ export interface StrengthTabProps {
 
 const nameOf = (id: string) => getExercise(id)?.name ?? id;
 
-export function StrengthTab({ profile, range, sessions }: StrengthTabProps) {
-  const units = useLiftUnits(profile.units);
+export function StrengthTab({ range, sessions }: StrengthTabProps) {
+  const units = useLiftUnits();
   const options = React.useMemo(() => frequentExercises(sessions, 1), [sessions]);
   const defaultId = React.useMemo(
     () =>

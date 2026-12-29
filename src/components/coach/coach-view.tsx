@@ -139,7 +139,7 @@ export function CoachView() {
       <aside className="flex flex-col gap-4" aria-label="Your week and insights">
         {data && week ? (
           <>
-            <WeeklySummaryCard summary={week} units={liftUnitsOf(data.profile)} />
+            <WeeklySummaryCard summary={week} units={liftUnitsOf()} />
             <InsightsCard insights={insights} />
           </>
         ) : (

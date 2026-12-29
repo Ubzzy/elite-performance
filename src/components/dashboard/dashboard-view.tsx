@@ -151,7 +151,7 @@ export function DashboardModules({
     [data, profile],
   );
   const insights = React.useMemo(() => generateInsights(ctx, data.loadedAt), [ctx, data.loadedAt]);
-  const liftUnits = useLiftUnits(profile.units);
+  const liftUnits = useLiftUnits();
   const snapshot = React.useMemo(() => weekSnapshot(ctx), [ctx]);
   const { today } = ctx;
   const now = data.loadedAt;

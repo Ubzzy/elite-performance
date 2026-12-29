@@ -167,7 +167,7 @@ function ReviewContent({
   const review = React.useMemo(() => weeklyReview(ctx, week === "last" ? 1 : 0), [ctx, week]);
   const { snapshot } = review;
   const units = ctx.profile.units;
-  const liftUnits = useLiftUnits(units);
+  const liftUnits = useLiftUnits();
   const range = `${shortDate(snapshot.week.start)} – ${shortDate(snapshot.week.end)}`;
   // On the last day the week can still be logged, so it isn't called finished.
   const status = !snapshot.complete

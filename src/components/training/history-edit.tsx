@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useStore } from "@/lib/data/provider";
 import { newId, nowIso } from "@/lib/data/store";
 import { MEASURES, getExercise, setMeasure } from "@/lib/domain/training";
-import { fromKg, toKg, unitLabels } from "@/lib/domain/units";
+import { fromKg, unitLabels, weightToKg } from "@/lib/domain/units";
 import {
   DURATION_LIMITS,
   EXERCISE_NOTE_MAX,
@@ -353,7 +353,9 @@ function EditSetRow({
             min={0}
             max={units === "imperial" ? 2200 : SET_EDIT_LIMITS.weightKg.max}
             precision={2}
-            onValueChange={(v) => onChange({ weightKg: v === null ? null : toKg(v, units) })}
+            onValueChange={(v) =>
+              onChange({ weightKg: v === null ? null : weightToKg(v, units, set.weightKg) })
+            }
           />
         ) : null}
         <Stepper

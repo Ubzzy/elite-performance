@@ -23,7 +23,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Stat, StatGroup } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
-import { useDataStore, useStore } from "@/lib/data/provider";
+import { useStore } from "@/lib/data/provider";
 import { getExercise } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { dropSession, pendingFor } from "@/lib/training/pending-queue";
@@ -72,8 +72,7 @@ export function HistoryView() {
 
 function SessionList() {
   const store = useStore();
-  const { profile } = useDataStore();
-  const units = useLiftUnits(profile?.units);
+  const units = useLiftUnits();
   const [limit, setLimit] = React.useState(PAGE);
   const data = useAsync(() => store.listSessions({ limit: limit + 1 }), [store, limit]);
   const sessions = data.data?.slice(0, limit) ?? [];
@@ -171,8 +170,7 @@ function SessionRow({ item, units }: { item: SessionWithSets; units: UnitSystem 
 
 function SessionDetail({ sessionId, startEditing }: { sessionId: string; startEditing: boolean }) {
   const store = useStore();
-  const { profile } = useDataStore();
-  const units = useLiftUnits(profile?.units);
+  const units = useLiftUnits();
   const toast = useToast();
   const router = useRouter();
   const data = useAsync(() => store.getSession(sessionId), [store, sessionId]);

@@ -353,7 +353,7 @@ function plateauAndDeloadRules(data: CoachContextData): Ranked[] {
     out.push(insight("deload", "attention", 90, "A lighter week looks worthwhile", deload.reason));
   }
 
-  const units = liftUnitsOf(data.profile);
+  const units = liftUnitsOf();
   for (const p of plateaus.slice(0, R.maxPlateauInsights)) {
     const ex = getExercise(p.id);
     if (!ex) continue;
@@ -491,7 +491,7 @@ function recordsRule(data: CoachContextData): Ranked[] {
   const since = addDaysIso(data.today, -(R.prWindowDays - 1));
   const prs = recentPersonalRecords(data.sessions, since, data.today);
   if (prs.length === 0) return [];
-  const units = liftUnitsOf(data.profile);
+  const units = liftUnitsOf();
   const lead = describeRecord(prs[0], units);
   const more = prs.length - 1;
   return [
@@ -829,7 +829,7 @@ export function weeklySummary(data: CoachContextData, now: Date = new Date()): W
   }
   if (totalSets > 0)
     highlights.push(
-      `${totalSets} working sets, ${formatWeight(volumeKg, liftUnitsOf(data.profile))} total volume`,
+      `${totalSets} working sets, ${formatWeight(volumeKg, liftUnitsOf())} total volume`,
     );
   if (recentPrs.length > 0) {
     highlights.push(

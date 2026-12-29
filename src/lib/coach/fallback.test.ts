@@ -55,7 +55,7 @@ describe("answerWithRules", () => {
     const a = answerWithRules("Why did my bench press stall?", data);
     expect(a).toContain("No meaningful change");
     expect(a).toContain("Recent best sets");
-    expect(a).toMatch(/\d{4}-\d{2}-\d{2}: \d+(\.\d+)? kg × \d+/);
+    expect(a).toMatch(/\d{4}-\d{2}-\d{2}: \d+(\.\d+)? lb × \d+/);
     expect(a).toContain("What to try");
   });
 

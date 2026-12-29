@@ -4,7 +4,7 @@ import { AlertTriangle, Check, CloudOff, CloudUpload, Trash2, Trophy } from "luc
 import * as React from "react";
 
 import { Stepper } from "@/components/ui/stepper";
-import { formatWeight, fromKg, kgToLb, lbToKg, toKg, unitLabels } from "@/lib/domain/units";
+import { formatWeight, fromKg, kgToLb, lbToKg, toKg, unitLabels, weightToKg } from "@/lib/domain/units";
 import { loadableLb } from "@/lib/domain/training/progression";
 import { MEASURES, setMeasure } from "@/lib/domain/training/measures";
 import type { LivePr } from "@/lib/training/live-pr";
@@ -365,7 +365,9 @@ export const SetRow = React.memo(function SetRow({
               hideLabel
               size="lg"
               value={set.weightKg === null ? null : fromKg(set.weightKg, units)}
-              onValueChange={(v) => onChange({ weightKg: v === null ? null : toKg(v, units) })}
+              onValueChange={(v) =>
+                onChange({ weightKg: v === null ? null : weightToKg(v, units, set.weightKg) })
+              }
               step={weightStep}
               emptyStart={weightStart}
               precision={1}

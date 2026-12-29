@@ -126,7 +126,7 @@ function ExerciseDetailBody({
   planAppearances?: PlanAppearance[];
 }) {
   const { profile } = useDataStore();
-  const liftUnits = useLiftUnits(profile?.units);
+  const liftUnits = useLiftUnits();
   const opts = { equipment: profile?.equipment ?? [], limitations: profile?.limitations ?? [] };
   const flagged = exercise.avoidWith.filter((l) => profile?.limitations.includes(l));
   const mistakes = exercise.commonMistakes ?? [];

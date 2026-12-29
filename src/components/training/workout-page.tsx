@@ -7,7 +7,7 @@ import * as React from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useDataStore, useStore } from "@/lib/data/provider";
+import { useStore } from "@/lib/data/provider";
 import { newId } from "@/lib/data/store";
 import { findInProgressSession, planDayFor } from "@/lib/domain/training";
 import { useLiftUnits } from "@/lib/domain/use-lift-units";
@@ -113,8 +113,7 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
 /** Creates the session once (guarded against effect double-invocation) and opens the logger. */
 function Creator({ program, day }: { program: Program; day: PlanDay }) {
   const store = useStore();
-  const { profile } = useDataStore();
-  const liftUnits = useLiftUnits(profile?.units);
+  const liftUnits = useLiftUnits();
   const router = useRouter();
   const started = React.useRef(false);
   const [error, setError] = React.useState<Error | null>(null);

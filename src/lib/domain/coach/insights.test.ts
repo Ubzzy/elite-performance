@@ -320,8 +320,8 @@ describe("plateaus and deloads", () => {
     expect(plateau).toBeDefined();
     expect(plateau!.severity).toBe("attention");
     expect(plateau!.title).toBe("Barbell Bench Press has stalled");
-    expect(plateau!.body).toContain("keep 80 kg");
-    expect(plateau!.body).toContain("about 72.5 kg");
+    expect(plateau!.body).toContain("keep 176.4 lb");
+    expect(plateau!.body).toContain("about 160 lb");
     // Progressing lifts are not flagged.
     expect(all.some((i) => i.id === "plateau-barbell-back-squat")).toBe(false);
   });
@@ -449,7 +449,7 @@ describe("personal records", () => {
     expect(prs[0].previous).toBeCloseTo(116.7, 1);
     const pr = generateInsights(ctx({ sessions })).find((i) => i.id === "recent-prs")!;
     expect(pr.severity).toBe("positive");
-    expect(pr.body).toContain("Barbell Back Squat: est. 1RM 122.5 kg (+5.8 kg)");
+    expect(pr.body).toContain("Barbell Back Squat: est. 1RM 270.1 lb (+12.8 lb)");
   });
 });
 
