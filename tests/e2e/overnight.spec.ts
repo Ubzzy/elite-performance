@@ -157,7 +157,20 @@ test("a lift with a dumbbell in each hand is logged per dumbbell", async ({ page
     .find((p) => p.isActive)!
     .plan.days.find((d) => d.kind === "training" && d.exercises.some((e) => pairs.has(e.exerciseId)));
   test.skip(!day, "The demo plan has no two-dumbbell lift.");
-  const name = pairs.get(day!.exercises.find((e) => pairs.has(e.exerciseId))!.exerciseId)!;
+  const id = day!.exercises.find((e) => pairs.has(e.exerciseId))!.exerciseId;
+  const name = pairs.get(id)!;
+  // Make last time a three-digit weight with a decimal: 60.01 kg reads as 132.3 lb.
+  await page.evaluate((exerciseId) => {
+    const doc = JSON.parse(window.localStorage.getItem("ep-demo-v1") ?? "{}");
+    for (const s of doc.sets as {
+      exerciseId: string;
+      completed: boolean;
+      weightKg: number | null;
+      reps: number | null;
+    }[])
+      if (s.exerciseId === exerciseId && s.completed) Object.assign(s, { weightKg: 60.01, reps: 10 });
+    window.localStorage.setItem("ep-demo-v1", JSON.stringify(doc));
+  }, id);
   await page.goto(`/app/training/workout?day=${day!.key}`);
   await page.waitForURL(/session=/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name }).first()).toBeVisible({ timeout: 15_000 });
@@ -174,6 +187,16 @@ test("a lift with a dumbbell in each hand is logged per dumbbell", async ({ page
   // The label sits under the field, inside the phone's width.
   const box = await page.getByText("Per dumbbell", { exact: true }).first().boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  // Last time's weight × reps reads in full, in the open set and the folded rows.
+  for (const text of ["132.3 lb × 10", "last 132.3 lb × 10"]) {
+    const el = page.getByText(text, { exact: true }).first();
+    await expect(el).toBeVisible();
+    const fits = await el.evaluate((n) => {
+      const r = n.getBoundingClientRect();
+      return n.scrollWidth <= n.clientWidth + 1 && r.right <= 360;
+    });
+    expect(fits, text).toBe(true);
+  }
   await weight.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(page, "per-dumbbell");
 });

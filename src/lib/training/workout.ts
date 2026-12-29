@@ -130,12 +130,12 @@ export function describeTarget(stored: PlannedExercise, exercise: Exercise | und
   };
 }
 
-/** "80 kg × 8", "12 reps", "25 min", "30 s", "32 kg × 40 m". */
 /** A dumbbell in each hand: the logged weight is per dumbbell. */
 export function isPerDumbbell(exercise?: Pick<Exercise, "loadCount"> | null): boolean {
   return exercise?.loadCount === 2;
 }
 
+/** "80 kg × 8", "20 kg each × 10", "12 reps", "25 min", "30 s", "32 kg × 40 m". */
 export function formatSetResult(
   set: Pick<WorkoutSet, "weightKg" | "reps">,
   units: UnitSystem,

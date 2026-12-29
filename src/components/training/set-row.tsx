@@ -143,6 +143,9 @@ export const SetRow = React.memo(function SetRow({
 }: SetRowProps) {
   const weightUnit = unitLabels(units).weight;
   const each = perDumbbell ? " each" : "";
+  // On a phone, last time's weight × reps must read in full: the row already says
+  // "Per dumbbell", so "each" is dropped from what's shown and kept for screen readers.
+  const previousShown = previous && perDumbbell ? previous.replace(" each ×", " ×") : previous;
   const setName = set.isWarmup ? "warm-up set" : `set ${label}`;
   const canComplete = set.reps !== null && set.reps > 0;
   const canUseLast =
@@ -235,12 +238,17 @@ export const SetRow = React.memo(function SetRow({
             <span className="sr-only">
               Edit {setName} of {exerciseName}:{" "}
             </span>
-            <span className="tabular shrink-0 font-display text-xl leading-none font-semibold text-foreground">
-              {weightText ? `${weightText} × ${repsText}` : repsText}
+            <span className="flex min-w-0 flex-col gap-1 py-1">
+              <span className="tabular font-display text-xl leading-none font-semibold text-foreground">
+                {weightText ? `${weightText} × ${repsText}` : repsText}
+              </span>
+              {!set.completed && previous ? (
+                <span className="tabular text-xs leading-tight text-subtle">
+                  <span aria-hidden="true">last {previousShown}</span>
+                  <span className="sr-only">, last time {previous}</span>
+                </span>
+              ) : null}
             </span>
-            {!set.completed && previous ? (
-              <span className="tabular min-w-0 truncate text-xs text-subtle">last {previous}</span>
-            ) : null}
             {record ? <Trophy className="size-4 shrink-0 text-accent-ink" aria-hidden="true" /> : null}
             {record ? <span className="sr-only">, new best: {liveRecordText(record, units)}</span> : null}
           </button>
@@ -318,12 +326,17 @@ export const SetRow = React.memo(function SetRow({
                     ...(showLoad ? { weightKg: loadableInLb(previousSet.weightKg, units, weightStep) } : {}),
                   })
                 }
-                className="group -my-1 flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-left text-xs hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="group -my-1 flex min-h-11 max-w-full flex-col items-start justify-center gap-0.5 rounded-lg px-1 text-left text-xs hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
-                <span className="tabular truncate font-semibold text-foreground">{previous}</span>
-                <span className="shrink-0 font-semibold text-foreground underline decoration-accent decoration-2 underline-offset-2">
-                  Use
+                <span className="font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
+                <span className="flex flex-wrap items-baseline gap-x-1.5">
+                  <span className="tabular font-semibold text-foreground">
+                    <span aria-hidden="true">{previousShown}</span>
+                    <span className="sr-only">{previous}</span>
+                  </span>
+                  <span className="font-semibold text-foreground underline decoration-accent decoration-2 underline-offset-2">
+                    Use
+                  </span>
                 </span>
                 <span className="sr-only">
                   {" "}
@@ -331,9 +344,12 @@ export const SetRow = React.memo(function SetRow({
                 </span>
               </button>
             ) : (
-              <p className="flex min-w-0 items-center gap-1.5 text-xs">
-                <span className="shrink-0 font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
-                <span className="tabular truncate font-semibold text-foreground">{previous}</span>
+              <p className="flex min-w-0 flex-col gap-0.5 text-xs">
+                <span className="font-medium uppercase tracking-[0.1em] text-subtle">Last time</span>
+                <span className="tabular font-semibold text-foreground">
+                  <span aria-hidden="true">{previousShown}</span>
+                  <span className="sr-only">{previous}</span>
+                </span>
               </p>
             )
           ) : (
