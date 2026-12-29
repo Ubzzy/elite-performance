@@ -61,6 +61,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
       - run: AUTH_SCREENS=1 npx playwright test auth-screens
+      - run: AUTH_FLOWS=1 npx playwright test auth-flows
       - name: Publish to ci-screenshots branch
         run: |
           mkdir /tmp/shots && cp -r screenshots/* /tmp/shots/
