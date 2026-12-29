@@ -131,16 +131,21 @@ export function describeTarget(stored: PlannedExercise, exercise: Exercise | und
 }
 
 /** "80 kg × 8", "12 reps", "25 min", "30 s", "32 kg × 40 m". */
+/** A dumbbell in each hand: the logged weight is per dumbbell. */
+export function isPerDumbbell(exercise?: Pick<Exercise, "loadCount"> | null): boolean {
+  return exercise?.loadCount === 2;
+}
+
 export function formatSetResult(
   set: Pick<WorkoutSet, "weightKg" | "reps">,
   units: UnitSystem,
-  exercise?: Pick<Exercise, "measure" | "legacyRepsBelow">,
+  exercise?: Pick<Exercise, "measure" | "legacyRepsBelow" | "loadCount">,
 ): string {
   const reps = set.reps ?? 0;
   const measure = setMeasure(exercise, set.reps);
   if (measure === "minutes") return `${reps} min`;
   if (set.weightKg !== null && set.weightKg > 0)
-    return `${formatWeight(set.weightKg, units)} × ${reps}${amountSuffix(measure)}`;
+    return `${formatWeight(set.weightKg, units)}${isPerDumbbell(exercise) ? " each" : ""} × ${reps}${amountSuffix(measure)}`;
   return `${reps} ${MEASURES[measure].unit}`;
 }
 

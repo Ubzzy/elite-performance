@@ -456,4 +456,16 @@ describe("sessionVolumeKg", () => {
     expect(sessionVolumeKg(sets)).toBe(1100);
     expect(sessionVolumeKg([])).toBe(0);
   });
+
+  it("counts both dumbbells when each hand holds one, and one for a single dumbbell", () => {
+    // 20 kg per dumbbell × 10 reps, two dumbbells: 400 kg.
+    expect(sessionVolumeKg([mkSet("dumbbell-bench-press", 20, 10)])).toBe(400);
+    // One dumbbell held at the chest: 20 × 10.
+    expect(sessionVolumeKg([mkSet("goblet-squat", 20, 10)])).toBe(200);
+    expect(sessionVolumeKg([mkSet("single-arm-dumbbell-row", 20, 10)])).toBe(200);
+    // The stored set itself is unchanged: weight stays per dumbbell.
+    const set = mkSet("dumbbell-curl", 12.5, 10);
+    expect(sessionVolumeKg([set])).toBe(250);
+    expect(set.weightKg).toBe(12.5);
+  });
 });

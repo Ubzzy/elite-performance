@@ -104,6 +104,9 @@ describe("formatting", () => {
     expect(formatLoadVolume(1000, "imperial")).toBe("2,205 lb");
     expect(formatSetResult({ weightKg: 80, reps: 8 }, "metric")).toBe("80 kg × 8");
     expect(formatSetResult({ weightKg: 80, reps: 8 }, "imperial")).toBe("176.4 lb × 8");
+    // A dumbbell in each hand: the weight reads as per dumbbell.
+    expect(formatSetResult({ weightKg: 20, reps: 10 }, "metric", { loadCount: 2 })).toBe("20 kg each × 10");
+    expect(formatSetResult({ weightKg: 20, reps: 10 }, "metric", { loadCount: 1 })).toBe("20 kg × 10");
     expect(formatSetResult({ weightKg: null, reps: 12 }, "metric")).toBe("12 reps");
     expect(formatSetResult({ weightKg: null, reps: 25 }, "metric", { measure: "minutes" })).toBe("25 min");
     expect(formatSetResult({ weightKg: null, reps: 30 }, "metric", { measure: "seconds" })).toBe("30 s");

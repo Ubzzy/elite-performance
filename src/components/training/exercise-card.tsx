@@ -30,6 +30,7 @@ import {
   describeTarget,
   formatRest,
   formatSetResult,
+  isPerDumbbell,
   previousForIndex,
   repsUnit,
   tracksEffort,
@@ -87,14 +88,20 @@ export interface ExerciseCardProps {
   onNoteChange?: (exerciseId: string, text: string) => void;
 }
 
-function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: ExerciseMeasure) {
+function suggestionView(
+  s: ProgressionSuggestion,
+  units: UnitSystem,
+  unit: ExerciseMeasure,
+  perDumbbell: boolean,
+) {
   const reps = `${s.suggestedRepTarget} ${MEASURES[unit].unit}`;
+  const each = perDumbbell ? " each" : "";
   switch (s.action) {
     case "increase_load":
       return {
         icon: TrendingUp,
         tone: "accent" as const,
-        label: `Progress: ${s.suggestedWeightKg !== null ? formatWeight(s.suggestedWeightKg, units) : "add load"} × ${reps}`,
+        label: `Progress: ${s.suggestedWeightKg !== null ? `${formatWeight(s.suggestedWeightKg, units)}${each}` : "add load"} × ${reps}`,
       };
     case "increase_reps":
       return { icon: TrendingUp, tone: "accent" as const, label: `Progress: aim for ${reps}` };
@@ -104,7 +111,7 @@ function suggestionView(s: ProgressionSuggestion, units: UnitSystem, unit: Exerc
       return {
         icon: ShieldCheck,
         tone: "secondary" as const,
-        label: `Reset for quality reps${s.suggestedWeightKg !== null ? `: ${formatWeight(s.suggestedWeightKg, units)}` : ""}`,
+        label: `Reset for quality reps${s.suggestedWeightKg !== null ? `: ${formatWeight(s.suggestedWeightKg, units)}${each}` : ""}`,
       };
     case "first_session":
     default:
@@ -171,7 +178,7 @@ export function ExerciseCard({
     return { set: s, label, prev, prevSet };
   });
 
-  const chip = suggestion && effort ? suggestionView(suggestion, units, unit) : null;
+  const chip = suggestion && effort ? suggestionView(suggestion, units, unit, isPerDumbbell(exercise)) : null;
   const ChipIcon = chip?.icon;
   const recordCount = records ? sets.filter((s) => records.has(s.id)).length : 0;
 
@@ -354,6 +361,7 @@ export function ExerciseCard({
               weightStart={weightStart(exercise, units)}
               showLoad={load}
               plates={!!exercise?.equipment.includes("barbell")}
+              perDumbbell={isPerDumbbell(exercise)}
               showRir={effort}
               repsUnit={unit}
               legacyRepsBelow={exercise?.legacyRepsBelow}

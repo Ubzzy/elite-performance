@@ -131,13 +131,17 @@ export function workingSets(sets: WorkoutSet[], exerciseId?: string): WorkoutSet
   );
 }
 
-/** Sum of weight × reps over completed working sets, in kg (rounded to 0.1). */
+/**
+ * Sum of weight × reps over completed working sets, in kg (rounded to 0.1).
+ * A lift with a dumbbell in each hand counts both: its weight is logged per dumbbell.
+ */
 export function sessionVolumeKg(sets: WorkoutSet[]): number {
   let total = 0;
   for (const s of workingSets(sets)) {
+    const exercise = EXERCISE_MAP[s.exerciseId];
     // Weight × reps only: a carry's metres or a hold's seconds aren't reps.
-    if (s.weightKg !== null && s.weightKg > 0 && s.reps !== null && measureOf(EXERCISE_MAP[s.exerciseId]) === "reps")
-      total += s.weightKg * s.reps;
+    if (s.weightKg !== null && s.weightKg > 0 && s.reps !== null && measureOf(exercise) === "reps")
+      total += s.weightKg * s.reps * (exercise?.loadCount ?? 1);
   }
   return round1(total);
 }

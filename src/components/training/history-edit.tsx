@@ -29,7 +29,7 @@ import {
   type SetEditErrors,
 } from "@/lib/training/history-edits";
 import { useUnsavedChangesGuard } from "@/lib/training/use-unsaved-guard";
-import { groupByExercise, tracksEffort, tracksLoad, weightStep } from "@/lib/training/workout";
+import { groupByExercise, isPerDumbbell, tracksEffort, tracksLoad, weightStep } from "@/lib/training/workout";
 import type { ExerciseMeasure, SessionWithSets, UnitSystem, WorkoutSet } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -209,6 +209,7 @@ export function SessionEditor({
                               exerciseName={name}
                               units={units}
                               showLoad={tracksLoad(ex)}
+                              perDumbbell={isPerDumbbell(ex)}
                               showRir={tracksEffort(ex)}
                               repsUnit={setMeasure(ex, s.reps)}
                               step={weightStep(ex, units)}
@@ -281,6 +282,7 @@ function EditSetRow({
   exerciseName,
   units,
   showLoad,
+  perDumbbell = false,
   showRir,
   repsUnit,
   step,
@@ -293,6 +295,8 @@ function EditSetRow({
   exerciseName: string;
   units: UnitSystem;
   showLoad: boolean;
+  /** A dumbbell in each hand: the weight is per dumbbell. */
+  perDumbbell?: boolean;
   showRir: boolean;
   repsUnit: ExerciseMeasure;
   step: number;
@@ -345,9 +349,9 @@ function EditSetRow({
         {showLoad ? (
           <Stepper
             size="md"
-            label={`Weight for ${who}`}
+            label={`Weight${perDumbbell ? " per dumbbell" : ""} for ${who}`}
             hideLabel
-            unit={weightUnit}
+            unit={perDumbbell ? `${weightUnit} each` : weightUnit}
             value={set.weightKg === null ? null : Number(fromKg(set.weightKg, units).toFixed(2))}
             step={step}
             min={0}

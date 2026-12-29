@@ -298,6 +298,12 @@ export interface Exercise {
    * many are shown as the current hold, and logged values below it stay reps.
    */
   legacyRepsBelow?: number;
+  /**
+   * Dumbbell and kettlebell lifts: how many the logged weight is for. 2 when
+   * each hand holds one: the weight is logged per dumbbell, and total weight
+   * counts both. Records, 1RM, progression and plates stay per dumbbell.
+   */
+  loadCount?: 1 | 2;
 }
 
 export type ExerciseMeasure = "reps" | "seconds" | "minutes" | "metres";

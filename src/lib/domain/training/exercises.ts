@@ -15,6 +15,9 @@
  * - `avoidWith` tags are movement preferences, not medical advice.
  * - `level` is relative technical difficulty and `mistakes` lists 1–3 common
  *   technique errors; both feed the library's technique guide.
+ * - `count`: every dumbbell or kettlebell lift says how many the logged weight
+ *   is for, set lift by lift from its cues: 2 when each hand holds one (logged
+ *   per dumbbell, totals count both), 1 for a single dumbbell or kettlebell.
  */
 import type {
   Equipment,
@@ -48,6 +51,12 @@ interface Def {
   measure?: ExerciseMeasure;
   perSide?: boolean;
   legacyRepsBelow?: number;
+  /**
+   * Dumbbell and kettlebell lifts only: how many of them the logged weight is
+   * for. 2 when each hand holds one (the weight is logged per dumbbell), 1 for
+   * one dumbbell or kettlebell. Required for those lifts; a test checks.
+   */
+  count?: 1 | 2;
 }
 
 function defaultIncrement(equipment: Equipment[]): number {
@@ -79,6 +88,7 @@ function ex(d: Def): Exercise {
   if (d.measure && d.measure !== "reps") out.measure = d.measure;
   if (d.perSide) out.perSide = true;
   if (d.legacyRepsBelow) out.legacyRepsBelow = d.legacyRepsBelow;
+  if (d.count) out.loadCount = d.count;
   return out;
 }
 
@@ -112,6 +122,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["chest"],
     secondary: ["upper_chest", "front_delts", "triceps"],
     equipment: ["dumbbell", "bench"],
+    count: 2,
     pattern: "horizontal_push",
     kind: "compound",
     cues: [
@@ -200,6 +211,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["upper_chest", "chest"],
     secondary: ["front_delts", "triceps"],
     equipment: ["dumbbell", "bench"],
+    count: 2,
     pattern: "horizontal_push",
     kind: "compound",
     cues: [
@@ -288,6 +300,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["front_delts"],
     secondary: ["side_delts", "triceps"],
     equipment: ["dumbbell", "bench"],
+    count: 2,
     pattern: "vertical_push",
     kind: "compound",
     cues: [
@@ -354,6 +367,7 @@ export const EXERCISES: Exercise[] = [
     name: "Dumbbell Lateral Raise",
     primary: ["side_delts"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "isolation",
     kind: "isolation",
     cues: [
@@ -437,6 +451,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["rear_delts"],
     secondary: ["upper_back"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "isolation",
     kind: "isolation",
     cues: [
@@ -568,6 +583,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["lats", "upper_back"],
     secondary: ["biceps", "rear_delts"],
     equipment: ["dumbbell", "bench"],
+    count: 1,
     pattern: "horizontal_pull",
     kind: "compound",
     cues: [
@@ -632,6 +648,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["upper_back"],
     secondary: ["lats", "rear_delts", "biceps"],
     equipment: ["dumbbell", "bench"],
+    count: 2,
     pattern: "horizontal_pull",
     kind: "compound",
     cues: [
@@ -676,6 +693,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["traps"],
     secondary: ["forearms"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "isolation",
     kind: "isolation",
     cues: [
@@ -698,6 +716,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["forearms", "traps"],
     secondary: ["abs", "obliques", "upper_back"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "carry",
     kind: "compound",
     cues: [
@@ -739,6 +758,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["biceps"],
     secondary: ["forearms"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "isolation",
     kind: "isolation",
     cues: ["Rotate palms up as you curl", "Keep upper arms still", "Straighten fully at the bottom"],
@@ -755,6 +775,7 @@ export const EXERCISES: Exercise[] = [
     name: "Hammer Curl",
     primary: ["biceps", "forearms"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "isolation",
     kind: "isolation",
     cues: [
@@ -839,6 +860,7 @@ export const EXERCISES: Exercise[] = [
     name: "Dumbbell Overhead Triceps Extension",
     primary: ["triceps"],
     equipment: ["dumbbell"],
+    count: 1,
     pattern: "isolation",
     kind: "isolation",
     cues: [
@@ -884,6 +906,7 @@ export const EXERCISES: Exercise[] = [
     name: "Dumbbell Wrist Curl",
     primary: ["forearms"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "isolation",
     kind: "isolation",
     cues: [
@@ -1059,6 +1082,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["obliques", "forearms"],
     secondary: ["traps", "abs"],
     equipment: ["kettlebell"],
+    count: 1,
     pattern: "carry",
     kind: "core",
     cues: [
@@ -1148,6 +1172,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["quads", "glutes"],
     secondary: ["adductors", "abs"],
     equipment: ["dumbbell"],
+    count: 1,
     pattern: "squat",
     kind: "compound",
     cues: [
@@ -1192,6 +1217,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["quads", "glutes"],
     secondary: ["adductors", "hamstrings"],
     equipment: ["dumbbell", "bench"],
+    count: 2,
     pattern: "lunge",
     kind: "compound",
     cues: [
@@ -1300,6 +1326,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["hamstrings", "glutes"],
     secondary: ["lower_back", "forearms"],
     equipment: ["dumbbell"],
+    count: 2,
     pattern: "hinge",
     kind: "compound",
     cues: [
@@ -1599,6 +1626,7 @@ export const EXERCISES: Exercise[] = [
     primary: ["glutes", "hamstrings"],
     secondary: ["lower_back", "forearms", "abs"],
     equipment: ["kettlebell"],
+    count: 1,
     pattern: "hinge",
     kind: "conditioning",
     cues: [

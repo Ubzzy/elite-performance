@@ -8,6 +8,23 @@ describe("exercise library", () => {
     expect(EXERCISES.length).toBeLessThanOrEqual(80);
   });
 
+  it("says how many dumbbells or kettlebells every such lift's weight is for", () => {
+    const loaded = EXERCISES.filter(
+      (e) => e.equipment.includes("dumbbell") || e.equipment.includes("kettlebell"),
+    );
+    expect(loaded.length).toBeGreaterThan(0);
+    for (const e of loaded) expect([1, 2], `${e.id} needs an explicit count`).toContain(e.loadCount);
+    // Lifts without dumbbells or kettlebells never carry one.
+    for (const e of EXERCISES.filter((x) => !loaded.includes(x))) expect(e.loadCount, e.id).toBeUndefined();
+    const two = loaded.filter((e) => e.loadCount === 2).map((e) => e.id);
+    expect(two).toEqual(
+      expect.arrayContaining(["dumbbell-bench-press", "dumbbell-curl", "dumbbell-lateral-raise"]),
+    );
+    expect(two).not.toContain("goblet-squat");
+    expect(two).not.toContain("single-arm-dumbbell-row");
+    expect(two).not.toContain("dumbbell-overhead-triceps-extension");
+  });
+
   it("has unique kebab-case ids", () => {
     const ids = EXERCISES.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);

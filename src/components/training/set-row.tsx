@@ -48,6 +48,8 @@ export interface SetRowProps {
   rirInline?: boolean;
   /** Barbell exercise: show the plates per side under the weight field. */
   plates?: boolean;
+  /** A dumbbell in each hand: the weight is logged per dumbbell. */
+  perDumbbell?: boolean;
 }
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4] as const;
@@ -137,8 +139,10 @@ export const SetRow = React.memo(function SetRow({
   onExpand,
   rirInline = false,
   plates = false,
+  perDumbbell = false,
 }: SetRowProps) {
   const weightUnit = unitLabels(units).weight;
+  const each = perDumbbell ? " each" : "";
   const setName = set.isWarmup ? "warm-up set" : `set ${label}`;
   const canComplete = set.reps !== null && set.reps > 0;
   const canUseLast =
@@ -197,7 +201,7 @@ export const SetRow = React.memo(function SetRow({
   if (compact) {
     const weightText =
       showLoad && set.weightKg !== null
-        ? `${fromKg(set.weightKg, units)} ${weightUnit}`
+        ? `${fromKg(set.weightKg, units)} ${weightUnit}${each}`
         : showLoad
           ? "–"
           : null;
@@ -360,22 +364,30 @@ export const SetRow = React.memo(function SetRow({
       <div className="flex flex-col gap-2">
         <div className={cn("grid gap-2", showLoad && "sm:grid-cols-2")}>
           {showLoad ? (
-            <Stepper
-              label={`Weight, ${exerciseName} ${setName}`}
-              hideLabel
-              size="lg"
-              value={set.weightKg === null ? null : fromKg(set.weightKg, units)}
-              onValueChange={(v) =>
-                onChange({ weightKg: v === null ? null : weightToKg(v, units, set.weightKg) })
-              }
-              step={weightStep}
-              emptyStart={weightStart}
-              precision={1}
-              min={0}
-              max={units === "imperial" ? 2000 : 900}
-              unit={weightUnit}
-              placeholder="Weight"
-            />
+            <div className="flex flex-col gap-1">
+              <Stepper
+                label={`Weight${perDumbbell ? " per dumbbell" : ""}, ${exerciseName} ${setName}`}
+                hideLabel
+                size="lg"
+                value={set.weightKg === null ? null : fromKg(set.weightKg, units)}
+                onValueChange={(v) =>
+                  onChange({ weightKg: v === null ? null : weightToKg(v, units, set.weightKg) })
+                }
+                step={weightStep}
+                emptyStart={weightStart}
+                precision={1}
+                min={0}
+                max={units === "imperial" ? 2000 : 900}
+                unit={weightUnit}
+                placeholder="Weight"
+              />
+              {perDumbbell ? (
+                // The field's label already says it for screen readers.
+                <p className="px-1 text-xs font-medium text-muted" aria-hidden="true">
+                  Per dumbbell
+                </p>
+              ) : null}
+            </div>
           ) : null}
           <Stepper
             label={`${MEASURES[repsUnit].label}, ${exerciseName} ${setName}`}
