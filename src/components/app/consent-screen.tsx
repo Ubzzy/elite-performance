@@ -67,9 +67,9 @@ export function ConsentScreen({
             ))}
           </dl>
           <p className="text-sm leading-relaxed text-muted">
-            Body details, diet, check-ins, food and photos are optional. Only you can open what you enter in
-            the app, and it&apos;s never sold or used for ads. To take your agreement back, delete your data
-            in Settings at any time. The{" "}
+            Body details, diet, check-ins, food and photos are optional. Other people using the app can&apos;t
+            see what you enter, and it&apos;s never sold or used for ads. To take your agreement back, delete
+            your data in Settings at any time. The{" "}
             <Link href="/privacy" target="_blank" className={link}>
               privacy page
             </Link>{" "}

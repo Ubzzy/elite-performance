@@ -90,7 +90,10 @@ function RequestForm({ startWithError }: { startWithError: boolean }) {
               autoCapitalize="none"
               spellCheck={false}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setFieldError(undefined);
+              }}
               aria-invalid={fieldError ? true : undefined}
               aria-describedby={fieldError ? `${id}-error` : undefined}
               placeholder="you@example.com"
@@ -177,7 +180,10 @@ function NewPasswordForm({ tokenHash, onExpired }: { tokenHash: string | null; o
               type="password"
               autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setFieldError(undefined);
+              }}
               aria-invalid={fieldError ? true : undefined}
               aria-describedby={[`${id}-hint`, fieldError ? `${id}-error` : null].filter(Boolean).join(" ")}
               disabled={pending}

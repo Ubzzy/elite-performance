@@ -145,6 +145,7 @@ test("asking for a reset link never says whether the address has an account", as
   await expect(page.getByText("Enter your email address.")).toBeVisible();
   // The sign-in page stays in the document, hidden, after moving here.
   await page.getByLabel("Email").filter({ visible: true }).fill(EMAIL);
+  await expect(page.getByText("Enter your email address.")).toBeHidden();
   await shot(page, "flow-reset-request", info.project.name);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
@@ -166,6 +167,7 @@ test("the emailed link sets a new password and signs in, in any browser", async 
   expect(api.sent("/auth/v1/verify")).toHaveLength(0);
 
   await page.getByLabel("New password").fill(PASSWORD);
+  await expect(page.getByText("Use at least 8 characters.")).toBeHidden();
   await shot(page, "flow-reset-new", info.project.name);
   await page.getByRole("button", { name: "Save and sign in" }).click();
   await page.waitForURL(/\/app/);
