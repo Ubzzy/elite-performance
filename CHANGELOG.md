@@ -4,6 +4,19 @@ Milestones from the Git history. All commits so far are dated 2026-12-26. There 
 
 ## [Unreleased]
 
+### Added (ready for other people, 2026-12-29)
+
+- Password reset by email: a "Forgot your password?" link, a `/reset` page that works in any browser, and other devices signed out after a reset. Needs a custom email sender in Supabase.
+- Agreement before any health detail is stored, with the reason for each kind; accounts made earlier are asked once.
+- Sign-up is for people 18 and older, with terms at `/terms` and a rewritten privacy page.
+- Sign-ups remember the name of the link that brought them (`?from=`).
+- App name, support address and wordmark in one file (`src/lib/brand.ts`).
+
+### Changed (ready for other people)
+
+- The visit notice to the owner's site is gone. A visitor counter without cookies replaces it on the live site.
+- The landing page and the coach page no longer promise an AI coach, which is switched off.
+
 ### Added (workout and readability, 2026-12-27)
 
 - Swap an exercise after its first set: logged sets stay on the exercise they were done on, and the sets left move to the new exercise right after it. Works offline through the sync queue.

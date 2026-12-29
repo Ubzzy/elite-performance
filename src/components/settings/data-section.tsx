@@ -100,8 +100,8 @@ export function DataSection() {
         <CardTitle>Data &amp; privacy</CardTitle>
         <CardDescription>
           {isDemo
-            ? "Demo data lives only in this browser and is never sent to a server. Opening the site sends the owner a visit notice."
-            : "Your data is private to your account. Take a copy or remove it whenever you like."}
+            ? "Demo data lives only in this browser and is never sent to a server."
+            : "Your data is private to your account. Take a copy or remove it whenever you like. Deleting it also takes back your agreement to storing it."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col divide-y divide-border">

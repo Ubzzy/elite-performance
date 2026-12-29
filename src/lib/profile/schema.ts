@@ -6,6 +6,7 @@
  * a value that passes here is never rejected by the database. All values are
  * metric; the form converts from the user's units before validating.
  */
+import { MIN_AGE } from "@/lib/consent";
 import { z } from "@/lib/zod-setup";
 
 import {
@@ -22,7 +23,8 @@ import {
 } from "@/lib/types";
 
 export const LIMITS = {
-  age: { min: 13, max: 100 },
+  // The database allows 13 and up; the app is for adults.
+  age: { min: MIN_AGE, max: 100 },
   heightCm: { min: 100, max: 250 },
   weightKg: { min: 30, max: 300 },
   bodyFatPct: { min: 2, max: 70 },
@@ -70,7 +72,7 @@ export const profileInputSchema = z.object({
   age: z
     .number({ message: "Enter your age as a whole number." })
     .int({ message: "Enter your age as a whole number." })
-    .min(LIMITS.age.min, { message: `Age must be between ${LIMITS.age.min} and ${LIMITS.age.max}.` })
+    .min(LIMITS.age.min, { message: `You need to be ${LIMITS.age.min} or older to use the app.` })
     .max(LIMITS.age.max, { message: `Age must be between ${LIMITS.age.min} and ${LIMITS.age.max}.` })
     .nullable(),
   sex: z.enum(["male", "female", "unspecified"]),

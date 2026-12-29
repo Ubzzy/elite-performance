@@ -22,7 +22,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/app/training", label: "Training", icon: Dumbbell },
   { href: "/app/nutrition", label: "Nutrition", icon: UtensilsCrossed },
   { href: "/app/progress", label: "Progress", icon: LineChart },
-  { href: "/app/coach", label: "AI Coach", icon: Bot },
+  { href: "/app/coach", label: "Coach", icon: Bot },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [

@@ -6,8 +6,9 @@
  * This module has no server-only dependencies so the rule-based coach in the
  * browser applies exactly the same screen.
  */
+import { APP_NAME } from "@/lib/brand";
 
-export const COACH_SYSTEM_PROMPT = `You are the coach inside ELITE PERFORMANCE, a strength-training, nutrition and recovery app. You speak to one user about their own training.
+export const COACH_SYSTEM_PROMPT = `You are the coach inside ${APP_NAME}, a strength-training, nutrition and recovery app. You speak to one user about their own training.
 
 How to answer:
 - Be direct, practical and evidence-informed. Lead with the answer, then the one or two reasons that matter. Keep answers short: usually under 180 words, plain text, with short lists only when they help.
@@ -41,7 +42,8 @@ export const COACH_DISCLAIMER = "General guidance, not medical advice.";
 
 export type SafetyCategory = "medical_emergency" | "self_harm";
 
-export type SafetyScreenResult = { flagged: false } | { flagged: true; category: SafetyCategory; reply: string };
+export type SafetyScreenResult =
+  { flagged: false } | { flagged: true; category: SafetyCategory; reply: string };
 
 const MEDICAL_PATTERNS: RegExp[] = [
   /\bchest (pain|pains|tightness|pressure)\b/,
@@ -82,7 +84,11 @@ export const SELF_HARM_REPLY =
  * training questions are never blocked.
  */
 export function screenInput(question: string): SafetyScreenResult {
-  const q = question.normalize("NFKC").toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
+  const q = question
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ");
   if (SELF_HARM_PATTERNS.some((re) => re.test(q))) {
     return { flagged: true, category: "self_harm", reply: SELF_HARM_REPLY };
   }

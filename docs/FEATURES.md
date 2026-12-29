@@ -6,9 +6,9 @@ Status as of 2026-12-27. The live site runs `ca4049f`; the exercise measures (`9
 
 ### Getting started
 
-- Landing page, privacy page, sign-in page.
+- Landing page, privacy page, terms, sign-in and password-reset pages.
 - Demo mode at `/demo`: a fictional "Demo Athlete" with six weeks of generated workouts (two missed sessions, bench press deliberately stalled), weekly body metrics, 15 days of recovery check-ins, a week of food entries and water logs, saved meals and supplements. A banner labels demo mode; Settings can reset it.
-- Accounts: email + password sign-up and sign-in, email magic link. A profile row is created automatically on sign-up.
+- Accounts: email + password sign-up and sign-in, password reset by email (needs a custom email sender), email magic link. Sign-up is for people 18 and older, and the app asks for agreement before it stores health details. A profile row is created automatically on sign-up.
 - Onboarding in five steps: goal (fat loss, muscle gain, recomposition, strength, performance, general fitness), experience, optional display name, training days, session length, equipment, movements to avoid (with optional notes), up to four priority muscles, optional body stats, activity level, sleep, diet preferences, allergies, units, nutrition on/off. Each optional field says what its answer is used for (for example, body fat isn't used in calculations yet, the free-text limitation note isn't read by the plan generator, and allergies filter meal ideas but not food search); the profile form says the same. The draft is kept in `sessionStorage`. Finishing generates and activates a plan.
 
 ### Training
@@ -65,7 +65,7 @@ Status as of 2026-12-27. The live site runs `ca4049f`; the exercise measures (`9
 ### Settings and privacy
 
 - Edit profile (optionally regenerating the plan), units (metric/imperial display), nutrition toggle, AI consent, dashboard modules.
-- **Visit notice:** opening the live site sends the owner's own site (delawala.net) the page (every app page as `/app`, no query or hash) and the referring site's origin, like his other projects; the receiver also sees the IP address, from which it logs a rough location. Nothing about accounts or health is sent, and development, test and preview builds send nothing ([SECURITY.md](SECURITY.md#external-services-and-what-each-receives)).
+- **Visitor counter:** Vercel Web Analytics on the live site only, without cookies; every app page counts as `/app` and no query is sent except a `?from=` link name ([SECURITY.md](SECURITY.md#external-services-and-what-each-receives)). A `?from=` name is also saved with a new account, to count sign-ups per link.
 - Export all data as JSON.
 - Delete all data: Account deletes photos, then the account (cascading to every table) and signs out; Demo clears the browser's demo data.
 

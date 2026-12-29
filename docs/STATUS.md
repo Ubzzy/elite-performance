@@ -30,6 +30,8 @@ As of 2026-12-27. The live site runs `ca4049f`. `main` is at `9a3ae07` (exercise
 
 ## In progress
 
+- Branch `invite-ready`: password reset, consent, 18+ sign-up, terms and privacy pages, and a cookie-free visitor counter in place of the visit notice. No database change. Waiting for the owner's settings (email sender, support address) and go-ahead.
+
 - Branch `finish-left`: refused-set handling and per-measure limits, vitamin and mineral cards, the dashboard muscle map on the same Monday-to-today week, a table view for the readiness trend, clearing expired AI answers, secret scanning, a Report-Only Content-Security-Policy and these docs. Waiting for review, then the owner's go-ahead.
 
 ## Outstanding issues

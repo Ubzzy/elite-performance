@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { APP_NAME } from "@/lib/brand";
 import { useDataStore, useStore } from "@/lib/data/provider";
 import { newId, nowIso, toIsoDate } from "@/lib/data/store";
 import {
@@ -432,9 +433,9 @@ function NutritionScreen({ profile }: { profile: Profile }) {
               <CardHeader>
                 <CardTitle>Nutrition tracking is optional</CardTitle>
                 <CardDescription>
-                  You can train with ELITE PERFORMANCE without logging food. If you&apos;d like, turn on
-                  tracking to log meals in seconds with saved meals and quick estimates. Your targets and meal
-                  ideas are below either way.
+                  You can train with {APP_NAME} without logging food. If you&apos;d like, turn on tracking to
+                  log meals in seconds with saved meals and quick estimates. Your targets and meal ideas are
+                  below either way.
                 </CardDescription>
               </CardHeader>
               <CardContent>

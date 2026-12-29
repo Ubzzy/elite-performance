@@ -3,10 +3,11 @@ import { Suspense, type ReactNode } from "react";
 
 import { AppShell } from "@/components/app/app-shell";
 import { AppSkeleton } from "@/components/app/app-skeleton";
+import { APP_NAME } from "@/lib/brand";
 import { DataStoreProvider } from "@/lib/data/provider";
 
 export const metadata: Metadata = {
-  title: { template: "%s · ELITE PERFORMANCE", default: "Dashboard" },
+  title: { template: `%s · ${APP_NAME}`, default: "Dashboard" },
   // Personal app screens have nothing for search engines.
   robots: { index: false, follow: false },
 };

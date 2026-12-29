@@ -3,10 +3,12 @@
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
+import { needsConsent } from "@/lib/consent";
 import { useDataStore } from "@/lib/data/provider";
 import { cn } from "@/lib/utils";
 
 import { AppSkeleton } from "./app-skeleton";
+import { ConsentScreen } from "./consent-screen";
 import { DemoBanner } from "./demo-banner";
 import { Wordmark } from "./logo";
 import { MobileHeader, MobileTabBar } from "./mobile-nav";
@@ -25,13 +27,23 @@ const WORKOUT_PATH = "/app/training/workout";
  * component still only sees their own rows.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { status, mode, profile, signedOutRedirect, refreshProfile } = useDataStore();
+  const { status, mode, profile, consent, acceptConsent, signOut, signedOutRedirect, refreshProfile } =
+    useDataStore();
   const pathname = usePathname();
   const router = useRouter();
 
   const onOnboarding = pathname === ONBOARDING_PATH || pathname.startsWith(`${ONBOARDING_PATH}/`);
   const needsOnboarding = status === "ready" && (!profile || !profile.onboardingComplete);
-  const mustRedirectToOnboarding = needsOnboarding && !onOnboarding;
+  // Real accounts agree to health details being stored before the app opens.
+  // Someone already set up who opens the app with no signal is asked next time, not locked out.
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const askConsent =
+    status === "ready" &&
+    mode === "supabase" &&
+    consent !== null &&
+    needsConsent(consent) &&
+    !(offline && profile?.onboardingComplete);
+  const mustRedirectToOnboarding = needsOnboarding && !onOnboarding && !askConsent;
 
   React.useEffect(() => {
     if (status === "signed_out") router.replace(signedOutRedirect);
@@ -50,6 +62,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [mustRedirectToOnboarding, refreshProfile, router]);
+
+  if (askConsent) {
+    return (
+      <div className="min-h-dvh">
+        <header className="pt-safe mx-auto flex h-16 max-w-xl items-center px-4 sm:px-6">
+          <Wordmark />
+        </header>
+        <main id="main-content" className="mx-auto max-w-xl px-4 pb-16 sm:px-6">
+          <ConsentScreen consent={consent} onAccept={acceptConsent} onSignOut={signOut} />
+        </main>
+      </div>
+    );
+  }
 
   if (status !== "ready" || mustRedirectToOnboarding) return <AppSkeleton />;
 

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { useToast } from "@/components/ui/toast";
+import { APP_NAME } from "@/lib/brand";
 import { applyUpdate, startPwa } from "@/lib/pwa/client";
 import { usePwa } from "@/lib/pwa/use-pwa";
 
@@ -39,7 +40,7 @@ export function PwaManager() {
     if (shown.current !== null) return;
     shown.current = toast({
       title: "Update available",
-      description: "A new version of ELITE PERFORMANCE is ready.",
+      description: `A new version of ${APP_NAME} is ready.`,
       tone: "info",
       duration: 0,
       action: { label: "Reload", onClick: applyUpdate },

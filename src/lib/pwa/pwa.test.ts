@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
 
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
+
 import { serviceWorkerWanted } from "./client";
 import { CRITICAL_PAGES, PRECACHE_PAGES, serviceWorkerSource } from "./sw-source";
 
 describe("manifest", () => {
   it("is installable: name, standalone, start URL and PNG icons including maskable", () => {
     const m = manifest();
-    expect(m.name).toBe("ELITE PERFORMANCE");
-    expect(m.short_name).toBe("ELITE");
+    expect(m.name).toBe(APP_NAME);
+    expect(m.short_name).toBe(APP_SHORT_NAME);
     expect(m.display).toBe("standalone");
     expect(m.start_url).toBe("/app");
     const sizes = (m.icons ?? []).map((i) => `${i.sizes}:${i.purpose}`);

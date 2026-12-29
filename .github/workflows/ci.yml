@@ -82,6 +82,15 @@ jobs:
       - run: npx playwright test
       - name: Capture screenshots from the running app
         run: SCREENSHOTS=1 npx playwright test screenshots
+      # The account screens only render when Supabase is configured: build once more with
+      # placeholders. The test answers every request itself, so nothing is contacted.
+      - name: Build with placeholder account settings
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+      - name: Sign-up, consent and password reset
+        run: AUTH_FLOWS=1 npx playwright test auth-flows
       - uses: actions/upload-artifact@v4
         if: always()
         with:

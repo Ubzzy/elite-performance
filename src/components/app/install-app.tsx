@@ -6,6 +6,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { APP_NAME } from "@/lib/brand";
 import { promptInstall } from "@/lib/pwa/client";
 import { usePwa } from "@/lib/pwa/use-pwa";
 
@@ -51,7 +52,7 @@ function useInstall() {
   const pwa = usePwa();
   const { success } = useToast();
   const install = React.useCallback(async () => {
-    if (await promptInstall()) success("Installing ELITE PERFORMANCE", "It will open from your home screen.");
+    if (await promptInstall()) success(`Installing ${APP_NAME}`, "It will open from your home screen.");
   }, [success]);
   return { ...pwa, install };
 }
@@ -66,7 +67,7 @@ export function InstallSection() {
         <CardDescription>
           {standalone
             ? "You're using the installed app."
-            : "Add ELITE PERFORMANCE to your home screen so it opens full screen, like any other app."}{" "}
+            : `Add ${APP_NAME} to your home screen so it opens full screen, like any other app.`}{" "}
           {offlineReady
             ? "Your plan, dashboard and workouts open on this device without a signal."
             : "Offline use starts once the app has finished loading on this device."}

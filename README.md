@@ -6,7 +6,7 @@ ELITE PERFORMANCE is a web app for strength training, nutrition and recovery. It
 
 ## Try it
 
-- **Live demo:** <https://elite-performance-ashy.vercel.app>. Open it and choose "Explore the demo", or go straight to `/demo`; no account is needed. It seeds a fictional "Demo Athlete" with six weeks of synthetic history in your browser's `localStorage`. None of that data is sent to a server (opening the live site does send the owner a visit notice with the page and referring site; see [docs/SECURITY.md](docs/SECURITY.md#external-services-and-what-each-receives)). "Reset demo" in Settings restores the sample data.
+- **Live demo:** <https://elite-performance-ashy.vercel.app>. Open it and choose "Explore the demo", or go straight to `/demo`; no account is needed. It seeds a fictional "Demo Athlete" with six weeks of synthetic history in your browser's `localStorage`. None of that data is sent to a server (the live site counts page views without cookies; see [docs/SECURITY.md](docs/SECURITY.md#external-services-and-what-each-receives)). "Reset demo" in Settings restores the sample data.
 - **Locally:** see [Local setup](#local-setup) and open <http://localhost:3000/demo>.
 
 ## Problem

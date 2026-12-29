@@ -8,15 +8,20 @@ import { z } from "@/lib/zod-setup";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CheckboxField } from "@/components/ui/checkbox-field";
 import { FieldError, FieldHint, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
+import { friendlyAuthError } from "@/lib/auth-errors";
+import { APP_NAME } from "@/lib/brand";
+import { MIN_AGE, termsMetadata } from "@/lib/consent";
+import { storedSource } from "@/lib/signup-source";
 import { getBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 type AuthMode = "sign_in" | "sign_up";
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .min(1, "Enter your email address.")
@@ -27,30 +32,18 @@ const signInSchema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
-const signUpSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(8, "Use at least 8 characters.").max(72, "Use 72 characters or fewer."),
-});
+export const newPasswordSchema = z
+  .string()
+  .min(8, "Use at least 8 characters.")
+  .max(72, "Use 72 characters or fewer.");
 
-type FieldErrors = Partial<Record<"email" | "password", string>>;
+const signUpSchema = z.object({ email: emailSchema, password: newPasswordSchema });
 
-/** Turn auth-service errors into plain language without leaking internals. */
-function friendlyAuthError(message: string | undefined): string {
-  const m = (message ?? "").toLowerCase();
-  if (m.includes("invalid login credentials")) return "That email and password don't match an account.";
-  if (m.includes("email not confirmed"))
-    return "Confirm your email address first. Check your inbox for the link.";
-  if (m.includes("already registered") || m.includes("already been registered"))
-    return "An account with this email already exists. Sign in instead.";
-  if (m.includes("rate limit") || m.includes("too many"))
-    return "Too many attempts. Wait a minute and try again.";
-  if (m.includes("password")) return message ?? "That password isn't accepted.";
-  if (m.includes("fetch") || m.includes("network"))
-    return "Can't reach the account service. Check your connection.";
-  return "Something went wrong. Please try again.";
-}
+type FieldErrors = Partial<Record<"email" | "password" | "terms", string>>;
 
-function DemoFallbackCard() {
+const AGE_AND_TERMS_ERROR = `Tick the box to confirm you're ${MIN_AGE} or older and agree to the terms.`;
+
+export function DemoFallbackCard() {
   return (
     <Card className="w-full">
       <CardHeader>
@@ -59,8 +52,8 @@ function DemoFallbackCard() {
         </div>
         <CardTitle className="text-xl">Accounts aren&apos;t enabled on this deployment</CardTitle>
         <CardDescription>
-          This copy of ELITE PERFORMANCE runs without an account backend. You can still explore every screen
-          in demo mode, with sample data stored only in this browser.
+          This copy of {APP_NAME} runs without an account backend. You can still explore every screen in demo
+          mode, with sample data stored only in this browser.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -89,6 +82,7 @@ export function AuthForm() {
   const [mode, setMode] = React.useState<AuthMode>("sign_in");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [agreed, setAgreed] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -96,6 +90,7 @@ export function AuthForm() {
 
   const emailId = React.useId();
   const passwordId = React.useId();
+  const agreeId = React.useId();
 
   React.useEffect(() => {
     if (!configured) return;
@@ -118,9 +113,10 @@ export function AuthForm() {
     resetMessages();
     const schema = mode === "sign_in" ? signInSchema : signUpSchema;
     const parsed = schema.safeParse({ email, password });
-    if (!parsed.success) {
-      const errs: FieldErrors = {};
-      for (const issue of parsed.error.issues) {
+    const missingTerms = mode === "sign_up" && !agreed;
+    if (!parsed.success || missingTerms) {
+      const errs: FieldErrors = missingTerms ? { terms: AGE_AND_TERMS_ERROR } : {};
+      for (const issue of parsed.error?.issues ?? []) {
         const key = issue.path[0];
         if ((key === "email" || key === "password") && !errs[key]) errs[key] = issue.message;
       }
@@ -139,9 +135,13 @@ export function AuthForm() {
         }
         router.replace("/app");
       } else {
+        const source = storedSource(window.localStorage);
         const { data, error } = await supabase.auth.signUp({
           ...parsed.data,
-          options: { emailRedirectTo: `${window.location.origin}/app` },
+          options: {
+            emailRedirectTo: `${window.location.origin}/app`,
+            data: { ...termsMetadata(), ...(source ? { signup_source: source } : {}) },
+          },
         });
         if (error) {
           setFormError(friendlyAuthError(error.message));
@@ -170,9 +170,12 @@ export function AuthForm() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: parsed.data,
-        options: { emailRedirectTo: `${window.location.origin}/app` },
+        // Signs in only: a new account needs the age and terms box first.
+        options: { emailRedirectTo: `${window.location.origin}/app`, shouldCreateUser: false },
       });
-      if (error) setFormError(friendlyAuthError(error.message));
+      // Don't say whether the address has an account.
+      if (error && !/signups not allowed/i.test(error.message))
+        setFormError(friendlyAuthError(error.message));
       else
         setNotice(`If ${parsed.data} can sign in, a link is on its way. It expires soon, so use it shortly.`);
     } catch (err) {
@@ -267,8 +270,40 @@ export function AuthForm() {
               />
             </div>
             <FieldError id={`${passwordId}-error`}>{fieldErrors.password}</FieldError>
-            {isSignIn ? null : <FieldHint id={`${passwordId}-hint`}>At least 8 characters.</FieldHint>}
+            {isSignIn ? (
+              <Link
+                href="/reset"
+                className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-foreground underline underline-offset-4 hover:text-accent-ink"
+              >
+                Forgot your password?
+              </Link>
+            ) : (
+              <FieldHint id={`${passwordId}-hint`}>At least 8 characters.</FieldHint>
+            )}
           </div>
+
+          {isSignIn ? null : (
+            <CheckboxField
+              id={agreeId}
+              checked={agreed}
+              onCheckedChange={(v) => {
+                setAgreed(v);
+                if (v) setFieldErrors((e) => ({ ...e, terms: undefined }));
+              }}
+              error={fieldErrors.terms}
+              disabled={busy}
+            >
+              I&apos;m {MIN_AGE} or older, and I agree to the{" "}
+              <Link href="/terms" target="_blank" className="font-medium underline underline-offset-4">
+                terms
+              </Link>
+              . The{" "}
+              <Link href="/privacy" target="_blank" className="font-medium underline underline-offset-4">
+                privacy page
+              </Link>{" "}
+              explains what&apos;s stored.
+            </CheckboxField>
+          )}
 
           {formError ? (
             <p

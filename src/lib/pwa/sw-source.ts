@@ -14,6 +14,7 @@
  * - Never handled: other origins (Supabase auth and data), /api/* (the coach),
  *   React Server Component fetches, and anything that isn't GET.
  */
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * Pages that must store for an install to succeed. If any of these, or a build
@@ -54,7 +55,7 @@ export const SCENE_IMAGES = [
 ] as const;
 
 export function serviceWorkerSource(version: string): string {
-  return `/* ELITE PERFORMANCE service worker, build ${version} */
+  return `/* ${APP_NAME} service worker, build ${version} */
 "use strict";
 const VERSION = ${JSON.stringify(version)};
 const STATIC_CACHE = "ep-static-" + VERSION;

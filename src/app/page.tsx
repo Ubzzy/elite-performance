@@ -1,5 +1,5 @@
 import {
-  Bot,
+  BookOpenCheck,
   CalendarCheck,
   ClipboardList,
   Dumbbell,
@@ -39,9 +39,9 @@ const features: { icon: LucideIcon; title: string; body: string }[] = [
     body: "A quick check-in on sleep, energy, soreness and stress produces a readiness estimate and plain advice: train as planned, reduce, or recover.",
   },
   {
-    icon: Bot,
-    title: "An optional AI coach",
-    body: "Rule-based insights from your own data work with AI switched off. If you opt in, an AI model can answer questions using a summarized context, never your raw history.",
+    icon: BookOpenCheck,
+    title: "A coach that shows its sources",
+    body: "Plain answers about your own training, worked out from fixed rules and what you logged. Where a claim rests on research, you see the source.",
   },
   {
     icon: ShieldCheck,
@@ -149,7 +149,9 @@ export default function LandingPage() {
                   className="w-full rounded-2xl bg-surface shadow-pop"
                 />
               </picture>
-              <figcaption className="mt-3 text-center text-xs text-subtle">The workout screen, with demo data</figcaption>
+              <figcaption className="mt-3 text-center text-xs text-subtle">
+                The workout screen, with demo data
+              </figcaption>
             </figure>
           </div>
         </section>

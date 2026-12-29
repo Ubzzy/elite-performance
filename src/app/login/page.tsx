@@ -4,16 +4,17 @@ import Link from "next/link";
 
 import { Wordmark } from "@/components/app/logo";
 import { AuthForm } from "@/components/marketing/auth-form";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to ELITE PERFORMANCE or create a free account.",
+  description: `Sign in to ${APP_NAME} or create a free account.`,
 };
 
 export default function LoginPage() {
   return (
     <main id="main-content" className="flex min-h-dvh flex-col items-center px-4 py-10 sm:py-16">
-      <Link href="/" aria-label="ELITE PERFORMANCE home" className="mb-10 rounded-lg">
+      <Link href="/" aria-label={`${APP_NAME} home`} className="mb-10 rounded-lg">
         <Wordmark />
       </Link>
       <div className="flex w-full max-w-md animate-rise flex-col gap-6">

@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Wordmark } from "@/components/app/logo";
 import { buttonVariants } from "@/components/ui/button";
+import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Page not found" };
@@ -14,7 +15,7 @@ export default function NotFound() {
       id="main-content"
       className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 text-center"
     >
-      <Link href="/" aria-label="ELITE PERFORMANCE home" className="rounded-lg">
+      <Link href="/" aria-label={`${APP_NAME} home`} className="rounded-lg">
         <Wordmark />
       </Link>
       <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">

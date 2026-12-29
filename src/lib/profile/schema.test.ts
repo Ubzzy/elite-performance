@@ -47,7 +47,7 @@ describe("profileInputSchema", () => {
   });
 
   it.each([
-    ["age", { age: 12 }],
+    ["age", { age: 17 }],
     ["age", { age: 101 }],
     ["age", { age: 30.5 }],
     ["heightCm", { heightCm: 99.9 }],
@@ -66,7 +66,7 @@ describe("profileInputSchema", () => {
 
   it("accepts the range boundaries", () => {
     for (const patch of [
-      { age: 13, heightCm: 100, weightKg: 30, bodyFatPct: 2, sessionMinutes: 15, typicalSleepHours: 0 },
+      { age: 18, heightCm: 100, weightKg: 30, bodyFatPct: 2, sessionMinutes: 15, typicalSleepHours: 0 },
       { age: 100, heightCm: 250, weightKg: 300, bodyFatPct: 70, sessionMinutes: 180, typicalSleepHours: 24 },
     ]) {
       expect(profileInputSchema.safeParse(valid(patch)).success).toBe(true);

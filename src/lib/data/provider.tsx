@@ -17,6 +17,14 @@
 import type { Session } from "@supabase/supabase-js";
 import * as React from "react";
 
+import {
+  type ConsentState,
+  healthMetadata,
+  needsConsent,
+  NO_CONSENT,
+  readConsent,
+  termsMetadata,
+} from "@/lib/consent";
 import { SupabaseDataStore } from "@/lib/data/supabase-store";
 import { getBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
@@ -46,6 +54,10 @@ export interface DataStoreContextValue {
   email: string | null;
   /** Current profile (null until onboarding saves one). Loaded before status becomes "ready". */
   profile: Profile | null;
+  /** What this account agreed to; the shell asks before showing the app. Null in demo mode. */
+  consent: ConsentState | null;
+  /** Records the age, terms and health agreements on the account. */
+  acceptConsent: () => Promise<void>;
   /** Re-read the profile from the store. Usually unnecessary: saveProfile through `store` updates it. */
   refreshProfile: () => Promise<Profile | null>;
   /** Where the app shell should send the visitor once signed out. */
@@ -104,6 +116,7 @@ interface ResolvedState {
   mode: StoreMode | null;
   email: string | null;
   profile: Profile | null;
+  consent: ConsentState | null;
   signedOutRedirect: string;
 }
 
@@ -114,6 +127,7 @@ const initialState: ResolvedState = {
   mode: null,
   email: null,
   profile: null,
+  consent: null,
   signedOutRedirect: "/login",
 };
 
@@ -129,7 +143,7 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const activate = React.useCallback(
-    async (raw: DataStore, email: string | null) => {
+    async (raw: DataStore, email: string | null, consent: ConsentState | null = null) => {
       const gen = ++generation.current;
       setState((s) => ({ ...s, status: "loading" }));
       let profile: Profile | null = null;
@@ -147,6 +161,7 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
         mode: raw.mode,
         email,
         profile,
+        consent,
         signedOutRedirect: "/login",
       });
     },
@@ -163,11 +178,17 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
     async (session: Session | null) => {
       const supabase = supabaseRef.current;
       if (supabase && session?.user) {
-        if (userIdRef.current === session.user.id) return; // token refresh etc.
+        const consent = readConsent(session.user.user_metadata);
+        if (userIdRef.current === session.user.id) {
+          // Token refresh etc. It carries what was agreed on another device, too.
+          // An older saved session never takes an agreement back.
+          setState((s) => (s.consent && !needsConsent(consent) ? { ...s, consent } : s));
+          return;
+        }
         userIdRef.current = session.user.id;
         clearOtherReadCaches(browserStorage(), session.user.id);
         const store = withReadCache(new SupabaseDataStore(supabase, session.user.id), browserStorage());
-        await activate(store, session.user.email ?? null);
+        await activate(store, session.user.email ?? null, consent);
         void warmReadCache(store, browserStorage());
         return;
       }
@@ -224,6 +245,18 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
       unsubscribe?.();
     };
   }, [fromSession]);
+
+  const acceptConsent = React.useCallback(async () => {
+    const supabase = supabaseRef.current;
+    if (!supabase) return;
+    // Keep the date of an agreement that already stands.
+    const current = state.consent ?? NO_CONSENT;
+    const { error } = await supabase.auth.updateUser({
+      data: { ...(current.terms ? {} : termsMetadata()), ...(current.health ? {} : healthMetadata()) },
+    });
+    if (error) throw error;
+    setState((s) => ({ ...s, consent: { terms: true, health: true } }));
+  }, [state.consent]);
 
   const refreshProfile = React.useCallback(async () => {
     const raw = state.rawStore;
@@ -286,12 +319,14 @@ export function DataStoreProvider({ children }: { children: React.ReactNode }) {
       email: state.email,
       profile: state.profile,
       signedOutRedirect: state.signedOutRedirect,
+      consent: state.consent,
+      acceptConsent,
       refreshProfile,
       signOut,
       enterDemo,
       resetDemo,
     }),
-    [state, refreshProfile, signOut, enterDemo, resetDemo],
+    [state, acceptConsent, refreshProfile, signOut, enterDemo, resetDemo],
   );
 
   return (

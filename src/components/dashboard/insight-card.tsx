@@ -29,7 +29,7 @@ export function InsightCard({ insights, className }: { insights: CoachInsight[];
       link={{
         href: "/app/coach",
         label: insights.length > 1 ? `All ${insights.length}` : "Coach",
-        srLabel: insights.length > 1 ? `All ${insights.length} insights in Coach` : "Coach: open AI coach",
+        srLabel: insights.length > 1 ? `All ${insights.length} insights in Coach` : "Open the coach",
       }}
       className={className}
     >

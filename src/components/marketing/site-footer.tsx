@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Wordmark } from "@/components/app/logo";
+import { APP_NAME, OPERATOR_NAME, SUPPORT_EMAIL } from "@/lib/brand";
 
 export function SiteFooter() {
   return (
@@ -18,12 +19,22 @@ export function SiteFooter() {
             <Link href="/privacy" className="inline-flex min-h-11 items-center px-1 hover:text-foreground">
               Privacy
             </Link>
+            <Link href="/terms" className="inline-flex min-h-11 items-center px-1 hover:text-foreground">
+              Terms
+            </Link>
+            {SUPPORT_EMAIL ? (
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="inline-flex min-h-11 items-center px-1 hover:text-foreground"
+              >
+                Support
+              </a>
+            ) : null}
           </nav>
         </div>
         <div className="flex flex-col gap-2 text-xs leading-relaxed text-subtle">
           <p>
-            ELITE PERFORMANCE is a portfolio project built to demonstrate product and engineering work. It is
-            not a commercial service.
+            {APP_NAME} is made and run by {OPERATOR_NAME}. It&apos;s free while it&apos;s being tested.
           </p>
           <p>
             It offers general fitness information, not medical advice. Talk to a qualified professional before

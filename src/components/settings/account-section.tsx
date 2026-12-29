@@ -7,6 +7,7 @@ import * as React from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { APP_NAME, SUPPORT_EMAIL } from "@/lib/brand";
 import { useDataStore } from "@/lib/data/provider";
 import { cn } from "@/lib/utils";
 
@@ -65,26 +66,39 @@ export function AccountSection() {
   );
 }
 
+const aboutLink = "inline-flex min-h-11 w-fit items-center gap-1 font-medium text-accent-ink hover:underline";
+
 export function AboutSection({ version }: { version: string }) {
   return (
     <Card id="about">
       <CardHeader>
         <CardTitle>About</CardTitle>
-        <CardDescription>ELITE PERFORMANCE · version {version}</CardDescription>
+        <CardDescription>
+          {APP_NAME} · version {version}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm text-muted">
         <p>
-          Training plans, calorie and protein numbers and readiness scores are estimates to guide your training.
-          They aren&apos;t medical advice. If something hurts or you have a health condition, talk to a qualified
-          professional.
+          Training plans, calorie and protein numbers and readiness scores are estimates to guide your
+          training. They aren&apos;t medical advice. If something hurts or you have a health condition, talk
+          to a qualified professional.
         </p>
-        <Link
-          href="/privacy"
-          className="inline-flex w-fit items-center gap-1 font-medium text-accent-ink hover:underline"
-        >
-          Privacy notice
-          <ArrowUpRight className="size-4" aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap gap-x-5">
+          <Link href="/privacy" className={aboutLink}>
+            Privacy notice
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+          <Link href="/terms" className={aboutLink}>
+            Terms
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+          {SUPPORT_EMAIL ? (
+            <a href={`mailto:${SUPPORT_EMAIL}`} className={aboutLink}>
+              Get help
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
       </CardContent>
     </Card>
   );

@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
+
 /**
  * Web app manifest. Colours come from the Ember tokens in globals.css: the dark
  * page background (#0c0b0a) is used for the splash screen and title bar, since
@@ -9,9 +11,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/app",
-    name: "ELITE PERFORMANCE",
-    short_name: "ELITE",
-    description: "Personalized training, fast workout logging, nutrition, recovery and an optional AI coach.",
+    name: APP_NAME,
+    short_name: APP_SHORT_NAME,
+    description: "Personalized training, fast workout logging, nutrition and recovery.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

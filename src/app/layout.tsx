@@ -3,8 +3,9 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { PwaManager } from "@/components/app/pwa-manager";
-import { VisitPing } from "@/components/app/visit-ping";
+import { VisitorCounter } from "@/components/app/visitor-counter";
 import { ToastProvider } from "@/components/ui/toast";
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
@@ -37,15 +38,15 @@ const archivo = localFont({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s · ELITE PERFORMANCE",
-    default: "ELITE PERFORMANCE · Personalized training, nutrition and recovery",
+    template: `%s · ${APP_NAME}`,
+    default: `${APP_NAME} · Personalized training, nutrition and recovery`,
   },
   description:
-    "A personalized fitness platform: adaptive training plans, fast workout logging with progressive overload, nutrition and recovery tracking, and an optional AI coach.",
-  applicationName: "ELITE PERFORMANCE",
+    "A personalized fitness platform: adaptive training plans, fast workout logging with progressive overload, and nutrition and recovery tracking.",
+  applicationName: APP_NAME,
   appleWebApp: {
     capable: true,
-    title: "ELITE",
+    title: APP_SHORT_NAME,
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
@@ -68,7 +69,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
-        <VisitPing />
+        <VisitorCounter />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-foreground"

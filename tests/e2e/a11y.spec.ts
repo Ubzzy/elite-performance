@@ -22,15 +22,16 @@ for (const colorScheme of ["light", "dark"] as const)
   test.describe(`accessibility (axe, WCAG 2.2 AA rules, ${colorScheme} theme)`, () => {
     test.use({ colorScheme });
 
-    test(`landing page has no detectable violations`, async ({ page }) => {
-      await page.goto("/");
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(
-        results.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`),
-      ).toEqual([]);
-    });
+    for (const path of ["/", "/privacy", "/terms"])
+      test(`${path} has no detectable violations`, async ({ page }) => {
+        await page.goto(path);
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+          .analyze();
+        expect(
+          results.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`),
+        ).toEqual([]);
+      });
 
     for (const path of PAGES) {
       test(`${path} has no detectable violations`, async ({ page }) => {

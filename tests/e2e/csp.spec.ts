@@ -29,12 +29,14 @@ test("the Report-Only policy is sent and nothing on the main pages would be bloc
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).toContain("object-src 'none'");
-  expect(csp).toContain("https://delawala.net");
+  expect(csp).not.toContain("delawala.net");
 
-  // The visit notice is sent only from the live host, never from a test build.
+  // Nothing leaves for another site, and the visitor counter runs only on the live host.
   const pings: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("delawala.net")) pings.push(r.url());
+    const url = new URL(r.url());
+    if (url.protocol.startsWith("http") && url.hostname !== "127.0.0.1") pings.push(r.url());
+    if (url.pathname.startsWith("/_vercel/")) pings.push(r.url());
   });
   const violations: string[] = [];
   page.on("console", (msg) => {

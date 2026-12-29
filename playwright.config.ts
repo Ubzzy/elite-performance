@@ -16,7 +16,8 @@ export default defineConfig({
     {
       name: "mobile",
       use: { ...devices["Pixel 7"] },
-      testMatch: /(screenshots|mobile|auth-screens|pwa|overnight|before|audit|scene|add-exercise|measures)\.spec\.ts/,
+      testMatch:
+        /(screenshots|mobile|auth-screens|pwa|overnight|before|audit|scene|add-exercise|measures|auth-flows)\.spec\.ts/,
     },
     // A common small Android width, for layout checks in the screenshot run.
     {
