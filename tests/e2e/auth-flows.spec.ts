@@ -143,7 +143,8 @@ test("asking for a reset link never says whether the address has an account", as
   await expectAccessible(page);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByText("Enter your email address.")).toBeVisible();
-  await page.getByLabel("Email").fill(EMAIL);
+  // The sign-in page stays in the document, hidden, after moving here.
+  await page.getByLabel("Email").filter({ visible: true }).fill(EMAIL);
   await shot(page, "flow-reset-request", info.project.name);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
