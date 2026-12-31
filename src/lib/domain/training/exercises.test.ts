@@ -25,6 +25,17 @@ describe("exercise library", () => {
     expect(two).not.toContain("dumbbell-overhead-triceps-extension");
   });
 
+  it("offers seated and standing calf raises as swaps for each other", () => {
+    const seated = EXERCISE_MAP["seated-calf-raise"];
+    expect(seated.equipment).toEqual(["machine"]);
+    expect(seated.substitutes).toContain("standing-calf-raise");
+    expect(EXERCISE_MAP["standing-calf-raise"].substitutes).toContain("seated-calf-raise");
+    // One loaded machine: the logged weight counts once, and it isn't a barbell, so no plate helper.
+    expect(seated.loadCount).toBeUndefined();
+    expect(seated.equipment).not.toContain("barbell");
+    expect(seated.cues.join(" ")).toMatch(/plates you add/);
+  });
+
   it("has unique kebab-case ids", () => {
     const ids = EXERCISES.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);

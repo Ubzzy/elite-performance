@@ -200,3 +200,18 @@ test("a lift with a dumbbell in each hand is logged per dumbbell", async ({ page
   await weight.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(page, "per-dumbbell");
 });
+
+test("the seated calf raise machine has its own card, found by its label", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await enterDemo(page);
+  await page.goto("/app/training/library?exercise=seated-calf-raise");
+  const dialog = page.getByRole("dialog", { name: /Seated Calf Raise/ });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText(/Log only the plates you add/)).toBeVisible();
+  await expect(dialog.getByText(/soleus/)).toBeVisible();
+  await shot(page, "seated-calf-card");
+  await dialog
+    .getByText(/Log only the plates you add/)
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(page, "seated-calf-card-guide");
+});

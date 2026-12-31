@@ -28,6 +28,10 @@ describe("library filters", () => {
     expect(ids).toEqual(["dumbbell-romanian-deadlift"]);
     expect(filterExercises(EXERCISES, f({ query: "glutes" }), null).length).toBeGreaterThan(3);
     expect(filterExercises(EXERCISES, f({ query: "zzzz" }), null)).toEqual([]);
+    // A machine is found by the name on its label.
+    expect(filterExercises(EXERCISES, f({ query: "tilt seat calf" }), null).map((e) => e.id)).toEqual([
+      "seated-calf-raise",
+    ]);
   });
 
   it("ORs chips within a category and ANDs across categories", () => {

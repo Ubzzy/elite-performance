@@ -304,6 +304,8 @@ export interface Exercise {
    * counts both. Records, 1RM, progression and plates stay per dumbbell.
    */
   loadCount?: 1 | 2;
+  /** Other names people use for it, searched alongside the name. */
+  aliases?: string[];
 }
 
 export type ExerciseMeasure = "reps" | "seconds" | "minutes" | "metres";

@@ -51,6 +51,8 @@ interface Def {
   measure?: ExerciseMeasure;
   perSide?: boolean;
   legacyRepsBelow?: number;
+  /** Other names people use for it, for search (e.g. a machine's label). */
+  aliases?: string[];
   /**
    * Dumbbell and kettlebell lifts only: how many of them the logged weight is
    * for. 2 when each hand holds one (the weight is logged per dumbbell), 1 for
@@ -89,6 +91,7 @@ function ex(d: Def): Exercise {
   if (d.perSide) out.perSide = true;
   if (d.legacyRepsBelow) out.legacyRepsBelow = d.legacyRepsBelow;
   if (d.count) out.loadCount = d.count;
+  if (d.aliases?.length) out.aliases = d.aliases;
   return out;
 }
 
@@ -1463,7 +1466,7 @@ export const EXERCISES: Exercise[] = [
       "Pause in the deep stretch at the bottom",
       "Rise as high as you can and hold for a beat",
     ],
-    subs: ["single-leg-calf-raise"],
+    subs: ["seated-calf-raise", "single-leg-calf-raise"],
     level: "beginner",
     mistakes: [
       "Bouncing out of the bottom",
@@ -1483,12 +1486,36 @@ export const EXERCISES: Exercise[] = [
       "Lower the heel below the step, then rise fully",
       "Hold a dumbbell when reps get easy",
     ],
-    subs: ["standing-calf-raise"],
+    subs: ["standing-calf-raise", "seated-calf-raise"],
     level: "beginner",
     mistakes: [
       "Bouncing out of the bottom",
       "Leaning heavily on the support for help",
       "Rushing through partial reps",
+    ],
+  }),
+  ex({
+    // Plate-loaded seated machine (e.g. a "tilt seat calf"). Bent knees shift the
+    // work toward the soleus: Signorile et al. 2002, J Strength Cond Res 16(3).
+    id: "seated-calf-raise",
+    name: "Seated Calf Raise",
+    aliases: ["tilt seat calf", "seated calf machine"],
+    primary: ["calves"],
+    equipment: ["machine"],
+    pattern: "isolation",
+    kind: "isolation",
+    cues: [
+      "Pad snug on your thighs just above the knees, balls of the feet on the platform",
+      "Lower the heels into a deep stretch, then rise as high as you can",
+      "Log only the plates you add, not the machine's starting weight",
+      "Bent knees work the soleus (lower calf) more than standing raises, so it isn't a like-for-like swap",
+    ],
+    subs: ["standing-calf-raise", "single-leg-calf-raise"],
+    level: "beginner",
+    mistakes: [
+      "Bouncing out of the bottom",
+      "Rocking the upper body to lift the pad",
+      "Cutting the range short at the top and bottom",
     ],
   }),
 

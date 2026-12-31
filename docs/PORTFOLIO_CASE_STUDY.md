@@ -22,7 +22,7 @@ Self-coached lifters typically split their training across a program from somewh
 
 ## 4. Key features (implemented)
 
-- Onboarding and plan generation (1–7 training days, six goals, 78-exercise library written for the project, substitutions, time budget, weekly sets per major muscle group balanced into the range for the user's level where time allows, priority muscles, rationale).
+- Onboarding and plan generation (1–7 training days, six goals, 79-exercise library written for the project, substitutions, time budget, weekly sets per major muscle group balanced into the range for the user's level where time allows, priority muscles, rationale).
 - Plan editor: reorder, swap, add and remove exercises, edit prescriptions, move days, change session length by re-fitting the current plan, with live duration and volume warnings; pause and resume.
 - Workout logger with rest timer, swaps, warm-ups, per-exercise notes, live personal bests, a plate calculator, kg or lb for lifting weights, exercises added mid-workout and offline-safe autosave; each exercise counted in reps, seconds, minutes or metres; editing past workouts.
 - Interactive muscle map and exercise detail with a body diagram and technique guide.

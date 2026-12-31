@@ -433,6 +433,13 @@ describe("samePlanDays", () => {
 });
 
 describe("searchExercises", () => {
+  it("finds a machine by the name on its label", () => {
+    for (const q of ["tilt seat calf", "seated calf", "Tilt Seat Calf"]) {
+      const res = searchExercises(q, { equipment: ["machine"], limitations: [] });
+      expect(res[0]?.exercise.id, q).toBe("seated-calf-raise");
+    }
+  });
+
   it("matches by name and lists allowed exercises first", () => {
     const res = searchExercises("press", { equipment: ["dumbbell", "bench"], limitations: [] });
     expect(res.length).toBeGreaterThan(0);

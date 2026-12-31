@@ -16,7 +16,7 @@ As of 2026-12-27. The live site runs `ca4049f`. `main` is at `9a3ae07` (exercise
 - Installable app with offline support: service worker, per-account read cache and version-checked replays of offline workout changes ([OFFLINE.md](OFFLINE.md)).
 - Separate vitamin and mineral cards (vitamin D, B12, iron, magnesium, zinc, calcium, iodine, multivitamin) from Health Canada and NIH Office of Dietary Supplements pages (`finish-left`).
 - Workout logger with prefilled progression suggestions, new sets starting at the plan's target RIR, a rest timer that can be paused and resumed, each exercise's best from earlier sessions, swaps, warm-ups, per-exercise notes, live personal-best feedback and offline-safe autosave; editing past workouts.
-- Exercise library of 78 original entries with body diagrams, technique guides and common mistakes.
+- Exercise library of 79 original entries with body diagrams, technique guides and common mistakes.
 - Interactive muscle map (original SVG, 20 muscle groups, keyboard and screen-reader support) on its own page and as a dashboard module.
 - Dashboard with nine modules that can be hidden and reordered; the default answers what to do today first (workout, readiness, nutrition), then the week, records and one insight.
 - Weekly review: one screen for the week with a rule-based summary, muscle coverage, strength, nutrition and recovery, and suggestions for next week; plan changes only after approval, with undo.

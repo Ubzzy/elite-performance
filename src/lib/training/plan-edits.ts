@@ -457,8 +457,10 @@ export function searchExercises(
   for (const exercise of EXERCISES) {
     if (exclude.has(exercise.id)) continue;
     const name = normalize(exercise.name);
+    const aliases = (exercise.aliases ?? []).map(normalize);
     const haystack = [
       name,
+      ...aliases,
       ...exercise.primaryMuscles.map(normalize),
       ...exercise.secondaryMuscles.map(normalize),
       ...exercise.equipment.map(normalize),
@@ -472,7 +474,8 @@ export function searchExercises(
     const conflicts = exercise.avoidWith.filter((l) => opts.limitations.includes(l));
     const allowed =
       hasEquipmentFor(exercise, opts.equipment) && !conflictsWithLimitations(exercise, opts.limitations);
-    const nameHit = terms.length === 0 ? 0 : terms.every((t) => name.includes(t)) ? 2 : 0;
+    const nameHit =
+      terms.length === 0 ? 0 : [name, ...aliases].some((n) => terms.every((t) => n.includes(t))) ? 2 : 0;
     const prefix = terms.length > 0 && name.startsWith(terms[0]) ? 1 : 0;
     matches.push({
       exercise,

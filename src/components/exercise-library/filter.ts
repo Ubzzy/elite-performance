@@ -84,6 +84,7 @@ function searchText(e: Exercise): string {
   return normalize(
     [
       e.name,
+      ...(e.aliases ?? []),
       ...e.primaryMuscles.map((m) => MUSCLE_LABELS[m]),
       ...e.secondaryMuscles.map((m) => MUSCLE_LABELS[m]),
       ...displayEquipment(e).map((q) => EQUIPMENT_LABELS[q]),

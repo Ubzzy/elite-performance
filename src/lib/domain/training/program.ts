@@ -121,7 +121,7 @@ const C = {
   hipThrust: ["barbell-hip-thrust", "glute-bridge", "dumbbell-romanian-deadlift"],
   legCurl: ["seated-leg-curl", "sliding-leg-curl"],
   legExtension: ["leg-extension", "bulgarian-split-squat", "reverse-lunge"],
-  calves: ["standing-calf-raise", "single-leg-calf-raise"],
+  calves: ["standing-calf-raise", "seated-calf-raise", "single-leg-calf-raise"],
   abductors: ["machine-hip-abduction", "banded-lateral-walk", "side-lying-hip-abduction"],
   adductors: ["machine-hip-adduction", "copenhagen-plank"],
   flatPress: ["barbell-bench-press", "dumbbell-bench-press", "machine-chest-press", "push-up"],
