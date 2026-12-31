@@ -20,6 +20,7 @@ import type {
   WorkoutSet,
   UnitSystem,
 } from "@/lib/types";
+import { localDateOf } from "@/lib/data/store";
 import { kgToLb, lbToKg } from "@/lib/domain/units";
 import { EXERCISE_MAP } from "./exercises";
 import { e1rmApplies, measureInfo, measureOf, perSideSuffix, recordsApply } from "./measures";
@@ -486,7 +487,7 @@ export function findPersonalRecords(sessions: SessionWithSets[]): PersonalRecord
     if (!prev || rec.value > prev.value) best.set(key, rec);
   };
   for (const { session, sets } of ordered) {
-    const achievedOn = session.startedAt.slice(0, 10);
+    const achievedOn = localDateOf(session.startedAt);
     for (const s of workingSets(sets)) {
       if (!recordsApply(s.exerciseId)) continue;
       const reps = s.reps ?? 0;

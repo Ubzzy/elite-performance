@@ -22,6 +22,7 @@ import {
   type GroupVolume,
   type TargetGroup,
 } from "@/lib/domain/training/volume";
+import { localDateOf } from "@/lib/data/store";
 import type { PlanDay, SessionWithSets, TrainingPlan, Weekday } from "@/lib/types";
 
 import { addDaysIso, daysBetweenIso, parseIsoDate, sessionLocalDate, type CoachContextData } from "./context";
@@ -492,7 +493,7 @@ function consistency(ctx: CoachContextData, snap: WeekSnapshot): ConsistencyWeek
   const done = completedSessions(ctx.sessions);
   const firstDates = [
     ...done.map((s) => sessionLocalDate(s)),
-    ...(ctx.program ? [ctx.program.createdAt.slice(0, 10)] : []),
+    ...(ctx.program ? [localDateOf(ctx.program.createdAt)] : []),
   ].sort();
   const first = firstDates[0];
   if (!first) return null;

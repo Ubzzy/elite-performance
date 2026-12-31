@@ -287,18 +287,51 @@ describe("SupabaseDataStore", () => {
     expect(program).toMatchObject({ id: "p", isActive: true, plan });
   });
 
-  it("filters session lists by UTC day range, newest first, with a limit", async () => {
-    const { client, chains } = fakeClient({ workout_sessions: { data: [], error: null } });
-    const store = new SupabaseDataStore(client, UID);
-    await store.listSessions({ limit: 5, range: { from: "2026-12-01", to: "2026-12-07" } });
-    expect(chains[0].calls).toEqual([
-      ["select", "*, workout_sets(*)"],
-      ["eq", "user_id", UID],
-      ["gte", "started_at", "2026-12-01T00:00:00.000Z"],
-      ["lt", "started_at", "2026-12-08T00:00:00.000Z"],
-      ["order", "started_at", { ascending: false }],
-      ["limit", 5],
-    ]);
+  const inZone = async (tz: string, fn: () => Promise<void>) => {
+    const before = process.env.TZ;
+    process.env.TZ = tz;
+    try {
+      await fn();
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  };
+
+  it("filters session lists by local day range (Toronto), newest first, with a limit", async () => {
+    await inZone("America/Toronto", async () => {
+      const { client, chains } = fakeClient({ workout_sessions: { data: [], error: null } });
+      const store = new SupabaseDataStore(client, UID);
+      await store.listSessions({ limit: 5, range: { from: "2026-12-01", to: "2026-12-30" } });
+      expect(chains[0].calls).toEqual([
+        ["select", "*, workout_sets(*)"],
+        ["eq", "user_id", UID],
+        // Local midnights: a 7:50 PM workout on Dec 30 (00:49 UTC Dec 31) is inside.
+        ["gte", "started_at", "2026-12-01T05:00:00.000Z"],
+        ["lt", "started_at", "2026-12-31T05:00:00.000Z"],
+        ["order", "started_at", { ascending: false }],
+        ["limit", 5],
+      ]);
+    });
+  });
+
+  it("uses real local midnights across a clock change and ahead of UTC", async () => {
+    await inZone("America/Toronto", async () => {
+      const { client, chains } = fakeClient({ workout_sessions: { data: [], error: null } });
+      await new SupabaseDataStore(client, UID).listSessions({
+        range: { from: "2026-03-08", to: "2026-03-08" },
+      });
+      expect(chains[0].calls).toContainEqual(["gte", "started_at", "2026-03-08T05:00:00.000Z"]);
+      expect(chains[0].calls).toContainEqual(["lt", "started_at", "2026-03-09T04:00:00.000Z"]);
+    });
+    await inZone("Asia/Tokyo", async () => {
+      const { client, chains } = fakeClient({ workout_sessions: { data: [], error: null } });
+      await new SupabaseDataStore(client, UID).listSessions({
+        range: { from: "2026-12-25", to: "2026-12-31" },
+      });
+      expect(chains[0].calls).toContainEqual(["gte", "started_at", "2026-12-24T15:00:00.000Z"]);
+      expect(chains[0].calls).toContainEqual(["lt", "started_at", "2026-12-31T15:00:00.000Z"]);
+    });
   });
 
   it("throws friendly errors that keep the original as cause", async () => {

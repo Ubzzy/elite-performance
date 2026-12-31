@@ -28,7 +28,15 @@ import type {
 } from "@/lib/types";
 import { normalizePlan } from "@/lib/domain/training/measures";
 
-import { inRange, newId, nowIso, type DataStore, type DateRange, type ExportBundle } from "./store";
+import {
+  inRange,
+  inTimestampRange,
+  newId,
+  nowIso,
+  type DataStore,
+  type DateRange,
+  type ExportBundle,
+} from "./store";
 
 export const DEMO_STORAGE_KEY = "ep-demo-v1";
 /** Stable, obviously synthetic id for the single local demo user. */
@@ -304,7 +312,7 @@ export class LocalDataStore implements DataStore {
   async listSessions(opts?: { limit?: number; range?: DateRange }): Promise<SessionWithSets[]> {
     const doc = this.read();
     let sessions = doc.sessions
-      .filter((s) => inRange(s.startedAt, opts?.range))
+      .filter((s) => inTimestampRange(s.startedAt, opts?.range))
       .sort(byDesc((s: WorkoutSession) => s.startedAt));
     if (opts?.limit !== undefined) sessions = sessions.slice(0, Math.max(0, opts.limit));
     return sessions.map((s) => this.withSets(doc, s));

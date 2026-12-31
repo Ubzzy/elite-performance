@@ -63,7 +63,7 @@ import {
   type WorkoutSessionWithSetsRow,
   type WorkoutSetRow,
 } from "./mappers";
-import { newId, nowIso, type DataStore, type DateRange, type ExportBundle } from "./store";
+import { localDayStartIso, newId, nowIso, type DataStore, type DateRange, type ExportBundle } from "./store";
 
 export const PHOTO_BUCKET = "progress-photos";
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -118,19 +118,6 @@ export function friendlyError(action: string, err: unknown): Error {
 /** Throws a friendly error when `error` is set. */
 function check(action: string, error: unknown): void {
   if (error) throw friendlyError(action, error);
-}
-
-// ---------------------------------------------------------------------------
-// Date helpers (range semantics match inRange() in store.ts: UTC calendar date
-// of the stored ISO timestamp)
-// ---------------------------------------------------------------------------
-
-function utcDayStart(date: string): string {
-  return `${date}T00:00:00.000Z`;
-}
-
-function utcNextDayStart(date: string): string {
-  return new Date(Date.parse(`${date}T00:00:00.000Z`) + 86_400_000).toISOString();
 }
 
 type PageResult<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
@@ -241,8 +228,10 @@ export class SupabaseDataStore implements DataStore {
     let query = this.client.from("workout_sessions").select("*, workout_sets(*)").eq("user_id", this.userId);
     if (opts.range) {
       query = query
-        .gte("started_at", utcDayStart(opts.range.from))
-        .lt("started_at", utcNextDayStart(opts.range.to));
+        // The range is in the user's local days (see inTimestampRange in store.ts),
+        // so the bounds are local midnights, not UTC ones.
+        .gte("started_at", localDayStartIso(opts.range.from))
+        .lt("started_at", localDayStartIso(opts.range.to, 1));
     }
     query = query.order("started_at", { ascending: false });
     if (opts.limit !== undefined) query = query.limit(Math.max(0, opts.limit));

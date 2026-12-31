@@ -31,6 +31,7 @@ import type {
 
 export type StoreMode = "demo" | "supabase";
 
+/** An inclusive range of the user's local calendar days (not UTC days). */
 export interface DateRange {
   /** Inclusive ISO date YYYY-MM-DD */
   from: string;
@@ -69,7 +70,7 @@ export interface DataStore {
   updateProgram(program: Program): Promise<Program>;
 
   // Workouts
-  /** Most recent first. */
+  /** Most recent first. `range` matches sessions by the local day they started on. */
   listSessions(opts?: { limit?: number; range?: DateRange }): Promise<SessionWithSets[]>;
   getSession(sessionId: string): Promise<SessionWithSets | null>;
   saveSession(session: WorkoutSession): Promise<WorkoutSession>;
@@ -137,8 +138,34 @@ export function toIsoDate(d: Date = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+/**
+ * Whether a date-only value (YYYY-MM-DD, already the user's local day: check-ins,
+ * food, daily logs, body metrics) falls inside an inclusive range of local days.
+ */
 export function inRange(date: string, range?: DateRange): boolean {
   if (!range) return true;
   const d = date.slice(0, 10);
   return d >= range.from && d <= range.to;
+}
+
+/** Local calendar date (YYYY-MM-DD) of an ISO timestamp, so an 8 PM workout stays on its own day. */
+export function localDateOf(timestamp: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(timestamp)) return timestamp;
+  const d = new Date(timestamp);
+  return Number.isNaN(d.getTime()) ? timestamp.slice(0, 10) : toIsoDate(d);
+}
+
+/**
+ * The instant local midnight starts on a YYYY-MM-DD day (plus `addDays`), as an
+ * ISO timestamp. Built from calendar fields, not +24 hours, so days around a
+ * daylight-saving change keep their real length (23 or 25 hours).
+ */
+export function localDayStartIso(date: string, addDays = 0): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, (m ?? 1) - 1, (d ?? 1) + addDays).toISOString();
+}
+
+/** Whether a timestamp (e.g. a workout's start) falls on one of the range's local days. */
+export function inTimestampRange(timestamp: string, range?: DateRange): boolean {
+  return inRange(localDateOf(timestamp), range);
 }

@@ -3,6 +3,7 @@
  * progress and workout-summary screens. Pure and framework-free.
  */
 import { e1rmApplies, estimate1RM, recordsApply, volumeFromSets, workingSets } from "@/lib/domain/training";
+import { localDateOf } from "@/lib/data/store";
 import type { MuscleGroup, PersonalRecord, SessionWithSets, WorkoutSet } from "@/lib/types";
 
 export type RecordKind = PersonalRecord["kind"];
@@ -65,7 +66,7 @@ const KINDS: RecordKind[] = ["e1rm", "weight", "reps_at_weight"];
  */
 export function recordTimeline(
   sessions: readonly SessionWithSets[],
-  dateOf: (s: SessionWithSets) => string = (s) => s.session.startedAt.slice(0, 10),
+  dateOf: (s: SessionWithSets) => string = (s) => localDateOf(s.session.startedAt),
 ): RecordEvent[] {
   const ordered = sessions
     .filter((s) => s.session.completedAt)
