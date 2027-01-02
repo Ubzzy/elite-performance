@@ -22,10 +22,10 @@ import {
   type MealIdea,
 } from "@/lib/domain/nutrition";
 import { attributionLine, loadFoodDatabase, sourceInfoFor } from "@/lib/domain/nutrition/foods";
-import { planDayFor } from "@/lib/domain/training";
+import { scheduledDayFor } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { addWater, updateDailyLog } from "@/lib/nutrition-ui/daily-log";
-import { addDays, parseIsoDate, relativeDayLabel } from "@/lib/nutrition-ui/dates";
+import { addDays, relativeDayLabel } from "@/lib/nutrition-ui/dates";
 import {
   buildEntry,
   copyEntries,
@@ -142,7 +142,7 @@ function NutritionScreen({ profile }: { profile: Profile }) {
     return forSlot.length > 0 ? forSlot : suggestMeals(base);
   }, [profile.dietPreferences, profile.allergies, enabled, remaining, slot]);
 
-  const planDay = programQ.data ? planDayFor(programQ.data.plan, parseIsoDate(date)) : null;
+  const planDay = programQ.data ? scheduledDayFor(programQ.data.plan, date, programQ.data.weekChanges) : null;
   const trainingTitle = planDay?.kind === "training" ? planDay.title : null;
 
   const loggedWater =

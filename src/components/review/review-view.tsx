@@ -232,7 +232,9 @@ function BriefCard({ review, units }: { review: WeeklyReview; units: UnitSystem 
       </ul>
       <div className="flex flex-col gap-2">
         <WeekStrip days={snapshot.days} />
-        <WeekStripLegend className="justify-center" unfinished={snapshot.tally.unfinished > 0} />
+        <WeekStripLegend className="justify-center" unfinished={snapshot.tally.unfinished > 0}
+          changed={snapshot.days.some((d) => d.status === "moved" || d.status === "skipped")}
+        />
       </div>
       <dl className="grid grid-cols-3 gap-3 border-t border-border pt-4">
         <div className="min-w-0">

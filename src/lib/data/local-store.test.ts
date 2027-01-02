@@ -251,6 +251,21 @@ describe("programs", () => {
     expect(bundle.programs).toHaveLength(2);
     expect(bundle.programs.filter((p) => p.isActive)).toHaveLength(1);
   });
+  it("saves this week's changes without touching the plan, and a plan edit keeps them", async () => {
+    const p = await store.activateProgram(plan("A"));
+    const weekChanges = [
+      { week: "2027-01-04", moved: { a: "2027-01-05" }, skipped: [], updatedAt: "2027-01-05T10:00:00.000Z" },
+    ];
+    const saved = await store.saveWeekChanges(p.id, weekChanges);
+    expect(saved.weekChanges).toEqual(weekChanges);
+    expect(saved.plan).toEqual(p.plan);
+    expect(saved.customized).toBe(false);
+    const edited = await store.updateProgram({ ...saved, plan: plan("A (edited)"), customized: true });
+    expect(edited.weekChanges).toEqual(weekChanges);
+    expect((await new LocalDataStore(storage).getActiveProgram())?.weekChanges).toEqual(weekChanges);
+    await expect(store.saveWeekChanges("nope", [])).rejects.toThrow(/no longer exists/);
+  });
+
   it("starts new programs unpaused and not customized", async () => {
     const p = await store.activateProgram(plan("A"));
     expect(p).toMatchObject({ pausedAt: null, customized: false });

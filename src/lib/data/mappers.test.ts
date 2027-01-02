@@ -14,6 +14,8 @@ import type {
   WorkoutSet,
 } from "@/lib/types";
 import {
+  joinPlanJson,
+  splitPlanJson,
   bodyMetricFromRow,
   bodyMetricToRow,
   checkinFromRow,
@@ -193,6 +195,47 @@ describe("program", () => {
     const row = programToRow(paused, UID);
     expect(row).toMatchObject({ paused_at: "2026-12-20T08:00:00.000Z", customized: true });
     expect(programFromRow(row)).toEqual(paused);
+  });
+
+  it("keeps this week's changes beside the plan in the stored JSON, never inside the plan", () => {
+    const plan = { version: 1, name: "P", days: [] } as unknown as Program["plan"];
+    const weekChanges = [
+      { week: "2027-01-04", moved: { push: "2027-01-05" }, skipped: ["legs"], updatedAt: TS },
+    ];
+    const program: Program = {
+      id: "p3",
+      userId: UID,
+      isActive: true,
+      pausedAt: null,
+      customized: false,
+      createdAt: TS,
+      plan,
+      weekChanges,
+    };
+    const row = programToRow(program, UID);
+    expect(row.plan).toEqual({ ...plan, weekChanges });
+    const back = programFromRow(row);
+    expect(back.weekChanges).toEqual(weekChanges);
+    expect(back.plan).not.toHaveProperty("weekChanges");
+    // Storing again never nests or duplicates them.
+    expect(joinPlanJson(row.plan, weekChanges)).toEqual(row.plan);
+    expect(joinPlanJson(row.plan, [])).toEqual(plan);
+  });
+
+  it("drops malformed week changes instead of failing to load the program", () => {
+    const raw = {
+      version: 1,
+      days: [],
+      weekChanges: [
+        { week: "2027-01-04", moved: { push: "2027-01-05" }, skipped: [], updatedAt: TS },
+        { week: "soon", moved: {}, skipped: [] },
+        { week: "2027-01-11", moved: { push: 5 }, skipped: [] },
+        "nonsense",
+      ],
+    } as unknown as Program["plan"];
+    const { plan, weekChanges } = splitPlanJson(raw);
+    expect(weekChanges.map((c) => c.week)).toEqual(["2027-01-04"]);
+    expect(plan).not.toHaveProperty("weekChanges");
   });
 
   it("defaults pause and customization when the columns are missing or null", () => {

@@ -352,10 +352,28 @@ export interface TrainingPlan {
   generatedAt: string;
 }
 
+/**
+ * A change to one week's schedule after a missed workout. It never edits the
+ * saved plan: it only says where this week's workouts moved to, and which
+ * were skipped.
+ */
+export interface WeekChange {
+  /** Monday of the week, as a local date (YYYY-MM-DD). */
+  week: string;
+  /** Plan day key → the local date it was moved to this week. */
+  moved: Record<string, string>;
+  /** Plan day keys skipped this week. */
+  skipped: string[];
+  /** When this week was last changed (ISO timestamp). */
+  updatedAt: string;
+}
+
 export interface Program {
   id: string;
   userId: string;
   plan: TrainingPlan;
+  /** This-week-only schedule changes (recent weeks only); the plan itself stays as saved. */
+  weekChanges?: WeekChange[];
   isActive: boolean;
   /** Set while the user has paused the program (e.g. holiday, illness). */
   pausedAt: string | null;

@@ -3,8 +3,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { getExercise, planDayFor } from "@/lib/domain/training";
-import type { MuscleGroup, PlanDay, TrainingPlan } from "@/lib/types";
+import { getExercise, scheduledDayFor } from "@/lib/domain/training";
+import type { MuscleGroup, PlanDay, TrainingPlan, WeekChange } from "@/lib/types";
 
 /**
  * The dashboard's scene: a dark, side-lit gym photo behind the top of the page,
@@ -79,10 +79,16 @@ export function photoForDay(day: PlanDay): Exclude<ScenePhoto, "rest"> {
 }
 
 /** What the scene shows today: the day's kind of lifting, or the quiet gym on rest days and with no plan. */
-export function sceneFor(plan: TrainingPlan | null, now: Date, inProgressDayKey?: string | null): SceneState {
+export function sceneFor(
+  plan: TrainingPlan | null,
+  now: Date,
+  inProgressDayKey?: string | null,
+  weekChanges?: WeekChange[],
+): SceneState {
   if (!plan) return { mood: "idle", photo: "rest" };
   const day =
-    (inProgressDayKey && plan.days.find((d) => d.key === inProgressDayKey)) || planDayFor(plan, now);
+    (inProgressDayKey && plan.days.find((d) => d.key === inProgressDayKey)) ||
+    scheduledDayFor(plan, now, weekChanges);
   if (day?.kind === "training") return { mood: "training", photo: photoForDay(day) };
   return { mood: "rest", photo: "rest" };
 }

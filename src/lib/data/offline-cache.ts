@@ -13,7 +13,7 @@
  * the id), and signing out removes it (provider.tsx).
  */
 import { pendingFor, type StorageLike } from "@/lib/training/pending-queue";
-import type { SessionWithSets } from "@/lib/types";
+import type { Program, SessionWithSets, WeekChange } from "@/lib/types";
 
 import type { DataStore } from "./store";
 
@@ -161,6 +161,65 @@ export function overlayPendingSessions(
   return [...byId.values()].sort((a, b) => b.session.startedAt.localeCompare(a.session.startedAt));
 }
 
+// ---------------------------------------------------------------------------
+// This week's schedule changes saved while offline
+// ---------------------------------------------------------------------------
+
+export const PENDING_WEEK_KEY = "ep-pending-week:";
+
+interface PendingWeek {
+  programId: string;
+  weekChanges: WeekChange[];
+  at: string;
+}
+
+/** True for an error that means the request never reached the server. */
+function isNetworkFailure(err: unknown): boolean {
+  const text = (e: unknown) =>
+    (e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? "")).toLowerCase();
+  const cause = err instanceof Error ? err.cause : undefined;
+  return [err, cause].some((e) => {
+    const m = text(e);
+    return (
+      e instanceof TypeError ||
+      m.includes("failed to fetch") ||
+      m.includes("fetch failed") ||
+      m.includes("network")
+    );
+  });
+}
+
+export function readPendingWeek(storage: StorageLike, userId: string): PendingWeek | null {
+  try {
+    const raw = storage.getItem(PENDING_WEEK_KEY + userId);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as PendingWeek;
+    return v && typeof v.programId === "string" && Array.isArray(v.weekChanges) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePendingWeek(storage: StorageLike, userId: string, pending: PendingWeek | null): void {
+  try {
+    if (pending) storage.setItem(PENDING_WEEK_KEY + userId, JSON.stringify(pending));
+    else storage.removeItem(PENDING_WEEK_KEY + userId);
+  } catch {
+    /* storage full or blocked: the change stays on screen until reload */
+  }
+}
+
+/** A program with this week's changes that haven't reached the server yet laid over it. */
+export function overlayPendingWeek<T extends Program | null>(
+  program: T,
+  storage: StorageLike,
+  userId: string,
+): T {
+  const pending = readPendingWeek(storage, userId);
+  if (!program || !pending || pending.programId !== program.id) return program;
+  return { ...program, weekChanges: pending.weekChanges };
+}
+
 export interface OfflineCacheEvents {
   /** Called when a read was answered from the cache because the network failed. */
   onStale?: (method: string) => void;
@@ -200,14 +259,62 @@ export function withReadCache(
   const userId = store.userId;
   const timeoutMs = options.timeoutMs ?? READ_TIMEOUT_MS;
   const isOnline = options.isOnline ?? defaultOnline;
-  const finish = (prop: string, value: unknown) =>
-    prop === "listSessions" ? overlayPendingSessions(value as SessionWithSets[], storage, userId) : value;
+  const finish = (prop: string, value: unknown) => {
+    if (prop === "listSessions") return overlayPendingSessions(value as SessionWithSets[], storage, userId);
+    if (prop === "getActiveProgram") return overlayPendingWeek(value as Program | null, storage, userId);
+    if (prop === "listPrograms")
+      return (value as Program[]).map((p) => overlayPendingWeek(p, storage, userId));
+    return value;
+  };
+
+  /** Sends a week change saved offline once a fresh program read shows the network is back. */
+  let flushing = false;
+  const flushPendingWeek = () => {
+    const pending = readPendingWeek(storage, userId);
+    if (!pending || flushing || !isOnline()) return;
+    flushing = true;
+    store
+      .saveWeekChanges(pending.programId, pending.weekChanges)
+      .then(() => {
+        // Only clear it when nothing newer was saved while this one was out.
+        if (readPendingWeek(storage, userId)?.at === pending.at) writePendingWeek(storage, userId, null);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        flushing = false;
+      });
+  };
 
   return new Proxy(store, {
     get(target, prop) {
       const value: unknown = Reflect.get(target, prop, target);
       if (typeof value !== "function") return value;
       const fn = (value as (...a: unknown[]) => unknown).bind(target);
+      if (prop === "saveWeekChanges") {
+        return async (programId: string, weekChanges: WeekChange[]) => {
+          // Kept on this device and sent on a later program read; shown from the saved plan meanwhile.
+          const keepOffline = (err?: unknown) => {
+            writePendingWeek(storage, userId, { programId, weekChanges, at: new Date().toISOString() });
+            options.onStale?.(prop);
+            const program = readDoc(storage, userId).entries["getActiveProgram:[]"]?.value as Program | null;
+            if (program?.id === programId) return { ...program, weekChanges };
+            throw (
+              err ?? new Error("You're offline. This change is saved on this device and will sync later.")
+            );
+          };
+          if (!isOnline()) return keepOffline();
+          try {
+            const saved = (await fn(programId, weekChanges)) as Program;
+            if (readPendingWeek(storage, userId)?.programId === programId)
+              writePendingWeek(storage, userId, null);
+            return saved;
+          } catch (err) {
+            // A dropped connection keeps the change on this device; a real refusal is shown.
+            if (isOnline() && !isNetworkFailure(err)) throw err;
+            return keepOffline(err);
+          }
+        };
+      }
       if (typeof prop !== "string" || !CACHED_READS.has(prop)) return fn;
       return async (...args: unknown[]) => {
         const key = `${prop}:${JSON.stringify(args)}`;
@@ -229,6 +336,12 @@ export function withReadCache(
               doc.entries[key] = { at: startedAt, value: result ?? null };
               writeDoc(storage, userId, doc);
             }
+          }
+          if (prop === "getActiveProgram") {
+            // This reply may predate the change being sent, so show the change on it, then send it.
+            const shown = overlayPendingWeek(result as Program | null, storage, userId);
+            flushPendingWeek();
+            return shown;
           }
           return result;
         });

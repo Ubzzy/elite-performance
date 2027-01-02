@@ -24,6 +24,7 @@ import type {
   TrainingPlan,
   UserSupplement,
   WorkoutSession,
+  WeekChange,
   WorkoutSet,
 } from "@/lib/types";
 import {
@@ -40,6 +41,7 @@ import {
   photoToRow,
   profileFromRow,
   profileToRow,
+  joinPlanJson,
   programFromRow,
   savedMealFromRow,
   savedMealToRow,
@@ -206,7 +208,7 @@ export class SupabaseDataStore implements DataStore {
     const { data, error } = await this.client
       .from("programs")
       .update({
-        plan: program.plan,
+        plan: joinPlanJson(program.plan, program.weekChanges),
         paused_at: program.pausedAt ?? null,
         customized: program.customized ?? false,
       })
@@ -217,6 +219,31 @@ export class SupabaseDataStore implements DataStore {
     check("update your program", error);
     // No row back means the id is unknown or belongs to someone else (RLS hides it).
     if (!data) throw new Error("Couldn't update your program. It no longer exists; reload and try again.");
+    return programFromRow(data as ProgramRow);
+  }
+
+  /**
+   * Writes only the week changes: reads the row's current plan JSON first, so
+   * a plan edited meanwhile (on another device) is not overwritten.
+   */
+  async saveWeekChanges(programId: string, weekChanges: WeekChange[]): Promise<Program> {
+    const { data: row, error: readError } = await this.client
+      .from("programs")
+      .select("plan")
+      .eq("id", programId)
+      .eq("user_id", this.userId)
+      .maybeSingle();
+    check("save this week's changes", readError);
+    if (!row) throw new Error("Couldn't save this week's changes. Your program no longer exists; reload and try again.");
+    const { data, error } = await this.client
+      .from("programs")
+      .update({ plan: joinPlanJson((row as Pick<ProgramRow, "plan">).plan, weekChanges) })
+      .eq("id", programId)
+      .eq("user_id", this.userId)
+      .select("*")
+      .maybeSingle();
+    check("save this week's changes", error);
+    if (!data) throw new Error("Couldn't save this week's changes. Your program no longer exists; reload and try again.");
     return programFromRow(data as ProgramRow);
   }
 

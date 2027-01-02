@@ -10,8 +10,11 @@ import { readinessTrend } from "@/lib/domain/recovery";
 import {
   estimate1RM,
   getExercise,
+  plannedDateInWeek,
+  scheduledDayFor,
   sessionVolumeKg,
   VOLUME_LANDMARKS,
+  weekChangeFor,
   workingSets,
 } from "@/lib/domain/training";
 import {
@@ -23,7 +26,7 @@ import {
   type TargetGroup,
 } from "@/lib/domain/training/volume";
 import { localDateOf } from "@/lib/data/store";
-import type { PlanDay, SessionWithSets, TrainingPlan, Weekday } from "@/lib/types";
+import type { PlanDay, SessionWithSets, TrainingPlan, WeekChange, Weekday } from "@/lib/types";
 
 import { addDaysIso, daysBetweenIso, parseIsoDate, sessionLocalDate, type CoachContextData } from "./context";
 import { notableRecords, plannedSessionsPerWeek, type RecentRecord } from "./insights";
@@ -78,6 +81,12 @@ export type DayStatus =
   | "extra"
   /** A planned training day in the past with nothing logged. */
   | "missed"
+  /** Its workout was moved to another day this week (see movedTo). */
+  | "moved"
+  /** Its workout was skipped this week on purpose. */
+  | "skipped"
+  /** Its workout was done on another day this week (see doneOn). */
+  | "made_up"
   /** A workout was started that day but never finished. */
   | "unfinished"
   /** Today's planned session, not logged yet. */
@@ -94,6 +103,12 @@ export interface WeekDay {
   status: DayStatus;
   plannedTitle: string | null;
   plannedDayKey: string | null;
+  /** The date this workout was planned for, when it was moved here this week. */
+  movedFrom: string | null;
+  /** Where this day's workout was moved to this week (status "moved"). */
+  movedTo: string | null;
+  /** When this day's workout was done instead (status "made_up"). */
+  doneOn: string | null;
   sessions: { id: string; title: string; sets: number; volumeKg: number }[];
   /** Workouts started that day but not finished (not counted as sessions). */
   unfinished: { id: string; title: string }[];
@@ -105,19 +120,62 @@ function completedSessions(sessions: readonly SessionWithSets[]): SessionWithSet
   return sessions.filter((s) => s.session.completedAt);
 }
 
-function plannedDayOn(plan: TrainingPlan | null | undefined, date: string): PlanDay | null {
+/** The plan's own training day for a date's weekday, before this week's changes. */
+function baseTrainingDay(plan: TrainingPlan | null | undefined, date: string): PlanDay | null {
   if (!plan) return null;
   const weekday = parseIsoDate(date).getDay();
   return plan.days.find((d) => d.weekday === weekday && d.kind === "training") ?? null;
 }
 
-/** The seven days of a week with what was planned and done on each. */
+/** The training day a date holds once this week's changes apply. */
+function scheduledTrainingDay(
+  plan: TrainingPlan | null | undefined,
+  date: string,
+  changes: readonly WeekChange[] | undefined,
+): PlanDay | null {
+  if (!plan) return null;
+  const day = scheduledDayFor(plan, date, changes);
+  return day?.kind === "training" ? day : null;
+}
+
+/**
+ * Which plan day each completed session in the week counts for, and on which
+ * date: the day it was started from when that is a training day of the plan,
+ * otherwise the training day scheduled on the date it was done. Each session
+ * counts for one day only.
+ */
+function doneDays(
+  plan: TrainingPlan | null,
+  sessions: readonly SessionWithSets[],
+  week: WeekWindow,
+  changes: readonly WeekChange[] | undefined,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!plan) return out;
+  const training = new Set(plan.days.filter((d) => d.kind === "training").map((d) => d.key));
+  for (const s of completedSessions(sessions)) {
+    const date = sessionLocalDate(s);
+    if (date < week.start || date > week.end) continue;
+    const key =
+      s.session.dayKey && training.has(s.session.dayKey)
+        ? s.session.dayKey
+        : scheduledTrainingDay(plan, date, changes)?.key;
+    if (key && !out.has(key)) out.set(key, date);
+  }
+  return out;
+}
+
+/** The seven days of a week with what was planned and done on each, after this week's changes. */
 export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, week: WeekWindow): WeekDay[] {
   const plan = ctx.program?.plan ?? null;
+  const changes = ctx.program?.weekChanges;
   const done = completedSessions(ctx.sessions);
+  const doneOn = doneDays(plan, ctx.sessions, week, changes);
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDaysIso(week.start, i);
-    const planned = plannedDayOn(plan, date);
+    const change = weekChangeFor(changes, date);
+    const planned = scheduledTrainingDay(plan, date, changes);
+    const base = baseTrainingDay(plan, date);
     const sessions = done
       .filter((s) => sessionLocalDate(s) === date)
       .sort((a, b) => a.session.startedAt.localeCompare(b.session.startedAt))
@@ -132,28 +190,152 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
     // Sets ticked off in an unfinished workout were still done.
     const openSets = open.reduce((n, s) => n + workingSets(s.sets).length, 0);
     const openVolume = open.reduce((v, s) => v + sessionVolumeKg(s.sets), 0);
+    // This date's own workout when it was moved away or skipped this week.
+    const movedTo = !planned && base && change ? (change.moved[base.key] ?? null) : null;
+    const skipped = !planned && !!base && !!change?.skipped.includes(base.key);
+    const shown = planned ?? (movedTo || skipped ? base : null);
     let status: DayStatus;
-    if (sessions.length > 0) status = planned ? "done" : "extra";
+    if (sessions.length > 0) status = planned || (base && doneOn.get(base.key) === date) ? "done" : "extra";
     // Started but not finished (trained past midnight, or forgot Finish):
     // never "missed", and today's still counts as today's.
     else if (unfinished.length > 0 && date !== week.today) status = "unfinished";
+    else if (skipped) status = "skipped";
+    else if (movedTo) status = "moved";
     else if (!planned) status = "rest";
+    else if (doneOn.has(planned.key)) status = "made_up";
     else if (date < week.today) status = "missed";
     else if (date === week.today) status = "today";
     else status = "upcoming";
+    const from = planned && change?.moved[planned.key] === date ? plannedDateInWeek(week.start, planned) : null;
     return {
       date,
       weekday: parseIsoDate(date).getDay() as Weekday,
       isToday: date === week.today,
       status,
-      plannedTitle: planned?.title ?? null,
-      plannedDayKey: planned?.key ?? null,
+      plannedTitle: shown?.title ?? null,
+      plannedDayKey: shown?.key ?? null,
+      movedFrom: from,
+      movedTo,
+      doneOn: status === "made_up" && planned ? (doneOn.get(planned.key) ?? null) : null,
       sessions,
       unfinished,
       sets: sessions.reduce((n, s) => n + s.sets, 0) + openSets,
       volumeKg: sessions.reduce((n, s) => n + s.volumeKg, 0) + openVolume,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Missed workouts: do them later this week, or skip them
+// ---------------------------------------------------------------------------
+
+/** How many weeks of changes a program keeps (the weekly review looks back four). */
+const WEEKS_KEPT = 6;
+
+export interface MissedWorkout {
+  key: string;
+  title: string;
+  date: string;
+  weekday: Weekday;
+}
+
+/** Training days earlier this week that were neither done, moved nor skipped. */
+export function missedThisWeek(ctx: Pick<CoachContextData, "sessions" | "program">, today: string): MissedWorkout[] {
+  return weekDays(ctx, weekWindow(today))
+    .filter((d) => d.status === "missed" && d.plannedDayKey && d.plannedTitle)
+    .map((d) => ({ key: d.plannedDayKey!, title: d.plannedTitle!, date: d.date, weekday: d.weekday }));
+}
+
+function emptyChange(week: string, now: Date): WeekChange {
+  return { week, moved: {}, skipped: [], updatedAt: now.toISOString() };
+}
+
+/** `changes` with this week's entry replaced (or removed when empty), keeping recent weeks only. */
+export function withWeekChange(changes: readonly WeekChange[] | undefined, change: WeekChange): WeekChange[] {
+  const oldest = addDaysIso(change.week, -7 * (WEEKS_KEPT - 1));
+  const rest = (changes ?? []).filter((c) => c.week !== change.week && c.week >= oldest);
+  const empty = Object.keys(change.moved).length === 0 && change.skipped.length === 0;
+  return (empty ? rest : [...rest, change]).sort((a, b) => a.week.localeCompare(b.week));
+}
+
+/** `changes` without any change to the week containing `today` (the week back as planned). */
+export function withoutWeekChange(changes: readonly WeekChange[] | undefined, today: string): WeekChange[] {
+  const week = weekWindow(today).start;
+  return (changes ?? []).filter((c) => c.week !== week);
+}
+
+export interface CatchUp {
+  change: WeekChange;
+  /** Where each workout landed, in order: day key → date. */
+  placed: { key: string; date: string }[];
+  /** Workouts that no longer fit before Sunday and were skipped instead. */
+  overflow: string[];
+}
+
+/**
+ * Fits missed workouts back into the rest of this week, one a day from today,
+ * never two on one day. Each later workout moves back only as far as it has
+ * to, so the first free day absorbs the shift; whatever no longer fits by
+ * Sunday is skipped. A day already trained on is left alone.
+ */
+export function planCatchUp(
+  ctx: Pick<CoachContextData, "sessions" | "program">,
+  today: string,
+  keys: readonly string[],
+  now: Date = new Date(),
+): CatchUp | null {
+  const plan = ctx.program?.plan;
+  if (!plan || keys.length === 0) return null;
+  const week = weekWindow(today);
+  const days = weekDays(ctx, week);
+  const current = weekChangeFor(ctx.program?.weekChanges, today) ?? emptyChange(week.start, now);
+  const moved = { ...current.moved };
+  const skipped = current.skipped.filter((k) => !keys.includes(k));
+  const carry = [...keys];
+  const placed: { key: string; date: string }[] = [];
+  for (const d of days) {
+    if (d.date < today) continue;
+    // A day with a workout already done or started keeps it.
+    if (d.sessions.length > 0 || d.unfinished.length > 0) continue;
+    const own = d.status === "today" || d.status === "upcoming" ? d.plannedDayKey : null;
+    if (own && !carry.includes(own)) carry.push(own);
+    const next = carry.shift();
+    if (next) placed.push({ key: next, date: d.date });
+  }
+  for (const { key, date } of placed) {
+    const day = plan.days.find((x) => x.key === key);
+    if (!day) continue;
+    if (plannedDateInWeek(week.start, day) === date) delete moved[key];
+    else moved[key] = date;
+  }
+  for (const key of carry) {
+    delete moved[key];
+    if (!skipped.includes(key)) skipped.push(key);
+  }
+  return {
+    change: { week: week.start, moved, skipped, updatedAt: now.toISOString() },
+    placed,
+    overflow: carry,
+  };
+}
+
+/** Skips workouts for this week only; the rest of the week stays where it is. */
+export function planSkip(
+  ctx: Pick<CoachContextData, "program">,
+  today: string,
+  keys: readonly string[],
+  now: Date = new Date(),
+): WeekChange {
+  const week = weekWindow(today).start;
+  const current = weekChangeFor(ctx.program?.weekChanges, today) ?? emptyChange(week, now);
+  const moved = { ...current.moved };
+  for (const k of keys) delete moved[k];
+  return {
+    week,
+    moved,
+    skipped: [...new Set([...current.skipped, ...keys])],
+    updatedAt: now.toISOString(),
+  };
 }
 
 export interface WeekTally {
@@ -163,6 +345,8 @@ export interface WeekTally {
   /** Training days the plan has in a whole week. */
   planned: number;
   missed: number;
+  /** Planned workouts skipped this week on purpose. */
+  skipped: number;
   extra: number;
   /** Planned days still ahead, today's unlogged session included. */
   remaining: number;
@@ -176,6 +360,7 @@ export function tallyWeek(days: readonly WeekDay[], plannedPerWeek: number): Wee
     unfinished: days.filter((d) => d.status === "unfinished").length,
     planned: plannedPerWeek,
     missed: days.filter((d) => d.status === "missed").length,
+    skipped: days.filter((d) => d.status === "skipped").length,
     extra: days.filter((d) => d.status === "extra").length,
     remaining: days.filter((d) => d.status === "today" || d.status === "upcoming").length,
     sets: days.reduce((n, d) => n + d.sets, 0),
@@ -633,8 +818,18 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
 
   // --- Training adherence
   if (tally.planned > 0) {
-    const due = days.filter((d) => d.plannedDayKey && (d.date < week.today || d.status === "done")).length;
-    const doneOnPlan = days.filter((d) => d.status === "done").length;
+    // A moved workout is due on its new day; a skipped one isn't due at all.
+    const due = days.filter(
+      (d) =>
+        d.plannedDayKey &&
+        d.status !== "moved" &&
+        d.status !== "skipped" &&
+        (d.date < week.today || d.status === "done"),
+    ).length;
+    const doneOnPlan = Math.min(
+      tally.planned,
+      days.filter((d) => d.status === "done" || d.status === "made_up").length,
+    );
     if (complete && doneOnPlan >= tally.planned) {
       achievements.push({
         id: "all-sessions",

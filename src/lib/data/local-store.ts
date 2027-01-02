@@ -24,6 +24,7 @@ import type {
   TrainingPlan,
   UserSupplement,
   WorkoutSession,
+  WeekChange,
   WorkoutSet,
 } from "@/lib/types";
 import { normalizePlan } from "@/lib/domain/training/measures";
@@ -300,6 +301,16 @@ export class LocalDataStore implements DataStore {
         pausedAt: program.pausedAt ?? null,
         customized: program.customized ?? false,
       };
+      doc.programs = doc.programs.map((p) => (p.id === saved.id ? saved : p));
+      return saved;
+    });
+  }
+
+  async saveWeekChanges(programId: string, weekChanges: WeekChange[]): Promise<Program> {
+    return this.update((doc) => {
+      const existing = doc.programs.find((p) => p.id === programId && p.userId === this.userId);
+      if (!existing) throw new Error("That program no longer exists. Reload and try again.");
+      const saved: Program = { ...existing, weekChanges };
       doc.programs = doc.programs.map((p) => (p.id === saved.id ? saved : p));
       return saved;
     });

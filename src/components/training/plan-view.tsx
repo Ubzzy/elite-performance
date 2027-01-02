@@ -31,25 +31,27 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
 import { useDataStore, useStore } from "@/lib/data/provider";
-import { nowIso } from "@/lib/data/store";
+import { nowIso, toIsoDate } from "@/lib/data/store";
 import {
   findInProgressSession,
   generatePlan,
   nextTrainingDay,
-  planDayFor,
+  scheduledDayFor,
   sessionsThisWeek,
+  weekChangeFor,
   volumeFromPlan,
 } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { WEEK_ORDER, shortDate, weekdayLabel } from "@/lib/training/labels";
 import { useNow } from "@/lib/training/use-now";
 import { formatMinutes } from "@/lib/training/workout";
-import type { PlanDay, Profile, Program, SessionWithSets, TrainingPlan } from "@/lib/types";
+import type { PlanDay, Profile, Program, SessionWithSets, TrainingPlan, WeekChange, Weekday } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { CoverageChart } from "./coverage-chart";
 import { ExerciseDetailDialog } from "./exercise-detail-dialog";
 import { ErrorBlock, LoadingBlock, PainNote } from "./page-state";
+import { MissedWorkoutPrompt } from "./missed-workout-prompt";
 import { PlanDayCard } from "./plan-day-card";
 import { RegenerateDialog, type RegenerateMode } from "./regenerate-dialog";
 import { TrainingNav } from "./training-nav";
@@ -84,7 +86,7 @@ export function PlanView() {
     data.loading && !data.data
       ? null
       : program && now > 0 && !program.pausedAt
-        ? sceneFor(program.plan, new Date(now), inProgress?.session.dayKey)
+        ? sceneFor(program.plan, new Date(now), inProgress?.session.dayKey, program.weekChanges)
         : program && now === 0
           ? null
           : { mood: "idle", photo: "rest" };
@@ -339,9 +341,11 @@ function ActivePlan({
           </Button>
         </section>
       ) : null}
-      <TodayHero plan={plan} sessions={sessions} paused={paused} />
+      <WeekQuestion program={program} sessions={sessions} onChanged={onPlanChanged} />
+      <TodayHero plan={plan} weekChanges={program.weekChanges} sessions={sessions} paused={paused} />
       <PlanBody
         plan={plan}
+        weekChanges={program.weekChanges}
         profile={profile}
         sessions={sessions}
         canStart
@@ -424,10 +428,12 @@ function PlanHeader({ eyebrow, name }: { eyebrow: string; name: string }) {
 
 function TodayHero({
   plan,
+  weekChanges,
   sessions,
   paused = false,
 }: {
   plan: TrainingPlan;
+  weekChanges?: WeekChange[];
   sessions: SessionWithSets[];
   paused?: boolean;
 }) {
@@ -439,7 +445,9 @@ function TodayHero({
 
   const date = new Date(now);
   const inProgress = findInProgressSession(sessions, date);
-  const today = planDayFor(plan, date);
+  const today = scheduledDayFor(plan, date, weekChanges);
+  // A workout moved onto today from its planned day earlier this week.
+  const movedFrom = today && today.weekday !== date.getDay() ? today.weekday : null;
   const doneToday = sessions.some(
     (s) =>
       s.session.completedAt &&
@@ -452,7 +460,7 @@ function TodayHero({
   // The search starts tomorrow when today is done or not a training day, so
   // its daysAway counts from tomorrow; nextIn counts from today.
   const fromTomorrow = Boolean(doneToday || today?.kind !== "training");
-  const next = nextTrainingDay(plan, fromTomorrow ? tomorrow : date);
+  const next = nextTrainingDay(plan, fromTomorrow ? tomorrow : date, weekChanges);
   const nextIn = next ? next.daysAway + (fromTomorrow ? 1 : 0) : 0;
   const startable = plan.days.filter((d) => d.exercises.length > 0);
 
@@ -492,9 +500,9 @@ function TodayHero({
   } else if (today && today.kind === "training" && !doneToday) {
     content = (
       <HeroLayout
-        eyebrow={`Today · ${weekdayLabel(today.weekday)}`}
+        eyebrow={`Today · ${weekdayLabel(date.getDay() as Weekday)}`}
         title={today.title}
-        detail={`${today.focus} · ${today.exercises.length} exercises · about ${formatMinutes(today.estimatedMinutes)}`}
+        detail={`${movedFrom !== null ? `Moved from ${weekdayLabel(movedFrom)} · ` : ""}${today.focus} · ${today.exercises.length} exercises · about ${formatMinutes(today.estimatedMinutes)}`}
         action={
           <Link href={startHref(today)} className={buttonVariants({ size: "touch" })}>
             <Play aria-hidden="true" />
@@ -509,7 +517,7 @@ function TodayHero({
         ? `Next: ${next.day.title} today`
         : nextIn === 1
           ? `Next: ${next.day.title} tomorrow`
-          : `Next: ${weekdayLabel(next.day.weekday)} in ${nextIn} days`
+          : `Next: ${weekdayLabel(next.date.getDay() as Weekday)} in ${nextIn} days`
       : "No training days scheduled";
     const eyebrow = doneToday
       ? "Today's workout is done"
@@ -583,6 +591,29 @@ function TodayHero({
   );
 }
 
+/** The missed-workout question (or this week's changes) above today's panel. */
+function WeekQuestion({
+  program,
+  sessions,
+  onChanged,
+}: {
+  program: Program;
+  sessions: SessionWithSets[];
+  onChanged: () => void;
+}) {
+  const now = useNow(60_000);
+  if (now === 0) return null;
+  return (
+    <MissedWorkoutPrompt
+      program={program}
+      sessions={sessions}
+      today={toIsoDate(new Date(now))}
+      onChanged={onChanged}
+      className="mb-4"
+    />
+  );
+}
+
 function HeroLayout({
   eyebrow,
   title,
@@ -630,6 +661,7 @@ function HeroLayout({
 
 function PlanBody({
   plan,
+  weekChanges,
   profile,
   sessions,
   canStart,
@@ -637,6 +669,8 @@ function PlanBody({
   sidebar,
 }: {
   plan: TrainingPlan;
+  /** This week's changes, so today's row and moved or skipped rows read right. */
+  weekChanges?: WeekChange[];
   profile: Profile | null;
   sessions: SessionWithSets[];
   canStart: boolean;
@@ -646,7 +680,17 @@ function PlanBody({
 }) {
   const now = useNow(60_000);
   const inScene = useInScene();
-  const todayWeekday = now > 0 ? new Date(now).getDay() : -1;
+  const todayKey = now > 0 ? (scheduledDayFor(plan, new Date(now), weekChanges)?.key ?? null) : null;
+  const change = now > 0 ? weekChangeFor(weekChanges, toIsoDate(new Date(now))) : null;
+  const weekNote = (d: PlanDay): string | null => {
+    if (!change) return null;
+    if (change.skipped.includes(d.key)) return "Skipped this week";
+    const to = change.moved[d.key];
+    if (!to) return null;
+    return to === toIsoDate(new Date(now))
+      ? "Moved to today this week"
+      : `Moved to ${weekdayLabel(new Date(`${to}T12:00:00`).getDay() as Weekday)} this week`;
+  };
   const doneKeys = React.useMemo(
     () =>
       new Set(
@@ -684,7 +728,8 @@ function PlanBody({
             <PlanDayCard
               key={d.key}
               day={d}
-              isToday={d.weekday === todayWeekday}
+              isToday={d.key === todayKey}
+              weekNote={weekNote(d)}
               doneThisWeek={doneKeys.has(d.key)}
               canStart={canStart}
               onShowExercise={onShowExercise}

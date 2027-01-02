@@ -55,6 +55,7 @@ export function WeekCard({ snapshot, hasHistory, className }: WeekCardProps) {
   const parts: string[] = [];
   if (!complete && tally.remaining > 0) parts.push(`${tally.remaining} to go`);
   if (tally.missed > 0) parts.push(`${tally.missed} missed`);
+  if (tally.skipped > 0) parts.push(`${tally.skipped} skipped`);
   if (tally.unfinished > 0) parts.push(`${tally.unfinished} not finished`);
   if (complete && parts.length === 0 && tally.planned > 0 && tally.completed >= tally.planned) {
     parts.push("All planned sessions done");

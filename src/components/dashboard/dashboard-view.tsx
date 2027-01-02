@@ -41,6 +41,8 @@ import { NutritionCard } from "./nutrition-card";
 import { PageScene, SceneContext, sceneFor, type SceneState } from "./scene";
 import { ReadinessCard } from "./readiness-card";
 import { StrengthCard } from "./strength-card";
+import { MissedWorkoutPrompt } from "@/components/training/missed-workout-prompt";
+
 import { TodayWorkoutCard } from "./today-workout-card";
 import { TrendCard } from "./trend-card";
 import { WeekCard } from "./week-card";
@@ -75,6 +77,7 @@ export function DashboardView() {
         data.context.program?.plan ?? null,
         now,
         findInProgressSession(data.context.sessions, now)?.session.dayKey,
+        data.context.program?.weekChanges,
       )
     : { mood: "idle", photo: "rest" };
   const name = profile.displayName?.trim().split(/\s+/)[0];
@@ -113,7 +116,14 @@ export function DashboardView() {
   } else if (!data) {
     content = <DashboardSkeleton modules={visibleModules(profile)} />;
   } else {
-    content = <DashboardModules data={data} profile={profile} onCustomize={() => setCustomizing(true)} />;
+    content = (
+      <DashboardModules
+        data={data}
+        profile={profile}
+        onCustomize={() => setCustomizing(true)}
+        onWeekChanged={reload}
+      />
+    );
   }
 
   return (
@@ -141,10 +151,13 @@ export function DashboardModules({
   data,
   profile,
   onCustomize,
+  onWeekChanged,
 }: {
   data: DashboardData;
   profile: Profile;
   onCustomize?: () => void;
+  /** Reloads after a missed workout was moved or skipped. */
+  onWeekChanged?: () => void;
 }) {
   const ctx: CoachContextData = React.useMemo(
     () => ({ ...data.context, profile, targets: targetsForProfile(profile) }),
@@ -215,6 +228,7 @@ export function DashboardModules({
         return (
           <TodayWorkoutCard
             plan={plan}
+            weekChanges={ctx.program?.weekChanges}
             sessions={ctx.sessions}
             now={now}
             readiness={readiness}
@@ -271,6 +285,17 @@ export function DashboardModules({
 
   return (
     <div className={DASHBOARD_GRID}>
+      {ctx.program && onWeekChanged ? (
+        <div className="col-span-full empty:hidden">
+          <MissedWorkoutPrompt
+            program={ctx.program}
+            sessions={ctx.sessions}
+            today={today}
+            onChanged={onWeekChanged}
+            askOnly
+          />
+        </div>
+      ) : null}
       <div className="col-span-full empty:hidden">
         <InstallNudge />
       </div>

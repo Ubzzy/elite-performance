@@ -8,8 +8,9 @@ import * as React from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useStore } from "@/lib/data/provider";
-import { newId } from "@/lib/data/store";
-import { findInProgressSession, planDayFor } from "@/lib/domain/training";
+import { newId, toIsoDate, type DataStore } from "@/lib/data/store";
+import { missedThisWeek, planCatchUp, withWeekChange } from "@/lib/domain/coach/week";
+import { findInProgressSession, scheduledDayFor } from "@/lib/domain/training";
 import { useLiftUnits } from "@/lib/domain/use-lift-units";
 import { useAsync } from "@/lib/hooks/use-async";
 import { createSessionFromDay } from "@/lib/training/start";
@@ -107,11 +108,11 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
       </div>
     );
   }
-  return <Creator program={program} day={day} />;
+  return <Creator program={program} day={day} sessions={data.data?.sessions ?? []} />;
 }
 
 /** Creates the session once (guarded against effect double-invocation) and opens the logger. */
-function Creator({ program, day }: { program: Program; day: PlanDay }) {
+function Creator({ program, day, sessions }: { program: Program; day: PlanDay; sessions: SessionWithSets[] }) {
   const store = useStore();
   const liftUnits = useLiftUnits();
   const router = useRouter();
@@ -122,7 +123,8 @@ function Creator({ program, day }: { program: Program; day: PlanDay }) {
   React.useEffect(() => {
     if (started.current) return;
     started.current = true;
-    createSessionFromDay(store, program, day, { newId, now: new Date(), units: liftUnits })
+    makeUpIfMissed(store, program, day, sessions)
+      .then(() => createSessionFromDay(store, program, day, { newId, now: new Date(), units: liftUnits }))
       .then(({ session, sets }) => {
         // Queue first (crash-safe), send in the background, open the logger immediately.
         void queueAndFlush(store, [
@@ -135,7 +137,7 @@ function Creator({ program, day }: { program: Program; day: PlanDay }) {
         started.current = false;
         setError(err instanceof Error ? err : new Error("Couldn't start the workout"));
       });
-  }, [store, program, day, router, attempt]);
+  }, [store, program, day, sessions, router, attempt]);
 
   if (error)
     return (
@@ -149,6 +151,25 @@ function Creator({ program, day }: { program: Program; day: PlanDay }) {
       />
     );
   return <LoadingBlock label={`Starting ${day.title}`} rows={3} />;
+}
+
+/**
+ * Starting a workout that was missed earlier this week makes it up: it moves
+ * to today and the rest of the week moves back, as "Do it today" does. Best
+ * effort: the workout starts either way.
+ */
+async function makeUpIfMissed(
+  store: DataStore,
+  program: Program,
+  day: PlanDay,
+  sessions: SessionWithSets[],
+): Promise<void> {
+  const today = toIsoDate(new Date());
+  const ctx = { program, sessions };
+  if (!missedThisWeek(ctx, today).some((m) => m.key === day.key)) return;
+  const catchUp = planCatchUp(ctx, today, [day.key]);
+  if (!catchUp) return;
+  await store.saveWeekChanges(program.id, withWeekChange(program.weekChanges, catchUp.change)).catch(() => undefined);
 }
 
 function WorkoutLanding() {
@@ -177,7 +198,7 @@ function WorkoutLanding() {
     );
   }
   if (!program) return <NoPlan />;
-  const today = planDayFor(program.plan);
+  const today = scheduledDayFor(program.plan, new Date(), program.weekChanges);
   return (
     <EmptyState
       icon={Dumbbell}

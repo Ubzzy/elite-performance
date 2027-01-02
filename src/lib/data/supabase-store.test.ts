@@ -287,6 +287,35 @@ describe("SupabaseDataStore", () => {
     expect(program).toMatchObject({ id: "p", isActive: true, plan });
   });
 
+  it("saves week changes by rewriting only them in the stored plan JSON, keeping a newer plan", async () => {
+    const stored = { version: 1, name: "Edited elsewhere", weekChanges: [] };
+    const weekChanges = [{ week: "2027-01-04", moved: { push: "2027-01-05" }, skipped: [], updatedAt: "x" }];
+    const { client, chains } = fakeClient({
+      programs: [
+        { data: { plan: stored }, error: null },
+        {
+          data: {
+            id: "p",
+            user_id: UID,
+            plan: { ...stored, weekChanges },
+            is_active: true,
+            created_at: "2026-12-26T00:00:00Z",
+          },
+          error: null,
+        },
+      ],
+    });
+    const program = await new SupabaseDataStore(client, UID).saveWeekChanges("p", weekChanges);
+    expect(chains[0].calls).toContainEqual(["select", "plan"]);
+    expect(chains[1].calls).toContainEqual([
+      "update",
+      { plan: { version: 1, name: "Edited elsewhere", weekChanges } },
+    ]);
+    expect(chains[1].calls).toContainEqual(["eq", "user_id", UID]);
+    expect(program.weekChanges).toEqual(weekChanges);
+    expect(program.plan).toEqual({ version: 1, name: "Edited elsewhere" });
+  });
+
   const inZone = async (tz: string, fn: () => Promise<void>) => {
     const before = process.env.TZ;
     process.env.TZ = tz;

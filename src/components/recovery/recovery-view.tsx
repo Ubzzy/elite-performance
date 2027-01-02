@@ -14,7 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { useDataStore, useStore } from "@/lib/data/provider";
 import { newId, toIsoDate } from "@/lib/data/store";
 import { assessReadiness, readinessTrend, suggestMobility, TREND_WINDOW } from "@/lib/domain/recovery";
-import { nextTrainingDay, planDayFor } from "@/lib/domain/training";
+import { nextTrainingDay, scheduledDayFor } from "@/lib/domain/training";
 import { useAsync } from "@/lib/hooks/use-async";
 import { addDays, parseIsoDate, shortDate } from "@/lib/nutrition-ui/dates";
 import { checkinFromDraft, draftFrom, type CheckinDraft } from "@/lib/nutrition-ui/recovery";
@@ -89,9 +89,12 @@ function RecoveryScreen({ profile }: { profile: Profile }) {
 
   // Mobility: today's soreness + today's session focus (or the next session's).
   const plan = programQ.data?.plan ?? null;
-  const todayDay = plan ? planDayFor(plan, parseIsoDate(today)) : null;
+  const weekChanges = programQ.data?.weekChanges;
+  const todayDay = plan ? scheduledDayFor(plan, today, weekChanges) : null;
   const next =
-    plan && todayDay?.kind !== "training" ? nextTrainingDay(plan, parseIsoDate(addDays(today, 1))) : null;
+    plan && todayDay?.kind !== "training"
+      ? nextTrainingDay(plan, parseIsoDate(addDays(today, 1)), weekChanges)
+      : null;
   const focusDay = todayDay?.kind === "training" ? todayDay : (next?.day ?? null);
   const mobility = suggestMobility({ soreness: todayCheckin?.soreness, nextDayFocus: focusDay?.focus });
   const mobilityContext = focusDay

@@ -26,6 +26,7 @@ import type {
   TrainingPlan,
   UserSupplement,
   WorkoutSession,
+  WeekChange,
   WorkoutSet,
 } from "@/lib/types";
 
@@ -68,6 +69,11 @@ export interface DataStore {
   activateProgram(plan: TrainingPlan): Promise<Program>;
   /** Updates an existing program in place (plan edits, pause/resume). */
   updateProgram(program: Program): Promise<Program>;
+  /**
+   * Saves a program's this-week-only schedule changes without touching the
+   * plan or its other fields (so a plan edit on another device is kept).
+   */
+  saveWeekChanges(programId: string, weekChanges: WeekChange[]): Promise<Program>;
 
   // Workouts
   /** Most recent first. `range` matches sessions by the local day they started on. */

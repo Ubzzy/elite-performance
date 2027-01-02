@@ -8,6 +8,8 @@ import {
   clearOtherReadCaches,
   clearReadCache,
   overlayPendingSessions,
+  overlayPendingWeek,
+  readPendingWeek,
   warmReadCache,
   withReadCache,
 } from "./offline-cache";
@@ -227,5 +229,62 @@ describe("read cache on no signal and a weak signal", () => {
     enqueue(storage, { kind: "session", session: session("offline", "a", "2026-12-27T12:00:00.000Z") });
     const listed = await store.listSessions({ limit: 10 });
     expect(listed.map((s) => s.session.id)).toEqual(["offline", "old"]);
+  });
+});
+
+describe("this week's changes while offline", () => {
+  const changes = [{ week: "2027-01-04", moved: { push: "2027-01-05" }, skipped: [], updatedAt: "x" }];
+
+  it("keeps the change on the device, shows it at once, and sends it when the plan is next read online", async () => {
+    const storage = memoryStorage();
+    let online = true;
+    const getActiveProgram = vi.fn().mockResolvedValue({ id: "p1", plan: {} });
+    const saveWeekChanges = vi.fn().mockResolvedValue({ id: "p1", plan: {}, weekChanges: changes });
+    const store = withReadCache(fakeStore("a", { getActiveProgram, saveWeekChanges }), storage, {
+      isOnline: () => online,
+    });
+    await store.getActiveProgram(); // saved copy for offline use
+    online = false;
+    const saved = await store.saveWeekChanges("p1", changes);
+    expect(saved.weekChanges).toEqual(changes);
+    expect(saveWeekChanges).not.toHaveBeenCalled();
+    expect(readPendingWeek(storage, "a")?.weekChanges).toEqual(changes);
+    // Every read of the plan shows it, offline and online, until it has been sent.
+    expect((await store.getActiveProgram())?.weekChanges).toEqual(changes);
+    online = true;
+    expect((await store.getActiveProgram())?.weekChanges).toEqual(changes);
+    await vi.waitFor(() => expect(saveWeekChanges).toHaveBeenCalledWith("p1", changes));
+    await vi.waitFor(() => expect(readPendingWeek(storage, "a")).toBeNull());
+  });
+
+  it("a dropped connection keeps the change too; a real refusal is shown instead", async () => {
+    const storage = memoryStorage();
+    const getActiveProgram = vi.fn().mockResolvedValue({ id: "p1", plan: {} });
+    const dropped = new Error(
+      "Couldn't save this week's changes. Check your internet connection and try again.",
+      {
+        cause: { message: "TypeError: Failed to fetch" },
+      },
+    );
+    const saveWeekChanges = vi
+      .fn()
+      .mockRejectedValueOnce(dropped)
+      .mockRejectedValueOnce(new Error("You don't have permission to do that."));
+    const store = withReadCache(fakeStore("a", { getActiveProgram, saveWeekChanges }), storage);
+    await store.getActiveProgram();
+    expect((await store.saveWeekChanges("p1", changes)).weekChanges).toEqual(changes);
+    expect(readPendingWeek(storage, "a")).not.toBeNull();
+    await expect(store.saveWeekChanges("p1", [])).rejects.toThrow(/permission/);
+  });
+
+  it("only lays the change over the program it was made for", () => {
+    const storage = memoryStorage();
+    storage.setItem("ep-pending-week:a", JSON.stringify({ programId: "p1", weekChanges: changes, at: "x" }));
+    expect(overlayPendingWeek({ id: "p2" } as never, storage, "a")).toEqual({ id: "p2" });
+    expect(overlayPendingWeek({ id: "p1" } as never, storage, "a")).toEqual({
+      id: "p1",
+      weekChanges: changes,
+    });
+    expect(overlayPendingWeek(null, storage, "a")).toBeNull();
   });
 });

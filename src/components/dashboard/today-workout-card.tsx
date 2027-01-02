@@ -30,7 +30,7 @@ import {
   normalizePlanned,
   perSideSuffix,
   nextTrainingDay,
-  planDayFor,
+  scheduledDayFor,
   sessionVolumeKg,
   workingSets,
 } from "@/lib/domain/training";
@@ -45,6 +45,7 @@ import type {
   SessionWithSets,
   TrainingPlan,
   UnitSystem,
+  WeekChange,
 } from "@/lib/types";
 import { describeTarget } from "@/lib/training/workout";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,8 @@ import { useInScene } from "./scene";
 
 export interface TodayWorkoutCardProps {
   plan: TrainingPlan | null;
+  /** This week's changes (a missed workout moved or skipped). */
+  weekChanges?: WeekChange[];
   sessions: SessionWithSets[];
   now: Date;
   readiness: Readiness | null;
@@ -231,6 +234,7 @@ function ExercisePreview({ day }: { day: PlanDay }) {
 
 export function TodayWorkoutCard({
   plan,
+  weekChanges,
   sessions,
   now,
   readiness,
@@ -270,11 +274,11 @@ export function TodayWorkoutCard({
 
   const today = localIsoDate(now);
   const inProgress = findInProgressSession(sessions, now);
-  const day = planDayFor(plan, now);
+  const day = scheduledDayFor(plan, now, weekChanges);
   const doneToday = sessions.find((s) => s.session.completedAt && sessionLocalDate(s) === today);
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const next = nextTrainingDay(plan, doneToday || day?.kind !== "training" ? tomorrow : now);
+  const next = nextTrainingDay(plan, doneToday || day?.kind !== "training" ? tomorrow : now, weekChanges);
   const nextLine = next ? (
     <p className="text-sm text-muted">
       Next up: <span className="font-medium text-foreground">{next.day.title}</span>{" "}

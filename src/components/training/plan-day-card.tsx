@@ -26,6 +26,8 @@ export interface PlanDayCardProps {
    * or the quiet gym), so the week reads at a glance. Leave out for no photo.
    */
   photo?: ScenePhoto | null;
+  /** A this-week-only change to show on the row, e.g. "Moved to Thursday this week". */
+  weekNote?: string | null;
 }
 
 export function PlanDayCard({
@@ -36,6 +38,7 @@ export function PlanDayCard({
   canStart,
   onShowExercise,
   photo = null,
+  weekNote = null,
 }: PlanDayCardProps) {
   const [open, setOpen] = React.useState(defaultOpen);
   const panelId = React.useId();
@@ -103,6 +106,7 @@ export function PlanDayCard({
             ) : null}
           </div>
           <p className="mt-0.5 text-sm text-muted">{day.focus}</p>
+          {weekNote ? <p className="mt-0.5 text-xs font-medium text-accent-ink">{weekNote}</p> : null}
         </div>
         {day.estimatedMinutes > 0 ? (
           <span className="tabular hidden shrink-0 items-center gap-1 text-sm text-muted sm:inline-flex">

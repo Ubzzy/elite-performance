@@ -215,3 +215,90 @@ test("the seated calf raise machine has its own card, found by its label", async
     .evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(page, "seated-calf-card-guide");
 });
+
+/** Closes any open toasts, so a screenshot shows the page under them. */
+async function closeToasts(page: Page) {
+  const close = page.getByRole("button", { name: "Dismiss notification" });
+  while ((await close.count()) > 0) await close.first().click();
+}
+
+test("a missed workout: do it today moves the week back for this week only, and it can be undone", async ({
+  page,
+}) => {
+  // Wednesday Jan 6, 2027, 10 AM. The demo plan trains Mon, Tue, Wed, Fri and Sat.
+  await page.clock.setFixedTime(new Date(2027, 0, 6, 10, 0));
+  await enterDemo(page);
+  // Take Tuesday's workout out of the demo history, so Tuesday reads as missed.
+  const missedTitle = await page.evaluate(() => {
+    const doc = JSON.parse(window.localStorage.getItem("ep-demo-v1") ?? "{}");
+    const onTuesday = (iso: string) => {
+      const d = new Date(iso);
+      return d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() === 5;
+    };
+    const gone = (doc.sessions as { id: string; startedAt: string }[]).filter((s) => onTuesday(s.startedAt));
+    const ids = new Set(gone.map((s) => s.id));
+    doc.sessions = doc.sessions.filter((s: { id: string }) => !ids.has(s.id));
+    doc.sets = doc.sets.filter((s: { sessionId: string }) => !ids.has(s.sessionId));
+    window.localStorage.setItem("ep-demo-v1", JSON.stringify(doc));
+    const program = (
+      doc.programs as { isActive: boolean; plan: { days: { weekday: number; title: string }[] } }[]
+    ).find((p) => p.isActive);
+    return program?.plan.days.find((d) => d.weekday === 2)?.title ?? "";
+  });
+  expect(missedTitle).not.toBe("");
+
+  await page.goto("/app/training");
+  const question = page.getByRole("region", { name: "Missed workout" });
+  await expect(question.getByRole("heading", { name: `You missed ${missedTitle} on Tuesday` })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(question.getByText(/The rest of the week moves back\./).first()).toBeVisible();
+  await question.scrollIntoViewIfNeeded();
+  await shot(page, "missed-question");
+
+  // Do it today, then undo from the toast: the question comes back.
+  await question.getByRole("button", { name: "Do it today" }).click();
+  const hero = page.getByRole("region", { name: "Today" });
+  await expect(hero.getByText(missedTitle, { exact: true })).toBeVisible();
+  await expect(hero.getByText(/Moved from Tuesday/)).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(question.getByRole("button", { name: "Do it today" })).toBeVisible();
+
+  // Do it again: today is Tuesday's workout, Wednesday's moves to Thursday, the week list says so.
+  await question.getByRole("button", { name: "Do it today" }).click();
+  await expect(hero.getByText(/Moved from Tuesday/)).toBeVisible();
+  const changes = page.getByRole("region", { name: "This week's changes" });
+  await expect(changes.getByText(/moved to Wednesday/)).toBeVisible();
+  await expect(changes.getByText(/moved to Thursday/)).toBeVisible();
+  await expect(page.getByText("Moved to Thursday this week").first()).toBeVisible();
+  await closeToasts(page);
+  // The week's changes and today's moved workout, together on one screen.
+  await changes.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72));
+  await shot(page, "missed-shifted");
+  await page.getByText("Moved to Thursday this week").first().scrollIntoViewIfNeeded();
+  await closeToasts(page);
+  await shot(page, "missed-shifted-week");
+
+  // The dashboard agrees: the week strip shows the move, and today's card is Tuesday's workout.
+  await page.goto("/app");
+  await expect(
+    page.getByText(`Today, Wednesday Jan 6: ${missedTitle}`, { exact: false }).first(),
+  ).toBeAttached({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(/Tuesday Jan 5: .*moved to Wednesday/).first()).toBeAttached();
+  await expect(page.getByRole("region", { name: "Missed workout" })).toHaveCount(0);
+
+  // Put the week back as planned (the lasting undo on Training).
+  await page.goto("/app/training");
+  await changes.getByRole("button", { name: "Put the week back as planned" }).click();
+  await expect(question.getByRole("heading", { name: `You missed ${missedTitle} on Tuesday` })).toBeVisible();
+  await question.scrollIntoViewIfNeeded();
+  await closeToasts(page);
+  await shot(page, "missed-undo");
+
+  // Skip it: no question, no change to the rest of the week.
+  await question.getByRole("button", { name: "Skip it" }).click();
+  await expect(page.getByRole("region", { name: "Missed workout" })).toHaveCount(0);
+  await expect(changes.getByText(new RegExp(`${missedTitle} skipped`))).toBeVisible();
+});

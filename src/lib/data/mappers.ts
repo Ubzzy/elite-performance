@@ -12,6 +12,7 @@
  * write payloads unless the domain type owns them.
  */
 import type {
+  WeekChange,
   ActivityLevel,
   Allergen,
   BodyMetric,
@@ -355,12 +356,50 @@ export function profileToRow(input: ProfileInput, id: string): ProfileWrite {
 // Programs
 // ---------------------------------------------------------------------------
 
+/**
+ * This-week-only schedule changes are kept in the program row's plan JSON
+ * under this key (no column of their own), and lifted out of the plan when
+ * read, so the plan itself never carries them.
+ */
+export const WEEK_CHANGES_KEY = "weekChanges";
+
+function isWeekChange(v: unknown): v is WeekChange {
+  if (!v || typeof v !== "object") return false;
+  const c = v as Partial<WeekChange>;
+  return (
+    typeof c.week === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(c.week) &&
+    !!c.moved &&
+    typeof c.moved === "object" &&
+    Object.values(c.moved).every((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) &&
+    Array.isArray(c.skipped) &&
+    c.skipped.every((k) => typeof k === "string")
+  );
+}
+
+/** Splits stored plan JSON into the plan and its week changes (malformed entries are dropped). */
+export function splitPlanJson(raw: TrainingPlan): { plan: TrainingPlan; weekChanges: WeekChange[] } {
+  if (!raw || typeof raw !== "object" || !(WEEK_CHANGES_KEY in raw)) return { plan: raw, weekChanges: [] };
+  const { [WEEK_CHANGES_KEY]: stored, ...plan } = raw as TrainingPlan & { [WEEK_CHANGES_KEY]?: unknown };
+  const weekChanges = Array.isArray(stored) ? stored.filter(isWeekChange) : [];
+  return { plan: plan as TrainingPlan, weekChanges };
+}
+
+/** The plan JSON to store: the plan plus its week changes, when there are any. */
+export function joinPlanJson(plan: TrainingPlan, weekChanges: readonly WeekChange[] | undefined): TrainingPlan {
+  const { plan: clean } = splitPlanJson(plan);
+  if (!weekChanges?.length) return clean;
+  return { ...clean, [WEEK_CHANGES_KEY]: weekChanges } as TrainingPlan;
+}
+
 export function programFromRow(r: ProgramRow): Program {
+  const { plan, weekChanges } = splitPlanJson(r.plan);
   return {
     id: r.id,
     userId: r.user_id,
     // Older plans gave held stretches reps; read them as the hold they are.
-    plan: normalizePlan(r.plan),
+    plan: normalizePlan(plan),
+    ...(weekChanges.length > 0 ? { weekChanges } : {}),
     isActive: r.is_active,
     pausedAt: toIsoOrNull(r.paused_at),
     customized: r.customized ?? false,
@@ -372,7 +411,7 @@ export function programToRow(p: Program, userId: string): Omit<ProgramRow, "upda
   return {
     id: p.id,
     user_id: userId,
-    plan: p.plan,
+    plan: joinPlanJson(p.plan, p.weekChanges),
     is_active: p.isActive,
     paused_at: p.pausedAt ?? null,
     customized: p.customized ?? false,
