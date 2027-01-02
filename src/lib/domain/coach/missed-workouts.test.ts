@@ -375,8 +375,12 @@ describe("a plan started mid-week", () => {
 
   it("keeps workouts done under the old plan that week (a regenerated plan)", () => {
     const p = program(undefined, local(2027, 1, 7, 10));
-    const days = weekDays({ program: p, sessions: [done(MON, "push")] }, weekWindow(FRI));
+    const sessions = [done(MON, "push"), done(TUE, "pull"), done(WED, "legs")];
+    const days = weekDays({ program: p, sessions }, weekWindow(FRI));
     expect(days[0].status).toBe("done");
+    // Those workouts count toward the week, so it never reads "3 of 2 planned".
+    const tally = weekSnapshot({ program: p, sessions, today: FRI }).tally;
+    expect(tally).toMatchObject({ completed: 3, planned: 5, missed: 0 });
   });
 
   describe("made in the evening in Toronto", () => {

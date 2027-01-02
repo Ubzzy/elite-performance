@@ -419,17 +419,19 @@ export interface WeekSnapshot {
 
 /**
  * Training days the plan has in this week, leaving out those before the plan
- * started (a plan made on Thursday has Thursday to Sunday in its first week).
+ * started (a plan made on Thursday has Thursday to Sunday in its first week),
+ * unless a workout was done that day anyway (a plan regenerated midweek).
  */
-function plannedInWeek(program: CoachContextData["program"], week: WeekWindow): number {
+function plannedInWeek(program: CoachContextData["program"], week: WeekWindow, days: WeekDay[]): number {
   const all = plannedSessionsPerWeek(program?.plan);
   if (!program) return all;
   const start = localDateOf(program.createdAt);
   if (start <= week.start) return all;
-  const before = program.plan.days.filter(
+  const trainingBefore = program.plan.days.filter(
     (d) => d.kind === "training" && plannedDateInWeek(week.start, d) < start,
   ).length;
-  return Math.max(0, all - before);
+  const doneBefore = days.filter((d) => d.beforePlan && d.status === "done").length;
+  return all - trainingBefore + doneBefore;
 }
 
 export function weekSnapshot(
@@ -441,7 +443,7 @@ export function weekSnapshot(
   return {
     week,
     days,
-    tally: tallyWeek(days, plannedInWeek(ctx.program, week)),
+    tally: tallyWeek(days, plannedInWeek(ctx.program, week, days)),
     complete: weekIsComplete(week, days),
     previous: sameDaysLastWeek(ctx, week),
   };
@@ -720,7 +722,7 @@ function consistency(ctx: CoachContextData, snap: WeekSnapshot): ConsistencyWeek
       const d = sessionLocalDate(s);
       return d >= w.start && d <= w.end;
     }).length;
-    weeks.unshift({ start: w.start, completed, planned: plannedInWeek(ctx.program, w) });
+    weeks.unshift({ start: w.start, completed, planned: plannedInWeek(ctx.program, w, weekDays(ctx, w)) });
   }
   return weeks.length >= 2 ? weeks : null;
 }
