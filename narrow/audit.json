@@ -1,0 +1,128 @@
+[
+  {
+    "path": "/",
+    "lcpMs": 1272,
+    "cls": 0,
+    "longTaskMs": 14,
+    "jsKb": 352,
+    "totalKb": 573,
+    "domNodes": 261,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app",
+    "lcpMs": 904,
+    "cls": 0,
+    "longTaskMs": 103,
+    "jsKb": 129,
+    "totalKb": 176,
+    "domNodes": 693,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app/training/workout?day=chest-delts-triceps",
+    "lcpMs": 900,
+    "cls": 0,
+    "longTaskMs": 62,
+    "jsKb": 0,
+    "totalKb": 14,
+    "domNodes": 416,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app/nutrition",
+    "lcpMs": 1108,
+    "cls": 0,
+    "longTaskMs": 302,
+    "jsKb": 33,
+    "totalKb": 74,
+    "domNodes": 886,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app/progress",
+    "lcpMs": 804,
+    "cls": 0,
+    "longTaskMs": 455,
+    "jsKb": 0,
+    "totalKb": 41,
+    "domNodes": 774,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app/recovery",
+    "lcpMs": 640,
+    "cls": 0,
+    "longTaskMs": 184,
+    "jsKb": 1,
+    "totalKb": 42,
+    "domNodes": 575,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app/settings",
+    "lcpMs": 600,
+    "cls": 0,
+    "longTaskMs": 15,
+    "jsKb": 0,
+    "totalKb": 37,
+    "domNodes": 632,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1",
+      "input \"\" 1×1"
+    ],
+    "axe": []
+  },
+  {
+    "path": "/app/training",
+    "lcpMs": 1052,
+    "cls": 0,
+    "longTaskMs": 12,
+    "jsKb": 50,
+    "totalKb": 155,
+    "domNodes": 757,
+    "horizontalOverflowPx": 0,
+    "smallTargets": [
+      "a \"Skip to content\" 1×1"
+    ],
+    "axe": []
+  }
+]
