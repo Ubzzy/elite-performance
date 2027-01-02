@@ -116,8 +116,10 @@ export async function seedDemoIfEmpty(store: LocalDataStore): Promise<void> {
   if (await store.getProfile()) return;
 
   const profile = await store.saveProfile(DEMO_PROFILE);
-  const plan = generatePlan(DEMO_PROFILE, daysAgo(WEEKS * 7));
-  const program = await store.activateProgram(plan);
+  const start = daysAgo(WEEKS * 7);
+  const plan = generatePlan(DEMO_PROFILE, start);
+  // The plan started when its history did, so the weeks before today aren't "before the plan".
+  const program = await store.activateProgram(plan, start.toISOString());
   const userId = profile.id;
 
   // --- Workout history: follow the plan for the last 6 weeks (not today). ---

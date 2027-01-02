@@ -270,7 +270,8 @@ export class LocalDataStore implements DataStore {
     return active ? { ...active, plan: normalizePlan(active.plan) } : null;
   }
 
-  async activateProgram(plan: TrainingPlan): Promise<Program> {
+  /** `createdAt` is for the demo seed only, so its plan starts with its history. */
+  async activateProgram(plan: TrainingPlan, createdAt: string = nowIso()): Promise<Program> {
     return this.update((doc) => {
       const program: Program = {
         id: newId(),
@@ -279,7 +280,7 @@ export class LocalDataStore implements DataStore {
         isActive: true,
         pausedAt: null,
         customized: false,
-        createdAt: nowIso(),
+        createdAt,
       };
       doc.programs = [...doc.programs.map((p) => ({ ...p, isActive: false })), program];
       return program;
