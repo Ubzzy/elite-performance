@@ -41,9 +41,7 @@ export function coachCacheKey(input: {
   /** Source ids supplied to the model as citable evidence for this request. */
   sourceIds?: readonly string[];
 }): string {
-  const historyHash = sha256Hex(
-    JSON.stringify((input.history ?? []).map((m) => [m.role, m.content.trim()])),
-  );
+  const historyHash = sha256Hex(JSON.stringify((input.history ?? []).map((m) => [m.role, m.content.trim()])));
   return sha256Hex(
     [
       input.userId,

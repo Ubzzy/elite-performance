@@ -56,7 +56,12 @@ const KNOWN_REASONS = new Set<CoachFallbackReason>([
 
 function isUsage(v: unknown): v is CoachUsage {
   const u = v as CoachUsage | null;
-  return !!u && typeof u.requestsToday === "number" && typeof u.dailyLimit === "number" && typeof u.warn === "boolean";
+  return (
+    !!u &&
+    typeof u.requestsToday === "number" &&
+    typeof u.dailyLimit === "number" &&
+    typeof u.warn === "boolean"
+  );
 }
 
 export async function askCoach(
@@ -86,15 +91,16 @@ export async function askCoach(
     return { kind: "ok", reply: body.reply, origin, usage, citations: normalizeCitations(body.citations) };
   }
   if (res.status === 401) return { kind: "fallback", reason: "unauthorized" };
-  const reason = typeof body.reason === "string" && KNOWN_REASONS.has(body.reason as CoachFallbackReason)
-    ? (body.reason as CoachFallbackReason)
-    : res.status === 403
-      ? "no_consent"
-      : res.status === 429
-        ? "burst"
-        : res.status === 503
-          ? "not_configured"
-          : "provider_error";
+  const reason =
+    typeof body.reason === "string" && KNOWN_REASONS.has(body.reason as CoachFallbackReason)
+      ? (body.reason as CoachFallbackReason)
+      : res.status === 403
+        ? "no_consent"
+        : res.status === 429
+          ? "burst"
+          : res.status === 503
+            ? "not_configured"
+            : "provider_error";
   return { kind: "fallback", reason, usage };
 }
 

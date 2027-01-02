@@ -37,15 +37,23 @@ import {
   generatePlan,
   nextTrainingDay,
   scheduledDayFor,
-  sessionsThisWeek,
   weekChangeFor,
   volumeFromPlan,
 } from "@/lib/domain/training";
+import { weekDays, weekWindow } from "@/lib/domain/coach/week";
 import { useAsync } from "@/lib/hooks/use-async";
 import { WEEK_ORDER, shortDate, weekdayLabel } from "@/lib/training/labels";
 import { useNow } from "@/lib/training/use-now";
 import { formatMinutes } from "@/lib/training/workout";
-import type { PlanDay, Profile, Program, SessionWithSets, TrainingPlan, WeekChange, Weekday } from "@/lib/types";
+import type {
+  PlanDay,
+  Profile,
+  Program,
+  SessionWithSets,
+  TrainingPlan,
+  WeekChange,
+  Weekday,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { CoverageChart } from "./coverage-chart";
@@ -345,7 +353,7 @@ function ActivePlan({
       <TodayHero plan={plan} weekChanges={program.weekChanges} sessions={sessions} paused={paused} />
       <PlanBody
         plan={plan}
-        weekChanges={program.weekChanges}
+        program={program}
         profile={profile}
         sessions={sessions}
         canStart
@@ -661,7 +669,7 @@ function HeroLayout({
 
 function PlanBody({
   plan,
-  weekChanges,
+  program,
   profile,
   sessions,
   canStart,
@@ -669,8 +677,8 @@ function PlanBody({
   sidebar,
 }: {
   plan: TrainingPlan;
-  /** This week's changes, so today's row and moved or skipped rows read right. */
-  weekChanges?: WeekChange[];
+  /** The active program, so this week's done, moved and skipped rows read right (none in a preview). */
+  program?: Program | null;
   profile: Profile | null;
   sessions: SessionWithSets[];
   canStart: boolean;
@@ -680,27 +688,25 @@ function PlanBody({
 }) {
   const now = useNow(60_000);
   const inScene = useInScene();
-  const todayKey = now > 0 ? (scheduledDayFor(plan, new Date(now), weekChanges)?.key ?? null) : null;
-  const change = now > 0 ? weekChangeFor(weekChanges, toIsoDate(new Date(now))) : null;
+  const weekChanges = program?.weekChanges;
+  const today = now > 0 ? toIsoDate(new Date(now)) : null;
+  const todayKey = today ? (scheduledDayFor(plan, today, weekChanges)?.key ?? null) : null;
+  const change = today ? weekChangeFor(weekChanges, today) : null;
   const weekNote = (d: PlanDay): string | null => {
-    if (!change) return null;
+    if (!change || !today) return null;
     if (change.skipped.includes(d.key)) return "Skipped this week";
     const to = change.moved[d.key];
     if (!to) return null;
-    return to === toIsoDate(new Date(now))
-      ? "Moved to today this week"
-      : `Moved to ${weekdayLabel(new Date(`${to}T12:00:00`).getDay() as Weekday)} this week`;
+    const day = weekdayLabel(new Date(`${to}T12:00:00`).getDay() as Weekday);
+    return to === today ? `Moved to today (${day}), this week only` : `Moved to ${day} this week`;
   };
-  const doneKeys = React.useMemo(
-    () =>
-      new Set(
-        now > 0
-          ? sessionsThisWeek(sessions, new Date(now))
-              .map((s) => s.session.dayKey)
-              .filter((k): k is string => !!k)
-          : [],
-      ),
-    [sessions, now],
+  // Done in this calendar week (Monday to Sunday), by the plan day each workout counts for.
+  const doneKeys = new Set(
+    today && program
+      ? weekDays({ program, sessions }, weekWindow(today))
+          .filter((d) => (d.status === "done" || d.status === "made_up") && d.plannedDayKey)
+          .map((d) => d.plannedDayKey!)
+      : [],
   );
   const volume = Object.keys(plan.weeklyVolume ?? {}).length > 0 ? plan.weeklyVolume : volumeFromPlan(plan);
   const days = WEEK_ORDER.map((wd) => plan.days.find((d) => d.weekday === wd)).filter(

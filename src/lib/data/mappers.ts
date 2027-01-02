@@ -386,7 +386,10 @@ export function splitPlanJson(raw: TrainingPlan): { plan: TrainingPlan; weekChan
 }
 
 /** The plan JSON to store: the plan plus its week changes, when there are any. */
-export function joinPlanJson(plan: TrainingPlan, weekChanges: readonly WeekChange[] | undefined): TrainingPlan {
+export function joinPlanJson(
+  plan: TrainingPlan,
+  weekChanges: readonly WeekChange[] | undefined,
+): TrainingPlan {
   const { plan: clean } = splitPlanJson(plan);
   if (!weekChanges?.length) return clean;
   return { ...clean, [WEEK_CHANGES_KEY]: weekChanges } as TrainingPlan;

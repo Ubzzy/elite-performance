@@ -40,7 +40,14 @@ export const MEASURES: Record<ExerciseMeasure, MeasureInfo> = {
   // Up to 10 hours, matching the longest workout the app records.
   minutes: { unit: "min", label: "Minutes", word: "minutes", placeholder: "Min", planMax: 300, logMax: 600 },
   // Up to a kilometre of carrying.
-  metres: { unit: "m", label: "Metres", word: "metres", placeholder: "Metres", planMax: 500, logMax: SET_VALUE_MAX },
+  metres: {
+    unit: "m",
+    label: "Metres",
+    word: "metres",
+    placeholder: "Metres",
+    planMax: 500,
+    logMax: SET_VALUE_MAX,
+  },
 };
 
 /** Highest value that can be logged for this set of this exercise. */

@@ -77,12 +77,12 @@ export function CoachView() {
   else if (status.data && !status.data.configured) aiMode = "unconfigured";
   else aiMode = "ai";
 
-  const shownUsage: CoachUsage | null =
-    usage ?? (status.data?.configured ? { ...status.data } : null);
+  const shownUsage: CoachUsage | null = usage ?? (status.data?.configured ? { ...status.data } : null);
 
   const onAsk = React.useCallback(
     async (question: string, previous: Parameters<typeof buildHistory>[0]): Promise<CoachReply> => {
-      if (!data) return { content: "Your data is still loading. Please try again in a moment.", origin: "rules" };
+      if (!data)
+        return { content: "Your data is still loading. Please try again in a moment.", origin: "rules" };
       const rules = (note?: string): CoachReply => {
         const answer = answerWithRulesCited(question, data);
         return { content: answer.content, citations: answer.citations, origin: "rules", note };
@@ -92,7 +92,12 @@ export function CoachView() {
 
       const token = await getAccessToken();
       if (!token) return rules(fallbackReasonMessage("unauthorized"));
-      const res = await askCoach({ question, history: buildHistory(previous), context: summary, accessToken: token });
+      const res = await askCoach({
+        question,
+        history: buildHistory(previous),
+        context: summary,
+        accessToken: token,
+      });
       if (res.usage) setUsage(res.usage);
       if (res.kind === "ok") return { content: res.reply, origin: res.origin, citations: res.citations };
       return rules(fallbackReasonMessage(res.reason));
@@ -113,7 +118,11 @@ export function CoachView() {
               Go to onboarding
             </Link>
           ) : (
-            <button type="button" className={cn(buttonVariants({ variant: "secondary" }))} onClick={context.reload}>
+            <button
+              type="button"
+              className={cn(buttonVariants({ variant: "secondary" }))}
+              onClick={context.reload}
+            >
               Try again
             </button>
           )
@@ -159,7 +168,9 @@ function UsageLine({ usage }: { usage: CoachUsage }) {
   return (
     <span>
       AI requests today: {usage.requestsToday} of {usage.dailyLimit} ({left} left).
-      {usage.warn ? " The app is close to its monthly AI budget, so answers may switch to built-in guidance soon." : ""}
+      {usage.warn
+        ? " The app is close to its monthly AI budget, so answers may switch to built-in guidance soon."
+        : ""}
     </span>
   );
 }
@@ -169,8 +180,8 @@ function ModeNotice({ mode }: { mode: AiMode }) {
     return (
       <p className="flex items-start gap-2 text-sm text-muted">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-        AI answers are on. Each question sends a short summary of your recent data (no name, email, photos or notes).
-        You can turn this off in Settings.
+        AI answers are on. Each question sends a short summary of your recent data (no name, email, photos or
+        notes). You can turn this off in Settings.
       </p>
     );
   }
@@ -180,7 +191,9 @@ function ModeNotice({ mode }: { mode: AiMode }) {
         <CardContent className="flex items-start gap-3 pt-5">
           <Info className="mt-0.5 size-5 shrink-0 text-secondary" aria-hidden="true" />
           <p className="text-sm text-muted">
-            <span className="font-semibold text-foreground">AI is disabled in the demo to keep costs at zero.</span>{" "}
+            <span className="font-semibold text-foreground">
+              AI is disabled in the demo to keep costs at zero.
+            </span>{" "}
             Answers come from the built-in, rule-based coach using the sample data in this browser.
           </p>
         </CardContent>
@@ -201,15 +214,18 @@ function ModeNotice({ mode }: { mode: AiMode }) {
         <Bot className="mt-0.5 size-5 shrink-0 text-accent-ink" aria-hidden="true" />
         <div className="flex flex-col gap-2 text-sm text-muted">
           <p>
-            <span className="font-semibold text-foreground">You&apos;re using the built-in coach.</span> Want AI answers
-            too? Turn on the AI coach in Settings.
+            <span className="font-semibold text-foreground">You&apos;re using the built-in coach.</span> Want
+            AI answers too? Turn on the AI coach in Settings.
           </p>
           <p>
-            When it&apos;s on, each question you ask sends a summary of your recent training, recovery, nutrition and
-            bodyweight data (never your name, email, photos or notes) to the third-party AI provider this app is
-            configured with. Usage is capped, and you can turn it off at any time.
+            When it&apos;s on, each question you ask sends a summary of your recent training, recovery,
+            nutrition and bodyweight data (never your name, email, photos or notes) to the third-party AI
+            provider this app is configured with. Usage is capped, and you can turn it off at any time.
           </p>
-          <Link href="/app/settings" className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}>
+          <Link
+            href="/app/settings"
+            className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
+          >
             Open Settings
           </Link>
         </div>

@@ -7,7 +7,13 @@ import { substitutesFor } from "@/lib/domain/training";
 
 import { RESEARCH_SOURCES } from "@/lib/research/sources";
 
-import { answerWithRules, answerWithRulesCited, detectIntent, findExerciseInQuestion, RULES_LABEL } from "./fallback";
+import {
+  answerWithRules,
+  answerWithRulesCited,
+  detectIntent,
+  findExerciseInQuestion,
+  RULES_LABEL,
+} from "./fallback";
 import { demoContext, emptyContext, emptyProfile } from "./test-fixtures";
 
 describe("detectIntent", () => {
@@ -80,7 +86,8 @@ describe("answerWithRules", () => {
     const from = addDaysIso(data.today, -7);
     const byDay = new Map<string, number>();
     for (const e of data.foodEntries) {
-      if (e.eatenOn >= from && e.eatenOn < data.today) byDay.set(e.eatenOn, (byDay.get(e.eatenOn) ?? 0) + e.proteinG);
+      if (e.eatenOn >= from && e.eatenOn < data.today)
+        byDay.set(e.eatenOn, (byDay.get(e.eatenOn) ?? 0) + e.proteinG);
     }
     const a = answerWithRules("Am I getting enough protein?", data);
     if (byDay.size === 0) {
@@ -106,7 +113,9 @@ describe("answerWithRules", () => {
   it("handles a brand-new user without inventing history", () => {
     const data = emptyContext();
     expect(answerWithRules("Summarize my week", data)).toContain("Nothing logged in the last 7 days");
-    expect(answerWithRules("Why did my bench press stall?", data)).toContain("haven't logged Barbell Bench Press");
+    expect(answerWithRules("Why did my bench press stall?", data)).toContain(
+      "haven't logged Barbell Bench Press",
+    );
     expect(answerWithRules("How is my sleep and recovery?", data)).toContain("No recovery check-ins");
     expect(answerWithRules("Am I neglecting muscle groups?", data)).toContain("No completed sessions");
     expect(answerWithRules("Should I deload?", data)).toContain("No recovery check-ins yet");

@@ -92,7 +92,8 @@ export function PlanDayCard({
           >
             {weekdayLabel(day.weekday, "short")}
           </span>
-          {isToday ? <span className="text-xs font-medium text-accent-ink">Today</span> : null}
+          {/* A workout moved onto today says so in its note, under its planned weekday. */}
+          {isToday && !weekNote ? <span className="text-xs font-medium text-accent-ink">Today</span> : null}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

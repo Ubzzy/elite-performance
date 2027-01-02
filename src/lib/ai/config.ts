@@ -58,7 +58,11 @@ const DEFAULTS = {
   outputCostPerMTok: 20,
 } as const;
 
-function num(value: string | undefined, fallback: number, opts: { min?: number; max?: number; int?: boolean } = {}) {
+function num(
+  value: string | undefined,
+  fallback: number,
+  opts: { min?: number; max?: number; int?: boolean } = {},
+) {
   if (value === undefined || value.trim() === "") return fallback;
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
@@ -92,7 +96,10 @@ export function budgetConfigFromEnv(env: EnvLike, model?: string | null): Budget
   }
   return {
     monthlyBudgetUsd: num(env.AI_MONTHLY_BUDGET_USD, DEFAULTS.monthlyBudgetUsd, { min: 0 }),
-    dailyRequestsPerUser: num(env.AI_DAILY_REQUESTS_PER_USER, DEFAULTS.dailyRequestsPerUser, { min: 0, int: true }),
+    dailyRequestsPerUser: num(env.AI_DAILY_REQUESTS_PER_USER, DEFAULTS.dailyRequestsPerUser, {
+      min: 0,
+      int: true,
+    }),
     monthlyRequestsPerUser: num(env.AI_MONTHLY_REQUESTS_PER_USER, DEFAULTS.monthlyRequestsPerUser, {
       min: 0,
       int: true,

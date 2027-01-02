@@ -89,19 +89,20 @@ describe("fallbackReasonMessage", () => {
 
 describe("askCoach citations", () => {
   it("keeps only registry citations and takes title and URL from the registry", async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          reply: "Aim for 1.6 g/kg [src:morton-2018-protein].",
-          origin: "ai",
-          citations: [
-            { id: "morton-2018-protein", title: "tampered", url: "https://evil.example/x" },
-            { id: "made-up-2024", title: "Fake", url: "https://fake.example" },
-            "junk",
-          ],
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      ),
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            reply: "Aim for 1.6 g/kg [src:morton-2018-protein].",
+            origin: "ai",
+            citations: [
+              { id: "morton-2018-protein", title: "tampered", url: "https://evil.example/x" },
+              { id: "made-up-2024", title: "Fake", url: "https://fake.example" },
+              "junk",
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
     );
     const out = await askCoach({ question: "q", history: [], context: "", accessToken: "t" }, fetchImpl);
     expect(out.kind).toBe("ok");

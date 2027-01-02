@@ -828,9 +828,7 @@ export function weeklySummary(data: CoachContextData, now: Date = new Date()): W
     );
   }
   if (totalSets > 0)
-    highlights.push(
-      `${totalSets} working sets, ${formatWeight(volumeKg, liftUnitsOf())} total volume`,
-    );
+    highlights.push(`${totalSets} working sets, ${formatWeight(volumeKg, liftUnitsOf())} total volume`);
   if (recentPrs.length > 0) {
     highlights.push(
       `${recentPrs.length} new personal best${recentPrs.length === 1 ? "" : "s"}: ${listJoin(

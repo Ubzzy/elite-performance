@@ -109,6 +109,8 @@ export interface WeekDay {
   movedTo: string | null;
   /** When this day's workout was done instead (status "made_up"). */
   doneOn: string | null;
+  /** The day comes before the plan started (its local creation day), so nothing was due. */
+  beforePlan: boolean;
   sessions: { id: string; title: string; sets: number; volumeKg: number }[];
   /** Workouts started that day but not finished (not counted as sessions). */
   unfinished: { id: string; title: string }[];
@@ -171,6 +173,8 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
   const changes = ctx.program?.weekChanges;
   const done = completedSessions(ctx.sessions);
   const doneOn = doneDays(plan, ctx.sessions, week, changes);
+  // The plan's first day, in local time: nothing before it was due.
+  const planStart = ctx.program ? localDateOf(ctx.program.createdAt) : null;
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDaysIso(week.start, i);
     const change = weekChangeFor(changes, date);
@@ -193,9 +197,13 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
     // This date's own workout when it was moved away or skipped this week.
     const movedTo = !planned && base && change ? (change.moved[base.key] ?? null) : null;
     const skipped = !planned && !!base && !!change?.skipped.includes(base.key);
-    const shown = planned ?? (movedTo || skipped ? base : null);
+    const beforePlan = !!planStart && date < planStart;
+    const shown =
+      beforePlan && sessions.length === 0 ? null : (planned ?? (movedTo || skipped ? base : null));
     let status: DayStatus;
     if (sessions.length > 0) status = planned || (base && doneOn.get(base.key) === date) ? "done" : "extra";
+    // Before the plan existed there was nothing to do, so it reads as rest, never missed.
+    else if (beforePlan) status = unfinished.length > 0 ? "unfinished" : "rest";
     // Started but not finished (trained past midnight, or forgot Finish):
     // never "missed", and today's still counts as today's.
     else if (unfinished.length > 0 && date !== week.today) status = "unfinished";
@@ -206,7 +214,8 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
     else if (date < week.today) status = "missed";
     else if (date === week.today) status = "today";
     else status = "upcoming";
-    const from = planned && change?.moved[planned.key] === date ? plannedDateInWeek(week.start, planned) : null;
+    const from =
+      planned && change?.moved[planned.key] === date ? plannedDateInWeek(week.start, planned) : null;
     return {
       date,
       weekday: parseIsoDate(date).getDay() as Weekday,
@@ -217,6 +226,7 @@ export function weekDays(ctx: Pick<CoachContextData, "sessions" | "program">, we
       movedFrom: from,
       movedTo,
       doneOn: status === "made_up" && planned ? (doneOn.get(planned.key) ?? null) : null,
+      beforePlan,
       sessions,
       unfinished,
       sets: sessions.reduce((n, s) => n + s.sets, 0) + openSets,
@@ -240,7 +250,10 @@ export interface MissedWorkout {
 }
 
 /** Training days earlier this week that were neither done, moved nor skipped. */
-export function missedThisWeek(ctx: Pick<CoachContextData, "sessions" | "program">, today: string): MissedWorkout[] {
+export function missedThisWeek(
+  ctx: Pick<CoachContextData, "sessions" | "program">,
+  today: string,
+): MissedWorkout[] {
   return weekDays(ctx, weekWindow(today))
     .filter((d) => d.status === "missed" && d.plannedDayKey && d.plannedTitle)
     .map((d) => ({ key: d.plannedDayKey!, title: d.plannedTitle!, date: d.date, weekday: d.weekday }));
@@ -404,6 +417,21 @@ export interface WeekSnapshot {
   previous: ReturnType<typeof sameDaysLastWeek>;
 }
 
+/**
+ * Training days the plan has in this week, leaving out those before the plan
+ * started (a plan made on Thursday has Thursday to Sunday in its first week).
+ */
+function plannedInWeek(program: CoachContextData["program"], week: WeekWindow): number {
+  const all = plannedSessionsPerWeek(program?.plan);
+  if (!program) return all;
+  const start = localDateOf(program.createdAt);
+  if (start <= week.start) return all;
+  const before = program.plan.days.filter(
+    (d) => d.kind === "training" && plannedDateInWeek(week.start, d) < start,
+  ).length;
+  return Math.max(0, all - before);
+}
+
 export function weekSnapshot(
   ctx: Pick<CoachContextData, "sessions" | "program" | "today">,
   weeksBack = 0,
@@ -413,7 +441,7 @@ export function weekSnapshot(
   return {
     week,
     days,
-    tally: tallyWeek(days, plannedSessionsPerWeek(ctx.program?.plan)),
+    tally: tallyWeek(days, plannedInWeek(ctx.program, week)),
     complete: weekIsComplete(week, days),
     previous: sameDaysLastWeek(ctx, week),
   };
@@ -692,7 +720,7 @@ function consistency(ctx: CoachContextData, snap: WeekSnapshot): ConsistencyWeek
       const d = sessionLocalDate(s);
       return d >= w.start && d <= w.end;
     }).length;
-    weeks.unshift({ start: w.start, completed, planned });
+    weeks.unshift({ start: w.start, completed, planned: plannedInWeek(ctx.program, w) });
   }
   return weeks.length >= 2 ? weeks : null;
 }
@@ -1003,10 +1031,9 @@ export function weeklyReview(ctx: CoachContextData, weeksBack = 0): WeeklyReview
     const repeat = missed.find((d) => {
       let count = 1;
       for (const back of [1, 2]) {
-        const other = weekWindow(week.start, back);
-        const date = addDaysIso(other.start, (d.weekday + 6) % 7);
-        const trained = completedSessions(ctx.sessions).some((s) => sessionLocalDate(s) === date);
-        if (!trained) count++;
+        // Missed there too: not done, moved, skipped or before the plan started.
+        const other = weekDays(ctx, weekWindow(week.start, back));
+        if (other[(d.weekday + 6) % 7].status === "missed") count++;
       }
       return count >= 2;
     });

@@ -229,7 +229,7 @@ test("a missed workout: do it today moves the week back for this week only, and 
   await page.clock.setFixedTime(new Date(2027, 0, 6, 10, 0));
   await enterDemo(page);
   // Take Tuesday's workout out of the demo history, so Tuesday reads as missed.
-  const missedTitle = await page.evaluate(() => {
+  const { missedTitle, fridayTitle } = await page.evaluate(() => {
     const doc = JSON.parse(window.localStorage.getItem("ep-demo-v1") ?? "{}");
     const onTuesday = (iso: string) => {
       const d = new Date(iso);
@@ -243,7 +243,8 @@ test("a missed workout: do it today moves the week back for this week only, and 
     const program = (
       doc.programs as { isActive: boolean; plan: { days: { weekday: number; title: string }[] } }[]
     ).find((p) => p.isActive);
-    return program?.plan.days.find((d) => d.weekday === 2)?.title ?? "";
+    const title = (weekday: number) => program?.plan.days.find((d) => d.weekday === weekday)?.title ?? "";
+    return { missedTitle: title(2), fridayTitle: title(5) };
   });
   expect(missedTitle).not.toBe("");
 
@@ -271,6 +272,10 @@ test("a missed workout: do it today moves the week back for this week only, and 
   await expect(changes.getByText(/moved to Wednesday/)).toBeVisible();
   await expect(changes.getByText(/moved to Thursday/)).toBeVisible();
   await expect(page.getByText("Moved to Thursday this week").first()).toBeVisible();
+  // Tuesday's row says it is on today, Wednesday; Friday hasn't come yet, so it isn't done.
+  await expect(page.getByText("Moved to today (Wednesday), this week only")).toBeVisible();
+  const friday = page.locator("li, article, [data-day]").filter({ hasText: fridayTitle }).last();
+  await expect(friday.getByText("Done", { exact: true })).toHaveCount(0);
   await closeToasts(page);
   // The week's changes and today's moved workout, together on one screen.
   await changes.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72));

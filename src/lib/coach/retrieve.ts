@@ -7,7 +7,12 @@
  * the same question always retrieves the same notes, so the server can tell
  * exactly which source ids the model was allowed to cite.
  */
-import { EVIDENCE_NOTES, EVIDENCE_TOPICS, type EvidenceNote, type EvidenceTopic } from "@/lib/research/evidence";
+import {
+  EVIDENCE_NOTES,
+  EVIDENCE_TOPICS,
+  type EvidenceNote,
+  type EvidenceTopic,
+} from "@/lib/research/evidence";
 import { getSource, shortCitation } from "@/lib/research/sources";
 
 export const MAX_EVIDENCE_NOTES = 5;
@@ -33,7 +38,8 @@ const TOPIC_PATTERNS: Record<EvidenceTopic, RegExp> = {
   bmr: /\b(bmr|tdee|metabolism|metabolic|maintenance calories|calories?|kcal|calorie target|how many calories|mifflin|energy expenditure)\b/g,
   creatine: /\bcreatine\b/g,
   caffeine: /\b(caffeine|coffee|pre-?workouts?|energy drinks?|espresso|stimulants?)\b/g,
-  electrolytes: /\b(electrolytes?|hydrat\w*|dehydrat\w*|sodium|salt|sweat\w*|cramp\w*|fluids?|water intake|drink(ing)? (more )?water)\b/g,
+  electrolytes:
+    /\b(electrolytes?|hydrat\w*|dehydrat\w*|sodium|salt|sweat\w*|cramp\w*|fluids?|water intake|drink(ing)? (more )?water)\b/g,
   vitamin_d: /\b(vitamin d|vit d|sunlight|vitamins?|multivitamins?|minerals?)\b/g,
   supplement_quality: /\b(supplements?|npn|natural health products?|third[- ]party|brands?)\b/g,
   sleep: /\b(sleep\w*|naps?|napping|insomnia|tired|fatigued?|recover(y|ing)?|readiness)\b/g,
@@ -43,7 +49,11 @@ const TOPIC_PATTERNS: Record<EvidenceTopic, RegExp> = {
 
 /** Evidence topics a question touches, best match first, at most `max`. */
 export function matchEvidenceTopics(question: string, max = MAX_EVIDENCE_NOTES): EvidenceTopic[] {
-  const q = question.normalize("NFKC").toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
+  const q = question
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ");
   const scored: { topic: EvidenceTopic; score: number; order: number }[] = [];
   EVIDENCE_TOPICS.forEach((topic, order) => {
     const hits = q.match(TOPIC_PATTERNS[topic])?.length ?? 0;

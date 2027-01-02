@@ -126,16 +126,17 @@ describe("Anthropic provider", () => {
     const net = vi.fn<FetchLike>(async () => {
       throw new TypeError("fetch failed");
     });
-    expect((await caught(createAnthropicProvider({ apiKey: KEY, model: "m", fetchImpl: net }).complete(REQ))).code).toBe(
-      "network",
-    );
+    expect(
+      (await caught(createAnthropicProvider({ apiKey: KEY, model: "m", fetchImpl: net }).complete(REQ))).code,
+    ).toBe("network");
     const bad = mockFetch(new Response("not json", { status: 200 }));
-    expect((await caught(createAnthropicProvider({ apiKey: KEY, model: "m", fetchImpl: bad }).complete(REQ))).code).toBe(
-      "bad_response",
-    );
+    expect(
+      (await caught(createAnthropicProvider({ apiKey: KEY, model: "m", fetchImpl: bad }).complete(REQ))).code,
+    ).toBe("bad_response");
     const empty = mockFetch(jsonResponse({ content: [{ type: "thinking", thinking: "" }], usage: {} }));
     expect(
-      (await caught(createAnthropicProvider({ apiKey: KEY, model: "m", fetchImpl: empty }).complete(REQ))).code,
+      (await caught(createAnthropicProvider({ apiKey: KEY, model: "m", fetchImpl: empty }).complete(REQ)))
+        .code,
     ).toBe("bad_response");
   });
 });
@@ -164,7 +165,9 @@ describe("OpenAI-compatible provider", () => {
   });
 
   it("uses a custom base URL and maps content filtering and errors", async () => {
-    const fetchImpl = mockFetch(jsonResponse({ choices: [{ message: { content: "" }, finish_reason: "content_filter" }] }));
+    const fetchImpl = mockFetch(
+      jsonResponse({ choices: [{ message: { content: "" }, finish_reason: "content_filter" }] }),
+    );
     const p = createOpenAiCompatibleProvider({
       apiKey: KEY,
       model: "m",
@@ -176,7 +179,11 @@ describe("OpenAI-compatible provider", () => {
 
     const limited = mockFetch(jsonResponse({ error: { message: "quota" } }, 429));
     expect(
-      (await caught(createOpenAiCompatibleProvider({ apiKey: KEY, model: "m", fetchImpl: limited }).complete(REQ))).code,
+      (
+        await caught(
+          createOpenAiCompatibleProvider({ apiKey: KEY, model: "m", fetchImpl: limited }).complete(REQ),
+        )
+      ).code,
     ).toBe("rate_limited");
   });
 });
@@ -191,7 +198,12 @@ describe("createProviderFromEnv", () => {
     expect(createProviderFromEnv({ AI_PROVIDER: "openai", AI_API_KEY: KEY })).toBeNull();
     // Plain http is only allowed for localhost.
     expect(
-      createProviderFromEnv({ AI_PROVIDER: "openai", AI_API_KEY: KEY, AI_MODEL: "m", AI_BASE_URL: "http://evil.example" }),
+      createProviderFromEnv({
+        AI_PROVIDER: "openai",
+        AI_API_KEY: KEY,
+        AI_MODEL: "m",
+        AI_BASE_URL: "http://evil.example",
+      }),
     ).toBeNull();
   });
 

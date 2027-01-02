@@ -25,7 +25,11 @@ export function getCoachDeps(): CoachDeps {
     verifyToken: (token) => getUserFromBearer(token),
     async getConsent(userId) {
       if (!admin) throw new Error("not configured");
-      const { data, error } = await admin.from("profiles").select("ai_consent").eq("id", userId).maybeSingle();
+      const { data, error } = await admin
+        .from("profiles")
+        .select("ai_consent")
+        .eq("id", userId)
+        .maybeSingle();
       if (error) throw new Error("profile unreadable");
       return (data as { ai_consent?: unknown } | null)?.ai_consent === true;
     },

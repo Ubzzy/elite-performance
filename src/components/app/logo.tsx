@@ -25,7 +25,11 @@ export function LogoMark({
       aria-label={title}
     >
       {tile ? <rect width="32" height="32" rx="7" fill="var(--surface-2)" /> : null}
-      <path d={MARK_PATH} fill="var(--accent)" transform={tile ? "translate(3 3) scale(0.8125)" : undefined} />
+      <path
+        d={MARK_PATH}
+        fill="var(--accent)"
+        transform={tile ? "translate(3 3) scale(0.8125)" : undefined}
+      />
     </svg>
   );
 }
@@ -41,7 +45,8 @@ export function Wordmark({ className, compact = false }: { className?: string; c
         {compact ? <span className="sr-only"> Performance, home</span> : null}
         {compact ? null : (
           <span className="mt-1 text-[0.56rem] font-semibold tracking-[0.36em] text-muted">
-            {" "}PERFORMANCE<span className="sr-only">, home</span>
+            {" "}
+            PERFORMANCE<span className="sr-only">, home</span>
           </span>
         )}
       </span>

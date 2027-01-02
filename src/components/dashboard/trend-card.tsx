@@ -83,7 +83,9 @@ export function TrendCard({
         <div className="flex flex-col gap-2">
           <p className="text-xs font-medium text-muted">Sessions per week</p>
           <div className="flex items-baseline gap-2">
-            <span className="tabular font-display text-[1.875rem] leading-[1.02] font-bold">{Math.round(avg * 10) / 10}</span>
+            <span className="tabular font-display text-[1.875rem] leading-[1.02] font-bold">
+              {Math.round(avg * 10) / 10}
+            </span>
             <span className="text-xs font-medium text-muted">
               avg{plannedPerWeek > 0 ? ` · ${plannedPerWeek} planned` : ""}
             </span>

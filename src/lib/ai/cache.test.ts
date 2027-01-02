@@ -25,7 +25,9 @@ describe("coach cache keys", () => {
 
   it("changes with the evidence source ids supplied to the model", () => {
     const k = coachCacheKey({ ...base, sourceIds: ["morton-2018-protein"] });
-    expect(coachCacheKey({ ...base, sourceIds: ["morton-2018-protein", "jager-2017-issn-protein"] })).not.toBe(k);
+    expect(
+      coachCacheKey({ ...base, sourceIds: ["morton-2018-protein", "jager-2017-issn-protein"] }),
+    ).not.toBe(k);
     expect(coachCacheKey(base)).not.toBe(k);
     expect(coachCacheKey({ ...base, sourceIds: ["morton-2018-protein"] })).toBe(k);
   });

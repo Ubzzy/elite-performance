@@ -101,7 +101,9 @@ export function renderResearchDoc(): string {
       `- **Limitations:** ${note.limitations}`,
     );
     const primary = RESEARCH_SOURCES.filter((s) => primaryTopic.get(s.id) === t.id);
-    const related = RESEARCH_SOURCES.filter((s) => s.topics.includes(t.id) && primaryTopic.get(s.id) !== t.id);
+    const related = RESEARCH_SOURCES.filter(
+      (s) => s.topics.includes(t.id) && primaryTopic.get(s.id) !== t.id,
+    );
     for (const s of primary) out.push("", renderSource(s));
     if (related.length) {
       out.push("", "Also relevant:", "");

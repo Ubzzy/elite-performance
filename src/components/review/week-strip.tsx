@@ -61,7 +61,10 @@ export function WeekStrip({
   // Cells shrink with narrow cards (seven must always fit) but never grow past 32–36 px.
   const cell = size === "sm" ? "aspect-square w-full max-w-8" : "aspect-square w-full max-w-9";
   return (
-    <ol className={cn("grid grid-cols-7 gap-0.5 sm:gap-1", className)} aria-label="This week, Monday to Sunday">
+    <ol
+      className={cn("grid grid-cols-7 gap-0.5 sm:gap-1", className)}
+      aria-label="This week, Monday to Sunday"
+    >
       {days.map((d) => (
         <li key={d.date} className="flex min-w-0 flex-col items-center gap-1.5">
           <span className="sr-only">{describeWeekDay(d)}</span>

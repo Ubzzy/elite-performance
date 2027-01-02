@@ -15,7 +15,15 @@ describe("summarizeContext", () => {
     expect(s).not.toContain("Zebediah");
     expect(s).not.toContain(SECRET_NOTE);
     expect(s).not.toContain(data.profile.id);
-    for (const heading of ["PROFILE", "ACTIVE PLAN", "TRAINING, LAST 14 DAYS", "WEEKLY VOLUME", "READINESS", "NUTRITION", "BODYWEIGHT"]) {
+    for (const heading of [
+      "PROFILE",
+      "ACTIVE PLAN",
+      "TRAINING, LAST 14 DAYS",
+      "WEEKLY VOLUME",
+      "READINESS",
+      "NUTRITION",
+      "BODYWEIGHT",
+    ]) {
       expect(s).toContain(heading);
     }
     expect(s).toContain("goal recomposition");
@@ -33,7 +41,16 @@ describe("summarizeContext", () => {
       sets: Array.from({ length: 60 }, (_, j): WorkoutSet => ({
         ...template.sets[0],
         id: `s${i}-${j}`,
-        exerciseId: ["barbell-bench-press", "lat-pulldown", "leg-press", "goblet-squat", "dumbbell-curl", "plank", "push-up", "pull-up"][j % 8],
+        exerciseId: [
+          "barbell-bench-press",
+          "lat-pulldown",
+          "leg-press",
+          "goblet-squat",
+          "dumbbell-curl",
+          "plank",
+          "push-up",
+          "pull-up",
+        ][j % 8],
       })),
     }));
     const s = summarizeContext({ ...data, sessions: many });
@@ -41,7 +58,9 @@ describe("summarizeContext", () => {
   });
 
   it("says when data is missing instead of inventing it", () => {
-    const s = summarizeContext(emptyContext({ profile: { ...emptyContext().profile, nutritionEnabled: false } }));
+    const s = summarizeContext(
+      emptyContext({ profile: { ...emptyContext().profile, nutritionEnabled: false } }),
+    );
     expect(s).toContain("No active plan.");
     expect(s).toContain("No completed sessions logged in the last 14 days.");
     expect(s).toContain("No recovery check-ins");

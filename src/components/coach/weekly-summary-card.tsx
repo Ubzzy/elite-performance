@@ -44,9 +44,14 @@ export function WeeklySummaryCard({ summary, units }: { summary: WeeklySummary; 
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nothing logged in the last 7 days. Finish a workout to see your summary.</p>
+          <p className="text-sm text-muted">
+            Nothing logged in the last 7 days. Finish a workout to see your summary.
+          </p>
         )}
-        <Link href="/app/review" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent-ink hover:text-accent-hover">
+        <Link
+          href="/app/review"
+          className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-accent-ink hover:text-accent-hover"
+        >
           Open the weekly review
           <ChevronRight className="size-4" aria-hidden="true" />
         </Link>

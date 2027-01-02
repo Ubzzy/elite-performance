@@ -5,12 +5,7 @@ import { cn } from "@/lib/utils";
 type DivProps = React.ComponentProps<"div">;
 
 export function Card({ className, ...props }: DivProps) {
-  return (
-    <div
-      className={cn("rounded-xl bg-surface text-foreground", className)}
-      {...props}
-    />
-  );
+  return <div className={cn("rounded-xl bg-surface text-foreground", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: DivProps) {
@@ -31,6 +26,9 @@ export function CardContent({ className, ...props }: DivProps) {
 
 export function CardFooter({ className, ...props }: DivProps) {
   return (
-    <div className={cn("flex items-center gap-3 border-t border-border/70 px-5 py-4", className)} {...props} />
+    <div
+      className={cn("flex items-center gap-3 border-t border-border/70 px-5 py-4", className)}
+      {...props}
+    />
   );
 }

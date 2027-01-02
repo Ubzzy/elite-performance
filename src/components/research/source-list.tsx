@@ -25,7 +25,13 @@ export interface SourceListProps {
  * are rendered, and the link always comes from the registry, so this list can
  * never show an unverified URL.
  */
-export function SourceList({ items, heading = "Sources", as: Heading = "h4", idPrefix, className }: SourceListProps) {
+export function SourceList({
+  items,
+  heading = "Sources",
+  as: Heading = "h4",
+  idPrefix,
+  className,
+}: SourceListProps) {
   const sources = items.map((i) => getSource(i.id)).filter((s) => !!s);
   if (sources.length === 0) return null;
   return (

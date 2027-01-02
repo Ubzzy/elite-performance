@@ -115,7 +115,8 @@ export function trackedSpan(
   range: { from: string; to: string },
   startedOn: string | null,
 ): { from: string; days: number; weeks: number; partial: boolean } {
-  const from = startedOn && startedOn > range.from ? (startedOn > range.to ? range.to : startedOn) : range.from;
+  const from =
+    startedOn && startedOn > range.from ? (startedOn > range.to ? range.to : startedOn) : range.from;
   const days = daysBetweenIso(from, range.to) + 1;
   return { from, days, weeks: Math.max(days, 7) / 7, partial: from > range.from };
 }

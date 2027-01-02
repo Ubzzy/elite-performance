@@ -68,9 +68,18 @@ const INTENT_PATTERNS: [Exclude<CoachIntent, "safety" | "general">, RegExp][] = 
   ],
   ["substitution", /\b(substitut\w*|swap\w*|replace\w*|alternatives?|instead of|other than)\b/],
   ["deload", /\b(deload\w*|lighter week|overtrain\w*|burn(ed|t)? out|need a break)\b/],
-  ["progress", /\b(stall\w*|plateau\w*|stuck|not (getting|progressing|improving)|progress\w*|stronger|strength|pr'?s|personal (best|record)s?)\b/],
-  ["volume", /\b(volume|how many sets|imbalanc\w*|under-?train\w*|neglect\w*|lagging|weak point|muscle groups?)\b/],
-  ["nutrition", /\b(protein|calories?|kcal|macros?|eat(ing)?|diet|carbs?|food|meals?|bulk(ing)?|cut(ting)?|nutrition)\b/],
+  [
+    "progress",
+    /\b(stall\w*|plateau\w*|stuck|not (getting|progressing|improving)|progress\w*|stronger|strength|pr'?s|personal (best|record)s?)\b/,
+  ],
+  [
+    "volume",
+    /\b(volume|how many sets|imbalanc\w*|under-?train\w*|neglect\w*|lagging|weak point|muscle groups?)\b/,
+  ],
+  [
+    "nutrition",
+    /\b(protein|calories?|kcal|macros?|eat(ing)?|diet|carbs?|food|meals?|bulk(ing)?|cut(ting)?|nutrition)\b/,
+  ],
   ["recovery", /\b(sleep\w*|sore\w*|recover\w*|readiness|tired|fatigue\w*|rest days?|stress\w*|energy)\b/],
   ["weekly", /\b(week|weekly|summar\w*|recap|overview|how am i doing|how did i do)\b/],
 ];
@@ -111,7 +120,13 @@ function tokens(text: string): string[] {
     .trim()
     .split(" ")
     .filter(Boolean)
-    .map((w) => (w.endsWith("ies") && w.length > 4 ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+    .map((w) =>
+      w.endsWith("ies") && w.length > 4
+        ? `${w.slice(0, -3)}y`
+        : w.length > 3 && w.endsWith("s") && !w.endsWith("ss")
+          ? w.slice(0, -1)
+          : w,
+    );
 }
 
 /**
@@ -122,8 +137,11 @@ function tokens(text: string): string[] {
 export function findExerciseInQuestion(question: string, d: CoachContextData): Exercise | null {
   const q = new Set(tokens(question));
   const freq = new Map<string, number>();
-  for (const s of d.sessions) for (const id of new Set(s.sets.map((x) => x.exerciseId))) freq.set(id, (freq.get(id) ?? 0) + 1);
-  const planned = new Set(d.program?.plan.days.flatMap((day) => day.exercises.map((e) => e.exerciseId)) ?? []);
+  for (const s of d.sessions)
+    for (const id of new Set(s.sets.map((x) => x.exerciseId))) freq.set(id, (freq.get(id) ?? 0) + 1);
+  const planned = new Set(
+    d.program?.plan.days.flatMap((day) => day.exercises.map((e) => e.exerciseId)) ?? [],
+  );
 
   let best: { ex: Exercise; score: number } | null = null;
   for (const relaxed of [false, true]) {
@@ -134,7 +152,10 @@ export function findExerciseInQuestion(question: string, d: CoachContextData): E
       const matched = name.filter((t) => q.has(t)).length;
       if (!relaxed && matched < Math.min(2, name.length)) continue;
       const score =
-        matched / name.length + (freq.get(ex.id) ?? 0) * 0.01 + (planned.has(ex.id) ? 0.005 : 0) + matched * 0.001;
+        matched / name.length +
+        (freq.get(ex.id) ?? 0) * 0.01 +
+        (planned.has(ex.id) ? 0.005 : 0) +
+        matched * 0.001;
       if (!best || score > best.score) best = { ex, score };
     }
     if (best) return best.ex;
@@ -170,7 +191,9 @@ function painAnswer(d: CoachContextData): string {
     "If pain persists for more than a few days, gets worse, or came with swelling, numbness or a pop, see a qualified professional such as a doctor or physiotherapist. I can't assess injuries.",
   ];
   if (flagged.length) lines.push(`You flagged pain in check-ins on ${flagged.slice(-3).join(", ")}.`);
-  lines.push("Once you've been checked, I can suggest substitutes for specific exercises: ask \"substitute for <exercise>\".");
+  lines.push(
+    'Once you\'ve been checked, I can suggest substitutes for specific exercises: ask "substitute for <exercise>".',
+  );
   return bullet(lines);
 }
 
@@ -237,7 +260,9 @@ function deloadAnswer(d: CoachContextData): string {
   const facts = [
     `About ${weeks} week${weeks === 1 ? "" : "s"} of uninterrupted training logged.`,
     `${plateaued.length} of ${tracked.length} regularly logged lifts look stalled.`,
-    scores.length ? `Recent readiness averages ${Math.round(mean(scores.slice(-7)))} (an estimate).` : "No recovery check-ins yet, so readiness isn't factored in.",
+    scores.length
+      ? `Recent readiness averages ${Math.round(mean(scores.slice(-7)))} (an estimate).`
+      : "No recovery check-ins yet, so readiness isn't factored in.",
   ];
   const how = rec.recommend
     ? `A simple deload: same exercises, about half the sets, loads around 10% lighter, stop well short of failure, for one week. ${cite("bell-2023-deload")}`
@@ -270,11 +295,15 @@ function exerciseProgressAnswer(ex: Exercise, d: CoachContextData): string {
   if (d.profile.nutritionEnabled && d.targets) {
     const p = proteinDays(d, 7);
     if (p.length >= 3 && mean(p) < d.targets.proteinG * 0.85) {
-      factors.push(`protein has averaged ${Math.round(mean(p))} g against a ${Math.round(d.targets.proteinG)} g target`);
+      factors.push(
+        `protein has averaged ${Math.round(mean(p))} g against a ${Math.round(d.targets.proteinG)} g target`,
+      );
     }
   }
   if (plateau.plateau) {
-    const top = exposures[0] ? Math.max(0, ...workingSets(exposures[0].sets, ex.id).map((s) => s.weightKg ?? 0)) : 0;
+    const top = exposures[0]
+      ? Math.max(0, ...workingSets(exposures[0].sets, ex.id).map((s) => s.weightKg ?? 0))
+      : 0;
     const tips =
       top > 0 && ex.loadIncrementKg > 0
         ? [
@@ -282,7 +311,11 @@ function exerciseProgressAnswer(ex: Exercise, d: CoachContextData): string {
             `If it still won't move, drop to about ${formatWeight(snapLoad(top * 0.9, ex, units), units)} for a week and build back up.`,
           ]
         : ["Slow the lowering phase or add a short pause for a couple of weeks, keeping every rep clean."];
-    const sub = substitutesFor(ex.id, { equipment: d.profile.equipment, limitations: d.profile.limitations, limit: 1 })[0];
+    const sub = substitutesFor(ex.id, {
+      equipment: d.profile.equipment,
+      limitations: d.profile.limitations,
+      limit: 1,
+    })[0];
     if (sub) tips.push(`Or rotate to ${sub.name} for 3–4 weeks, then come back.`);
     lines.push(`What to try:\n${bullet(tips)}`);
   }
@@ -294,13 +327,18 @@ function progressAnswer(question: string, d: CoachContextData): string {
   const ex = findExerciseInQuestion(question, d);
   if (ex) return exerciseProgressAnswer(ex, d);
   const done = completed(d.sessions);
-  if (done.length === 0) return "No completed sessions in the last 8 weeks yet, so there's no progress to judge. Log a few workouts and ask again.";
+  if (done.length === 0)
+    return "No completed sessions in the last 8 weeks yet, so there's no progress to judge. Log a few workouts and ask again.";
   const prs = recentPersonalRecords(d.sessions, addDaysIso(d.today, -27), d.today)
     .slice(0, 3)
     .map((r) => describeRecord(r, liftUnitsOf()));
   const stalls = topInsights(d, (i) => i.id.startsWith("plateau") || i.id === "deload", 3);
   const lines: string[] = [];
-  lines.push(prs.length ? `New personal bests in the last 4 weeks:\n${bullet(prs)}` : "No new personal bests in the last 4 weeks.");
+  lines.push(
+    prs.length
+      ? `New personal bests in the last 4 weeks:\n${bullet(prs)}`
+      : "No new personal bests in the last 4 weeks.",
+  );
   lines.push(stalls.length ? `Watch list:\n${bullet(stalls)}` : "None of your regular lifts look stalled.");
   lines.push('Ask about a specific lift ("why did my bench press stall?") for detail.');
   return lines.join("\n");
@@ -308,22 +346,31 @@ function progressAnswer(question: string, d: CoachContextData): string {
 
 function volumeAnswer(d: CoachContextData): string {
   const week = lastDays(d, 7);
-  if (week.length === 0) return "No completed sessions in the last 7 days, so there's no weekly volume to compare yet.";
+  if (week.length === 0)
+    return "No completed sessions in the last 7 days, so there's no weekly volume to compare yet.";
   const actual = volumeFromSets(week.flatMap((s) => s.sets));
   const planned = d.program ? volumeFromPlan(d.program.plan) : {};
-  const muscles = new Set<MuscleGroup>([...(Object.keys(actual) as MuscleGroup[]), ...(Object.keys(planned) as MuscleGroup[])]);
+  const muscles = new Set<MuscleGroup>([
+    ...(Object.keys(actual) as MuscleGroup[]),
+    ...(Object.keys(planned) as MuscleGroup[]),
+  ]);
   const low: string[] = [];
   const high: string[] = [];
   for (const m of muscles) {
     const got = actual[m] ?? 0;
     const { min, max } = volumeTargetFor(m, d.profile.experience);
-    if (got < min && (planned[m] ?? 0) > 0) low.push(`${muscleLabel(m)} ${roundTo(got, 1)} sets (typical ${min}–${max})`);
+    if (got < min && (planned[m] ?? 0) > 0)
+      low.push(`${muscleLabel(m)} ${roundTo(got, 1)} sets (typical ${min}–${max})`);
     if (got > max) high.push(`${muscleLabel(m)} ${roundTo(got, 1)} sets (typical ${min}–${max})`);
   }
   const lines = [
     `Hard sets in the last 7 days across ${week.length} session${week.length === 1 ? "" : "s"} (secondary muscles count half ${cite("pelland-2026-volume-frequency")}):`,
   ];
-  lines.push(low.length ? `Below the usual range:\n${bullet(low)}` : "No planned muscle group is below the usual range.");
+  lines.push(
+    low.length
+      ? `Below the usual range:\n${bullet(low)}`
+      : "No planned muscle group is below the usual range.",
+  );
   if (high.length) lines.push(`Above the usual range (fine short-term, watch recovery):\n${bullet(high)}`);
   const coverage = topInsights(d, (i) => i.id === "coverage", 1);
   if (coverage.length) lines.push(coverage[0]);
@@ -345,13 +392,21 @@ function nutritionAnswer(d: CoachContextData): string {
   const kcalByDay = new Map<string, number>();
   for (const e of d.foodEntries) {
     if (e.eatenOn >= addDaysIso(d.today, -7) && e.eatenOn < d.today) {
-      kcalByDay.set(e.eatenOn, (kcalByDay.get(e.eatenOn) ?? 0) + (Number.isFinite(e.calories) ? e.calories : 0));
+      kcalByDay.set(
+        e.eatenOn,
+        (kcalByDay.get(e.eatenOn) ?? 0) + (Number.isFinite(e.calories) ? e.calories : 0),
+      );
     }
   }
   const avgP = Math.round(mean(p));
   const avgK = Math.round(mean([...kcalByDay.values()]));
-  const lines = [`Over ${p.length} logged day${p.length === 1 ? "" : "s"} in the last week (today excluded):`];
-  const facts = [`Protein averaged ${avgP} g${t ? ` against an estimated ${Math.round(t.proteinG)} g target` : ""}.`, `Calories averaged ${avgK} kcal${t ? ` against ~${Math.round(t.calories)} kcal` : ""}.`];
+  const lines = [
+    `Over ${p.length} logged day${p.length === 1 ? "" : "s"} in the last week (today excluded):`,
+  ];
+  const facts = [
+    `Protein averaged ${avgP} g${t ? ` against an estimated ${Math.round(t.proteinG)} g target` : ""}.`,
+    `Calories averaged ${avgK} kcal${t ? ` against ~${Math.round(t.calories)} kcal` : ""}.`,
+  ];
   if (t) {
     const hit = p.filter((x) => x >= t.proteinG * 0.9).length;
     facts.push(`You were within 10% of the protein target on ${hit} of ${p.length} days.`);
@@ -359,7 +414,9 @@ function nutritionAnswer(d: CoachContextData): string {
   lines.push(bullet(facts));
   if (t && avgP < t.proteinG * 0.9) {
     const gap = Math.round(t.proteinG - avgP);
-    lines.push(`To close the ~${gap} g gap: add a protein source to each meal (eggs, Greek yogurt, lean meat, fish, tofu, legumes), or one shake on days meals fall short.`);
+    lines.push(
+      `To close the ~${gap} g gap: add a protein source to each meal (eggs, Greek yogurt, lean meat, fish, tofu, legumes), or one shake on days meals fall short.`,
+    );
   } else if (t) {
     lines.push("Protein looks on track; keep it consistent.");
   }
@@ -370,7 +427,9 @@ function nutritionAnswer(d: CoachContextData): string {
 }
 
 function recoveryAnswer(d: CoachContextData): string {
-  const sorted = [...d.checkins].filter((c) => c.checkinDate <= d.today).sort((a, b) => a.checkinDate.localeCompare(b.checkinDate));
+  const sorted = [...d.checkins]
+    .filter((c) => c.checkinDate <= d.today)
+    .sort((a, b) => a.checkinDate.localeCompare(b.checkinDate));
   if (sorted.length === 0) {
     return "No recovery check-ins in the last 4 weeks. A 30-second daily check-in (sleep, energy, soreness, stress) lets me estimate readiness and spot trends.";
   }
@@ -400,7 +459,11 @@ function recoveryAnswer(d: CoachContextData): string {
 function weeklyAnswer(d: CoachContextData): string {
   const w = weeklySummary(d);
   const lines: string[] = [];
-  lines.push(w.highlights.length ? `Your last 7 days:\n${bullet(w.highlights)}` : "Nothing logged in the last 7 days yet.");
+  lines.push(
+    w.highlights.length
+      ? `Your last 7 days:\n${bullet(w.highlights)}`
+      : "Nothing logged in the last 7 days yet.",
+  );
   const top = topInsights(d, (i) => i.severity === "attention", 2);
   lines.push(top.length ? `Worth acting on:\n${bullet(top)}` : "Nothing needs attention right now.");
   return lines.join("\n");
@@ -411,9 +474,9 @@ function generalAnswer(d: CoachContextData): string {
   return [
     "I can answer from your logged data about:",
     bullet([
-      "your week (\"Summarize my week\")",
-      "progress and plateaus on a lift (\"Why did my bench press stall?\")",
-      "exercise substitutes (\"Substitute for barbell rows\")",
+      'your week ("Summarize my week")',
+      'progress and plateaus on a lift ("Why did my bench press stall?")',
+      'exercise substitutes ("Substitute for barbell rows")',
       "training volume and imbalances",
       "protein and calories vs your estimated targets",
       "sleep, soreness and readiness",

@@ -12,7 +12,9 @@ export const SECRET_NAME = "Zebediah Quixote-Testname";
 export const SECRET_NOTE = "left knee surgery notes XYZZY";
 
 /** Demo dataset (6 weeks of sessions, check-ins, weigh-ins, food) loaded through the real loader. */
-export async function demoContext(now: Date = new Date()): Promise<{ data: CoachContextData; store: LocalDataStore }> {
+export async function demoContext(
+  now: Date = new Date(),
+): Promise<{ data: CoachContextData; store: LocalDataStore }> {
   const store = new LocalDataStore(new MemoryStorage());
   await seedDemoIfEmpty(store);
   if (!(await store.getProfile())) throw new Error("seed failed");

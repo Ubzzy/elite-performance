@@ -215,7 +215,10 @@ describe("week days", () => {
 
 describe("unfinished workouts", () => {
   it("shows a started, unfinished workout as unfinished, never missed", () => {
-    const open = session("2026-12-14", UPPER.map((e) => ({ ...e, sets: 1 })));
+    const open = session(
+      "2026-12-14",
+      UPPER.map((e) => ({ ...e, sets: 1 })),
+    );
     open.session.completedAt = null;
     const r = weeklyReview(ctx({ sessions: [open] }));
     expect(r.snapshot.days[0].status).toBe("unfinished");
@@ -226,7 +229,9 @@ describe("unfinished workouts", () => {
     // Its ticked-off sets still count toward muscle coverage.
     expect(r.coverage.find((c) => c.group === "chest")?.sets).toBe(1);
     // On its own day an unfinished workout still reads as today.
-    expect(weekDays(ctx({ sessions: [open], today: "2026-12-14" }), weekWindow("2026-12-14"))[0].status).toBe("today");
+    expect(weekDays(ctx({ sessions: [open], today: "2026-12-14" }), weekWindow("2026-12-14"))[0].status).toBe(
+      "today",
+    );
   });
 
   it("gives no missed-session advice for an unfinished workout in a past week", () => {

@@ -62,7 +62,10 @@ export function ExerciseEditorRow({
   const headingId = `${moveButtonId(dayKey, index, "up")}-name`;
 
   return (
-    <li aria-labelledby={headingId} className="rounded-xl border border-transparent bg-surface-2/40 p-3 sm:p-4">
+    <li
+      aria-labelledby={headingId}
+      className="rounded-xl border border-transparent bg-surface-2/40 p-3 sm:p-4"
+    >
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"

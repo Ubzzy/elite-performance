@@ -31,25 +31,37 @@ describe("default dashboard", () => {
     for (const m of DEFAULT_HIDDEN_MODULES) expect(DASHBOARD_MODULES).toContain(m);
     expect(DEFAULT_HIDDEN_MODULES).toEqual(["muscle_map", "trend", "hydration_supplements"]);
     const shown = DASHBOARD_MODULES.filter((m) => !DEFAULT_HIDDEN_MODULES.includes(m));
-    expect(shown).toEqual(["today_workout", "readiness", "nutrition", "weekly_summary", "strength", "insight"]);
+    expect(shown).toEqual([
+      "today_workout",
+      "readiness",
+      "nutrition",
+      "weekly_summary",
+      "strength",
+      "insight",
+    ]);
   });
 
   it("moves dashboards nobody customised to the current default, and keeps real choices", () => {
     // Never customised: empty, or a default an earlier version stored.
     expect(usesStockDashboard({ hiddenModules: [], dashboardOrder: [] })).toBe(true);
-    expect(usesStockDashboard({ hiddenModules: ["hydration_supplements", "strength", "trend"], dashboardOrder: [] })).toBe(
-      true,
+    expect(
+      usesStockDashboard({
+        hiddenModules: ["hydration_supplements", "strength", "trend"],
+        dashboardOrder: [],
+      }),
+    ).toBe(true);
+    expect(effectiveHiddenModules({ hiddenModules: ["trend", "strength", "hydration_supplements"] })).toEqual(
+      [...DEFAULT_HIDDEN_MODULES],
     );
-    expect(effectiveHiddenModules({ hiddenModules: ["trend", "strength", "hydration_supplements"] })).toEqual([
-      ...DEFAULT_HIDDEN_MODULES,
-    ]);
     // Customize always saves an order, so any saved order is a real choice.
     const chosen = { hiddenModules: [], dashboardOrder: [...DASHBOARD_MODULES] };
     expect(usesStockDashboard(chosen)).toBe(false);
     expect(effectiveHiddenModules(chosen)).toEqual([]);
     // A hidden set no version used as default is a choice too.
     expect(usesStockDashboard({ hiddenModules: ["insight"], dashboardOrder: [] })).toBe(false);
-    expect(effectiveHiddenModules({ hiddenModules: ["insight", "unknown"], dashboardOrder: [] })).toEqual(["insight"]);
+    expect(effectiveHiddenModules({ hiddenModules: ["insight", "unknown"], dashboardOrder: [] })).toEqual([
+      "insight",
+    ]);
   });
 
   it("treats a profile with no saved choice as default", () => {

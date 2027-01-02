@@ -70,7 +70,8 @@ function profileSection(d: CoachContextData): string[] {
     `- Trains ${days.length ? days.join("/") : "no set days"}, ~${p.sessionMinutes} min per session; activity outside training: ${words(p.activityLevel)}`,
     `- Equipment: ${p.equipment.length ? p.equipment.map(words).join(", ") : "none listed"}`,
   ];
-  if (p.limitations.length) lines.push(`- Movements to avoid (user-flagged): ${p.limitations.map(words).join(", ")}`);
+  if (p.limitations.length)
+    lines.push(`- Movements to avoid (user-flagged): ${p.limitations.map(words).join(", ")}`);
   if (p.dietPreferences.length || p.allergies.length) {
     lines.push(
       `- Diet: ${p.dietPreferences.map(words).join(", ") || "no preference"}; allergies: ${p.allergies.join(", ") || "none listed"}`,
@@ -111,7 +112,9 @@ function planSection(d: CoachContextData): string[] {
 function sessionsSection(d: CoachContextData, done: SessionWithSets[]): string[] {
   const from = addDaysIso(d.today, -13);
   const recent = done.filter((s) => sessionLocalDate(s) >= from && sessionLocalDate(s) <= d.today);
-  const lines = [`TRAINING, LAST 14 DAYS (${recent.length} completed sessions; best working set per exercise)`];
+  const lines = [
+    `TRAINING, LAST 14 DAYS (${recent.length} completed sessions; best working set per exercise)`,
+  ];
   if (recent.length === 0) {
     lines.push("- No completed sessions logged in the last 14 days.");
     return lines;
@@ -127,10 +130,14 @@ function sessionsSection(d: CoachContextData, done: SessionWithSets[]): string[]
         ? `${exName(id)} ${r1(best.weightKg ?? 0)}kg x${best.reps} (${nSets} sets)`
         : `${exName(id)} ${best.reps} reps (${nSets} sets)`;
     });
-    const more = ids.length > MAX_EXERCISES_PER_SESSION ? `, +${ids.length - MAX_EXERCISES_PER_SESSION} more` : "";
-    lines.push(`- ${sessionLocalDate(s)} ${s.session.title.slice(0, 40)}: ${bests.join(", ") || "no working sets"}${more}`);
+    const more =
+      ids.length > MAX_EXERCISES_PER_SESSION ? `, +${ids.length - MAX_EXERCISES_PER_SESSION} more` : "";
+    lines.push(
+      `- ${sessionLocalDate(s)} ${s.session.title.slice(0, 40)}: ${bests.join(", ") || "no working sets"}${more}`,
+    );
   }
-  if (recent.length > MAX_SESSION_LINES) lines.push(`- (${recent.length - MAX_SESSION_LINES} older sessions omitted)`);
+  if (recent.length > MAX_SESSION_LINES)
+    lines.push(`- (${recent.length - MAX_SESSION_LINES} older sessions omitted)`);
   return lines;
 }
 
@@ -206,7 +213,9 @@ function readinessSection(d: CoachContextData): string[] {
     "READINESS (estimate, 0-100)",
     `- Latest ${last.score} on ${last.date}; last-7-day avg ${wk.length ? Math.round(mean(wk.map((r) => r.score))) : "n/a"}; previous 7 days ${prev.length ? Math.round(mean(prev.map((r) => r.score))) : "n/a"}; ${trend.length} check-ins in 28 days`,
   ];
-  const recent = d.checkins.filter((c) => c.checkinDate >= addDaysIso(d.today, -6) && c.checkinDate <= d.today);
+  const recent = d.checkins.filter(
+    (c) => c.checkinDate >= addDaysIso(d.today, -6) && c.checkinDate <= d.today,
+  );
   if (recent.length) {
     const sleep = recent.map((c) => c.sleepHours).filter((h): h is number => typeof h === "number");
     lines.push(
@@ -269,7 +278,9 @@ function bodyweightSection(d: CoachContextData): string[] {
   if (waist.length >= 2) {
     const a = waist[0];
     const b = waist[waist.length - 1];
-    lines.push(`- Waist ${r1(a.waistCm as number)} cm (${a.measuredOn}) → ${r1(b.waistCm as number)} cm (${b.measuredOn})`);
+    lines.push(
+      `- Waist ${r1(a.waistCm as number)} cm (${a.measuredOn}) → ${r1(b.waistCm as number)} cm (${b.measuredOn})`,
+    );
   }
   return lines;
 }

@@ -65,7 +65,10 @@ export type ResolveResult = { ok: true; input: ProfileInput } | { ok: false; err
 
 const str = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? "" : String(n));
 
-function heightText(cm: number | null, units: UnitSystem): Pick<DraftText, "heightCm" | "heightFt" | "heightIn"> {
+function heightText(
+  cm: number | null,
+  units: UnitSystem,
+): Pick<DraftText, "heightCm" | "heightFt" | "heightIn"> {
   if (cm == null) return { heightCm: "", heightFt: "", heightIn: "" };
   if (units === "metric") return { heightCm: str(roundTo(cm, 1)), heightFt: "", heightIn: "" };
   const totalIn = Math.round(fromCm(cm, "imperial"));
@@ -106,14 +109,16 @@ const inRange = (v: number, r: { min: number; max: number }) => v >= r.min && v 
 const feetInches = (totalIn: number) => `${Math.floor(totalIn / 12)}′ ${totalIn % 12}″`;
 
 export function heightRangeMessage(units: UnitSystem): string {
-  if (units === "metric") return `Enter a height between ${LIMITS.heightCm.min} and ${LIMITS.heightCm.max} cm.`;
+  if (units === "metric")
+    return `Enter a height between ${LIMITS.heightCm.min} and ${LIMITS.heightCm.max} cm.`;
   const lo = Math.ceil(LIMITS.heightCm.min / 2.54);
   const hi = Math.floor(LIMITS.heightCm.max / 2.54);
   return `Enter a height between ${feetInches(lo)} and ${feetInches(hi)}.`;
 }
 
 export function weightRangeMessage(units: UnitSystem): string {
-  if (units === "metric") return `Enter a weight between ${LIMITS.weightKg.min} and ${LIMITS.weightKg.max} kg.`;
+  if (units === "metric")
+    return `Enter a weight between ${LIMITS.weightKg.min} and ${LIMITS.weightKg.max} kg.`;
   const lo = Math.ceil(fromKg(LIMITS.weightKg.min, "imperial"));
   const hi = Math.floor(fromKg(LIMITS.weightKg.max, "imperial"));
   return `Enter a weight between ${lo} and ${hi} lb.`;

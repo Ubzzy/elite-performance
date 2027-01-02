@@ -149,7 +149,9 @@ export default function LandingPage() {
                   className="w-full rounded-2xl bg-surface shadow-pop"
                 />
               </picture>
-              <figcaption className="mt-3 text-center text-xs text-subtle">The workout screen, with demo data</figcaption>
+              <figcaption className="mt-3 text-center text-xs text-subtle">
+                The workout screen, with demo data
+              </figcaption>
             </figure>
           </div>
         </section>

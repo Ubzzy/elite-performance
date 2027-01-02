@@ -91,11 +91,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(
-        "inline-flex gap-1 rounded-lg bg-surface-2 p-1",
-        block && "flex w-full",
-        className,
-      )}
+      className={cn("inline-flex gap-1 rounded-lg bg-surface-2 p-1", block && "flex w-full", className)}
     >
       {options.map((option, index) => {
         const checked = option.value === value;

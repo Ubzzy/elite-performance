@@ -9,7 +9,12 @@ import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { assessReadiness } from "@/lib/domain/recovery";
-import { CHECKIN_SCALES, READINESS_LABEL, type CheckinDraft, type ScaleKey } from "@/lib/nutrition-ui/recovery";
+import {
+  CHECKIN_SCALES,
+  READINESS_LABEL,
+  type CheckinDraft,
+  type ScaleKey,
+} from "@/lib/nutrition-ui/recovery";
 import type { RecoveryCheckin } from "@/lib/types";
 
 export interface CheckinFormProps {
@@ -76,7 +81,11 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
                 {scale.label}
               </span>
               <span className="text-sm font-semibold text-foreground" aria-hidden="true">
-                {picked ? scale.labels[value - 1] : <span className="font-normal text-subtle">Not chosen</span>}
+                {picked ? (
+                  scale.labels[value - 1]
+                ) : (
+                  <span className="font-normal text-subtle">Not chosen</span>
+                )}
               </span>
             </div>
             <Segmented<V>
@@ -138,7 +147,8 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
       <p className="text-sm text-muted" aria-live="polite">
         {complete ? (
           <>
-            Estimated readiness: <span className="tabular font-semibold text-foreground">{preview.score}</span> ·{" "}
+            Estimated readiness:{" "}
+            <span className="tabular font-semibold text-foreground">{preview.score}</span> ·{" "}
             {READINESS_LABEL[preview.level]}
           </>
         ) : (
@@ -152,7 +162,14 @@ export function CheckinForm({ initial, recent, editing, onSubmit, onCancel }: Ch
             Cancel
           </Button>
         ) : null}
-        <Button type="submit" size="lg" block loading={saving} disabled={!complete} className="sm:w-auto sm:flex-1">
+        <Button
+          type="submit"
+          size="lg"
+          block
+          loading={saving}
+          disabled={!complete}
+          className="sm:w-auto sm:flex-1"
+        >
           {editing ? "Update check-in" : "Save check-in"}
         </Button>
       </div>

@@ -5,7 +5,10 @@ test.describe("critical journeys (demo mode)", () => {
   test("landing page leads into the demo dashboard", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.getByRole("link", { name: /Try the demo|Explore the demo/i }).first().click();
+    await page
+      .getByRole("link", { name: /Try the demo|Explore the demo/i })
+      .first()
+      .click();
     await page.waitForURL(/\/app$/);
     await expect(page.getByText(/Demo mode/i).first()).toBeVisible();
   });
@@ -36,8 +39,14 @@ test.describe("critical journeys (demo mode)", () => {
         return (d.sets as { completed: boolean; updatedAt: string }[]).filter((s) => s.completed).length;
       })
       .toBeGreaterThan(0);
-    await page.getByRole("button", { name: /Finish workout/i }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: /Finish workout/i }).click();
+    await page
+      .getByRole("button", { name: /Finish workout/i })
+      .first()
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Finish workout/i })
+      .click();
     await expect(page.getByText(/volume/i).first()).toBeVisible();
   });
 
@@ -48,7 +57,10 @@ test.describe("critical journeys (demo mode)", () => {
     const day = programs.find((p) => p.isActive)!.plan.days.find((d) => d.kind === "training")!;
     await page.goto(`/app/training/workout?day=${day.key}`);
     await page.waitForURL(/session=/, { timeout: 15_000 });
-    await page.getByRole("button", { name: /^Log set 1 of/i }).first().click();
+    await page
+      .getByRole("button", { name: /^Log set 1 of/i })
+      .first()
+      .click();
     const rest = page.getByRole("region", { name: "Rest timer" });
     await expect(rest).toBeVisible();
     // Shorten the rest to about a second, then let it run out.
@@ -63,7 +75,10 @@ test.describe("critical journeys (demo mode)", () => {
   test("quick-add a food entry", async ({ page }) => {
     await enterDemo(page);
     await page.goto("/app/nutrition");
-    await page.getByRole("button", { name: /Quick add/i }).first().click();
+    await page
+      .getByRole("button", { name: /Quick add/i })
+      .first()
+      .click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(/Name/i).fill("E2E test wrap");
     await dialog.getByLabel(/^Calories/i).fill("450");
@@ -84,7 +99,11 @@ test.describe("critical journeys (demo mode)", () => {
       // A new check-in needs all four ratings before it can be saved.
       await expect(save).toBeDisabled();
       for (const name of ["Sleep quality", "Energy", "Soreness", "Stress"]) {
-        await page.getByRole("radiogroup", { name: new RegExp(`^${name}`) }).getByRole("radio").nth(2).click();
+        await page
+          .getByRole("radiogroup", { name: new RegExp(`^${name}`) })
+          .getByRole("radio")
+          .nth(2)
+          .click();
       }
     }
     await save.click();
@@ -116,12 +135,18 @@ test("starting a different day from the plan leaves the workout usable", async (
   await page.clock.setFixedTime(new Date("2026-12-27T17:00:00"));
   await enterDemo(page);
   await page.goto("/app/training");
-  await page.getByRole("button", { name: /^Start a different day$|^Start a workout$/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Start a different day$|^Start a workout$/ })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog", { name: "Start a workout" });
   await dialog.getByRole("link").first().click();
   await page.waitForURL(/\/app\/training\/workout\?session=/);
   // Before the fix, the dialog stayed open on the route kept in the background and
   // left the whole page inert, so nothing on the workout could be pressed.
-  await page.getByRole("button", { name: /^Log set 1 of/i }).first().click({ timeout: 5000 });
+  await page
+    .getByRole("button", { name: /^Log set 1 of/i })
+    .first()
+    .click({ timeout: 5000 });
   await expect(page.getByRole("button", { name: /^Mark set 1 of .* as not done/i }).first()).toBeAttached();
 });

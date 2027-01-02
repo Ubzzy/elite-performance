@@ -19,6 +19,8 @@ describe("loadCoachContext", () => {
   });
 
   it("throws a clear error when there is no profile yet", async () => {
-    await expect(loadCoachContext(new LocalDataStore(new MemoryStorage()))).rejects.toBeInstanceOf(MissingProfileError);
+    await expect(loadCoachContext(new LocalDataStore(new MemoryStorage()))).rejects.toBeInstanceOf(
+      MissingProfileError,
+    );
   });
 });

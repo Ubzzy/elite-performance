@@ -33,7 +33,10 @@ describe("validateCitations", () => {
   });
 
   it("parses lenient marker spellings and comma-separated ids", () => {
-    const r = validateCitations("Protein matters [ SRC: Morton-2018-Protein , jager-2017-issn-protein ].", ALLOWED);
+    const r = validateCitations(
+      "Protein matters [ SRC: Morton-2018-Protein , jager-2017-issn-protein ].",
+      ALLOWED,
+    );
     expect(r.text).toBe("Protein matters [src:morton-2018-protein][src:jager-2017-issn-protein].");
     expect(r.citations).toHaveLength(2);
   });
@@ -47,7 +50,10 @@ describe("validateCitations", () => {
   });
 
   it("strips registry ids that were not supplied for this request", () => {
-    const r = validateCitations("Creatine is safe [src:kreider-2017-issn-creatine] and protein helps [src:morton-2018-protein].", ALLOWED);
+    const r = validateCitations(
+      "Creatine is safe [src:kreider-2017-issn-creatine] and protein helps [src:morton-2018-protein].",
+      ALLOWED,
+    );
     expect(r.citations.map((c) => c.id)).toEqual(["morton-2018-protein"]);
     expect(r.text).toContain("Creatine is safe and protein helps [src:morton-2018-protein].");
     expect(r.removedCitations).toBe(1);
@@ -97,14 +103,22 @@ describe("validateCitations", () => {
 
   it("leaves ordinary numbers, units and abbreviations alone", () => {
     const text = "Aim for 1.6 g/kg, e.g. 120 g a day, vs. 0.5–1% loss per week.";
-    expect(validateCitations(text, ALLOWED)).toEqual({ text, citations: [], removedCitations: 0, removedLinks: 0 });
+    expect(validateCitations(text, ALLOWED)).toEqual({
+      text,
+      citations: [],
+      removedCitations: 0,
+      removedLinks: 0,
+    });
   });
 });
 
 describe("splitCitationMarkers", () => {
   it("numbers markers by citation order and drops unverified markers", () => {
     const citations = normalizeCitations([{ id: "jager-2017-issn-protein" }, { id: "morton-2018-protein" }]);
-    const segs = splitCitationMarkers("A [src:morton-2018-protein]. B [src:jager-2017-issn-protein][src:fake].", citations);
+    const segs = splitCitationMarkers(
+      "A [src:morton-2018-protein]. B [src:jager-2017-issn-protein][src:fake].",
+      citations,
+    );
     expect(segs).toEqual([
       { type: "text", text: "A " },
       { type: "cite", n: 2, id: "morton-2018-protein" },
@@ -122,7 +136,11 @@ describe("splitCitationMarkers", () => {
 describe("normalizeCitations / stripCitationMarkers", () => {
   it("rebuilds citations from the registry and drops junk", () => {
     expect(normalizeCitations(null)).toEqual([]);
-    const out = normalizeCitations([{ id: "morton-2018-protein", url: "https://evil" }, { id: 3 }, { id: "nope" }]);
+    const out = normalizeCitations([
+      { id: "morton-2018-protein", url: "https://evil" },
+      { id: 3 },
+      { id: "nope" },
+    ]);
     expect(out).toHaveLength(1);
     expect(out[0].url).toBe("https://doi.org/10.1136/bjsports-2017-097608");
   });

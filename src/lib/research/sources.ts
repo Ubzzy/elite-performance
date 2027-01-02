@@ -17,13 +17,7 @@
  */
 
 export type ResearchSourceType =
-  | "systematic_review"
-  | "meta_analysis"
-  | "position_stand"
-  | "guideline"
-  | "rct"
-  | "dataset"
-  | "other";
+  "systematic_review" | "meta_analysis" | "position_stand" | "guideline" | "rct" | "dataset" | "other";
 
 /** Topics the app makes evidence-based statements about. */
 export type ResearchTopic =
@@ -148,7 +142,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
   },
   {
     id: "schoenfeld-2016-frequency",
-    title: "Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy: A Systematic Review and Meta-Analysis",
+    title:
+      "Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy: A Systematic Review and Meta-Analysis",
     authorsOrOrg: "Schoenfeld BJ, Ogborn D, Krieger JW",
     year: 2016,
     venue: "Sports Medicine 46:1689–1697",
@@ -179,7 +174,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
   },
   {
     id: "refalo-2023-failure",
-    title: "Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis",
+    title:
+      "Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis",
     authorsOrOrg: "Refalo MC, Helms ER, Trexler ET, Hamilton DL, Fyfe JJ",
     year: 2023,
     venue: "Sports Medicine 53(3):649–665 (online 2022)",
@@ -216,7 +212,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     id: "singer-2024-rest",
     title:
       "Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy",
-    authorsOrOrg: "Singer A, Wolf M, Generoso L, Arias E, Delcastillo K, Echevarria E, Martinez A, Androulakis Korakakis P, Refalo MC, Swinton PA, Schoenfeld BJ, et al.",
+    authorsOrOrg:
+      "Singer A, Wolf M, Generoso L, Arias E, Delcastillo K, Echevarria E, Martinez A, Androulakis Korakakis P, Refalo MC, Swinton PA, Schoenfeld BJ, et al.",
     year: 2024,
     venue: "Frontiers in Sports and Active Living 6:1429789",
     url: "https://doi.org/10.3389/fspor.2024.1429789",
@@ -232,8 +229,10 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
   },
   {
     id: "acsm-2009-progression",
-    title: "American College of Sports Medicine position stand. Progression models in resistance training for healthy adults",
-    authorsOrOrg: "American College of Sports Medicine (Ratamess NA, Alvar BA, Evetoch TK, Housh TJ, Kibler WB, Kraemer WJ, Triplett NT)",
+    title:
+      "American College of Sports Medicine position stand. Progression models in resistance training for healthy adults",
+    authorsOrOrg:
+      "American College of Sports Medicine (Ratamess NA, Alvar BA, Evetoch TK, Housh TJ, Kibler WB, Kraemer WJ, Triplett NT)",
     year: 2009,
     venue: "Medicine & Science in Sports & Exercise 41(3):687",
     url: "https://doi.org/10.1249/MSS.0b013e3181915670",
@@ -262,7 +261,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Adults should do muscle-strengthening activities at moderate or greater intensity, involving all major muscle groups, on 2 or more days a week.",
       "Adults should also do 150–300 minutes of moderate (or 75–150 minutes of vigorous) aerobic activity a week.",
     ],
-    limitations: "Public-health guidance for general health, not a programme for maximising strength or muscle.",
+    limitations:
+      "Public-health guidance for general health, not a programme for maximising strength or muscle.",
   },
 
   // -------------------------------------------------------------------------
@@ -272,7 +272,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     id: "morton-2018-protein",
     title:
       "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults",
-    authorsOrOrg: "Morton RW, Murphy KT, McKellar SR, Schoenfeld BJ, Henselmans M, Helms E, Aragon AA, Devries MC, Banfield L, Krieger JW, Phillips SM",
+    authorsOrOrg:
+      "Morton RW, Murphy KT, McKellar SR, Schoenfeld BJ, Henselmans M, Helms E, Aragon AA, Devries MC, Banfield L, Krieger JW, Phillips SM",
     year: 2018,
     venue: "British Journal of Sports Medicine 52:376–384",
     url: "https://doi.org/10.1136/bjsports-2017-097608",
@@ -301,7 +302,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Higher intakes (about 2.3–3.1 g/kg/day of fat-free mass) may help resistance-trained people keep lean mass in a calorie deficit.",
       "Per-meal doses of about 0.25 g/kg or 20–40 g, spread every 3–4 hours.",
     ],
-    limitations: "Position stand from a sports-nutrition society with industry-adjacent authors; recommendations are expert syntheses.",
+    limitations:
+      "Position stand from a sports-nutrition society with industry-adjacent authors; recommendations are expert syntheses.",
   },
   {
     id: "aragon-2017-issn-diets",
@@ -317,11 +319,13 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Slower rates of weight loss can better preserve lean mass in leaner people.",
       "The leaner the person, the smaller the calorie deficit should be; higher body fat allows a more aggressive deficit.",
     ],
-    limitations: "Expert position stand drawing on studies of varied quality, many in athletes or people with obesity.",
+    limitations:
+      "Expert position stand drawing on studies of varied quality, many in athletes or people with obesity.",
   },
   {
     id: "helms-2014-contest-prep",
-    title: "Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation",
+    title:
+      "Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation",
     authorsOrOrg: "Helms ER, Aragon AA, Fitschen PJ",
     year: 2014,
     venue: "Journal of the International Society of Sports Nutrition 11:20",
@@ -329,9 +333,7 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     type: "systematic_review",
     accessed: ACCESSED,
     topics: ["energy_deficit"],
-    supports: [
-      "Set calories so that bodyweight falls by roughly 0.5–1% per week during a fat-loss phase.",
-    ],
+    supports: ["Set calories so that bodyweight falls by roughly 0.5–1% per week during a fat-loss phase."],
     limitations:
       "Written for lean natural bodybuilders preparing for competition; general users may lose weight faster or slower safely, and individual guidance from a professional is better.",
   },
@@ -353,7 +355,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
   },
   {
     id: "frankenfield-2005-rmr",
-    title: "Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review",
+    title:
+      "Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review",
     authorsOrOrg: "Frankenfield D, Roth-Yousey L, Compher C",
     year: 2005,
     venue: "Journal of the American Dietetic Association 105(5):775–789",
@@ -365,7 +368,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Mifflin–St Jeor was more likely than the other equations tested to estimate resting metabolic rate within 10% of measured values.",
       "Individual errors can still be large, so calorie targets are labelled as estimates.",
     ],
-    limitations: "Compared four equations; errors may be larger in some age and ethnic groups. Activity multipliers used for TDEE are not validated by this review.",
+    limitations:
+      "Compared four equations; errors may be larger in some age and ethnic groups. Activity multipliers used for TDEE are not validated by this review.",
   },
 
   // -------------------------------------------------------------------------
@@ -373,8 +377,10 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
   // -------------------------------------------------------------------------
   {
     id: "kreider-2017-issn-creatine",
-    title: "International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine",
-    authorsOrOrg: "Kreider RB, Kalman DS, Antonio J, Ziegenfuss TN, Wildman R, Collins R, Candow DG, Kleiner SM, Almada AL, Lopez HL",
+    title:
+      "International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine",
+    authorsOrOrg:
+      "Kreider RB, Kalman DS, Antonio J, Ziegenfuss TN, Wildman R, Collins R, Candow DG, Kleiner SM, Almada AL, Lopez HL",
     year: 2017,
     venue: "Journal of the International Society of Sports Nutrition 14",
     url: "https://doi.org/10.1186/s12970-017-0173-z",
@@ -387,7 +393,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Short- and long-term use is considered safe and well tolerated in healthy people; a small early weight gain (water) is the most consistent side effect.",
       "No compelling evidence of harm to kidney function in healthy people; people with kidney disease are advised to consult a physician.",
     ],
-    limitations: "Position stand whose authors include industry consultants; safety evidence is strongest for healthy adults at studied doses.",
+    limitations:
+      "Position stand whose authors include industry consultants; safety evidence is strongest for healthy adults at studied doses.",
   },
   {
     id: "guest-2021-issn-caffeine",
@@ -472,7 +479,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Vitamin and mineral supplements are usually not needed with a varied diet, but are recommended at certain life stages (food first).",
       "Folic acid for anyone who could become pregnant, and vitamin D guidance by age.",
     ],
-    limitations: "Written for health professionals applying the food guide; general population advice, not individual.",
+    limitations:
+      "Written for health professionals applying the food guide; general population advice, not individual.",
   },
   {
     id: "nih-ods-vitamin-d",
@@ -489,7 +497,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Vitamin D toxicity almost always comes from excessive supplement intake.",
       "Trials of vitamin D supplements on muscle strength and function have had inconsistent results.",
     ],
-    limitations: "US reference values; Canada uses the same values (see Health Canada's dietary reference intake tables).",
+    limitations:
+      "US reference values; Canada uses the same values (see Health Canada's dietary reference intake tables).",
   },
   {
     id: "nih-ods-vitamin-b12",
@@ -507,7 +516,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "B12 supplements do not appear to improve athletic performance or energy in people without a deficiency.",
       "Acid-reducing medicines (such as omeprazole) and metformin can lower B12.",
     ],
-    limitations: "US fact sheet written for health professionals; it summarises evidence rather than grading it.",
+    limitations:
+      "US fact sheet written for health professionals; it summarises evidence rather than grading it.",
   },
   {
     id: "nih-ods-iron",
@@ -525,7 +535,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Accidental iron overdose is a leading cause of fatal poisoning in children under 6; people with haemochromatosis should avoid iron supplements.",
       "Iron can reduce the effect of levodopa and levothyroxine; acid-reducing medicines can reduce iron absorption.",
     ],
-    limitations: "The copy read showed an older update date; it does not discuss iron supplements for performance in people who are not iron deficient.",
+    limitations:
+      "The copy read showed an older update date; it does not discuss iron supplements for performance in people who are not iron deficient.",
   },
   {
     id: "nih-ods-magnesium",
@@ -579,7 +590,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Evidence that calcium (with vitamin D) prevents fractures is mixed; the USPSTF found low doses did not prevent fractures in postmenopausal women.",
       "Calcium can interact with levothyroxine, quinolone antibiotics, lithium and dolutegravir.",
     ],
-    limitations: "The copy read may predate the latest revision; US reviews of mostly older and postmenopausal adults.",
+    limitations:
+      "The copy read may predate the latest revision; US reviews of mostly older and postmenopausal adults.",
   },
   {
     id: "nih-ods-iodine",
@@ -660,9 +672,7 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     type: "guideline",
     accessed: ACCESSED_DEC27,
     topics: ["vitamin_d", "supplement_quality"],
-    supports: [
-      "Table salt sold in Canada must contain iodine.",
-    ],
+    supports: ["Table salt sold in Canada must contain iodine."],
     limitations: "An overview page; it does not list every fortified food or amount.",
   },
   {
@@ -678,7 +688,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     supports: [
       "Licensed natural health products show an eight-digit product licence number preceded by 'NPN' on the label, after Health Canada review for safety and efficacy.",
     ],
-    limitations: "An older page (2009) that Health Canada notes is being updated; an NPN does not guarantee a product suits a particular person.",
+    limitations:
+      "An older page (2009) that Health Canada notes is being updated; an NPN does not guarantee a product suits a particular person.",
   },
 
   // -------------------------------------------------------------------------
@@ -686,8 +697,10 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
   // -------------------------------------------------------------------------
   {
     id: "watson-2015-sleep",
-    title: "Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society",
-    authorsOrOrg: "Watson NF (moderator, Consensus Conference Panel), Badr MS, Belenky G, Bliwise DL, Buxton OM, Buysse D, et al.",
+    title:
+      "Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society",
+    authorsOrOrg:
+      "Watson NF (moderator, Consensus Conference Panel), Badr MS, Belenky G, Bliwise DL, Buxton OM, Buysse D, et al.",
     year: 2015,
     venue: "Sleep 38(6):843–844",
     url: "https://doi.org/10.5665/sleep.4716",
@@ -698,7 +711,8 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Adults should sleep 7 or more hours per night on a regular basis.",
       "More than 9 hours may be appropriate for young adults and people recovering from sleep debt.",
     ],
-    limitations: "Consensus statement for adults aged 18–60 about general health; it does not address athletes specifically.",
+    limitations:
+      "Consensus statement for adults aged 18–60 about general health; it does not address athletes specifically.",
   },
   {
     id: "cunha-2023-sleep",
@@ -714,11 +728,13 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
       "Extending sleep improved performance measures such as reaction time and sport-specific skills in the studies reviewed.",
       "Naps (about 20–90 minutes) generally helped cognitive performance and performance after short nights; effects of sleep hygiene education were unclear.",
     ],
-    limitations: "Few, small studies (9–31 athletes) of low to moderate quality, with several crossover studies at high risk of bias.",
+    limitations:
+      "Few, small studies (9–31 athletes) of low to moderate quality, with several crossover studies at high risk of bias.",
   },
   {
     id: "bell-2023-deload",
-    title: "Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach",
+    title:
+      "Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach",
     authorsOrOrg: "Bell L, Strafford BW, Coleman M, Androulakis Korakakis P, Nolan D",
     year: 2023,
     venue: "Sports Medicine - Open 9:87",
@@ -751,12 +767,16 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     supports: [
       "The app's exercise library was written for this project instead of importing wger data, because wger's code is AGPL-3.0-or-later and its exercise data carries per-entry Creative Commons licences.",
     ],
-    limitations: "Licence terms are those stated in the repository at the access date; individual entries must be checked before any reuse.",
-    licence: "Code: AGPL-3.0-or-later; exercise and ingredient data: Creative Commons (per entry); documentation: CC-BY-SA-4.0.",
+    limitations:
+      "Licence terms are those stated in the repository at the access date; individual entries must be checked before any reuse.",
+    licence:
+      "Code: AGPL-3.0-or-later; exercise and ingredient data: Creative Commons (per entry); documentation: CC-BY-SA-4.0.",
   },
 ];
 
-export const SOURCE_BY_ID: ReadonlyMap<string, ResearchSource> = new Map(RESEARCH_SOURCES.map((s) => [s.id, s]));
+export const SOURCE_BY_ID: ReadonlyMap<string, ResearchSource> = new Map(
+  RESEARCH_SOURCES.map((s) => [s.id, s]),
+);
 
 export function getSource(id: string): ResearchSource | undefined {
   return SOURCE_BY_ID.get(id);

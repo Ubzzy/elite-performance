@@ -45,7 +45,9 @@ export function WaterCard({ waterMl, targetMl, units, saving, error, onAdd, onRe
         ) : (
           <>
             <div className="flex items-baseline justify-between">
-              <span className="tabular font-display text-[2rem] leading-none font-semibold">{formatVolume(waterMl, units)}</span>
+              <span className="tabular font-display text-[2rem] leading-none font-semibold">
+                {formatVolume(waterMl, units)}
+              </span>
               <span className="tabular text-sm text-muted">of {formatVolume(targetMl, units)}</span>
             </div>
             <Progress

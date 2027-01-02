@@ -62,6 +62,7 @@ describe("dashboard layout", () => {
 
   it("returns a class for every module", () => {
     const map = moduleSpans(DASHBOARD_MODULES);
-    for (const m of DASHBOARD_MODULES) expect(map.get(m)).toMatch(/^col-span-\d md:col-span-\d+ lg:col-span-\d+$/);
+    for (const m of DASHBOARD_MODULES)
+      expect(map.get(m)).toMatch(/^col-span-\d md:col-span-\d+ lg:col-span-\d+$/);
   });
 });

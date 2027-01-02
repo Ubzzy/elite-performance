@@ -118,7 +118,9 @@ export function TabsList({
       className={cn(
         "flex gap-1 overflow-x-auto border-b border-border/70",
         edges.right && !edges.left && "[mask-image:linear-gradient(to_right,black_85%,transparent)]",
-        edges.left && edges.right && "[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]",
+        edges.left &&
+          edges.right &&
+          "[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]",
         edges.left && !edges.right && "[mask-image:linear-gradient(to_right,transparent,black_15%)]",
         className,
       )}

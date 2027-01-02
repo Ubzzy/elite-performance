@@ -87,8 +87,7 @@ export function findInProgressSession(
 ): SessionWithSets | null {
   const cutoff = now.getTime() - 12 * 60 * 60 * 1000;
   return (
-    sessions.find((s) => !s.session.completedAt && new Date(s.session.startedAt).getTime() >= cutoff) ??
-    null
+    sessions.find((s) => !s.session.completedAt && new Date(s.session.startedAt).getTime() >= cutoff) ?? null
   );
 }
 

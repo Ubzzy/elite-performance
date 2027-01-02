@@ -43,16 +43,18 @@ export function loadConversation(ownerKey: string): StoredCoachMessage[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(isMessage)
-      .map((m) => m as StoredCoachMessage)
-      .map((m) => (typeof m.note === "string" ? m : { ...m, note: undefined }))
-      // Re-check citations against the registry so stored data can't add links.
-      .map((m) => {
-        const citations = normalizeCitations((m as { citations?: unknown }).citations);
-        return { ...m, citations: citations.length ? citations : undefined };
-      })
-      .slice(-MAX_STORED_MESSAGES);
+    return (
+      parsed
+        .filter(isMessage)
+        .map((m) => m as StoredCoachMessage)
+        .map((m) => (typeof m.note === "string" ? m : { ...m, note: undefined }))
+        // Re-check citations against the registry so stored data can't add links.
+        .map((m) => {
+          const citations = normalizeCitations((m as { citations?: unknown }).citations);
+          return { ...m, citations: citations.length ? citations : undefined };
+        })
+        .slice(-MAX_STORED_MESSAGES)
+    );
   } catch {
     return [];
   }

@@ -234,7 +234,10 @@ export class SupabaseDataStore implements DataStore {
       .eq("user_id", this.userId)
       .maybeSingle();
     check("save this week's changes", readError);
-    if (!row) throw new Error("Couldn't save this week's changes. Your program no longer exists; reload and try again.");
+    if (!row)
+      throw new Error(
+        "Couldn't save this week's changes. Your program no longer exists; reload and try again.",
+      );
     const { data, error } = await this.client
       .from("programs")
       .update({ plan: joinPlanJson((row as Pick<ProgramRow, "plan">).plan, weekChanges) })
@@ -243,7 +246,10 @@ export class SupabaseDataStore implements DataStore {
       .select("*")
       .maybeSingle();
     check("save this week's changes", error);
-    if (!data) throw new Error("Couldn't save this week's changes. Your program no longer exists; reload and try again.");
+    if (!data)
+      throw new Error(
+        "Couldn't save this week's changes. Your program no longer exists; reload and try again.",
+      );
     return programFromRow(data as ProgramRow);
   }
 

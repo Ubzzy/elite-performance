@@ -41,7 +41,8 @@ export const COACH_DISCLAIMER = "General guidance, not medical advice.";
 
 export type SafetyCategory = "medical_emergency" | "self_harm";
 
-export type SafetyScreenResult = { flagged: false } | { flagged: true; category: SafetyCategory; reply: string };
+export type SafetyScreenResult =
+  { flagged: false } | { flagged: true; category: SafetyCategory; reply: string };
 
 const MEDICAL_PATTERNS: RegExp[] = [
   /\bchest (pain|pains|tightness|pressure)\b/,
@@ -82,7 +83,11 @@ export const SELF_HARM_REPLY =
  * training questions are never blocked.
  */
 export function screenInput(question: string): SafetyScreenResult {
-  const q = question.normalize("NFKC").toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
+  const q = question
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ");
   if (SELF_HARM_PATTERNS.some((re) => re.test(q))) {
     return { flagged: true, category: "self_harm", reply: SELF_HARM_REPLY };
   }

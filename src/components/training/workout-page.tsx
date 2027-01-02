@@ -112,7 +112,15 @@ function StartWorkout({ dayKey }: { dayKey: string }) {
 }
 
 /** Creates the session once (guarded against effect double-invocation) and opens the logger. */
-function Creator({ program, day, sessions }: { program: Program; day: PlanDay; sessions: SessionWithSets[] }) {
+function Creator({
+  program,
+  day,
+  sessions,
+}: {
+  program: Program;
+  day: PlanDay;
+  sessions: SessionWithSets[];
+}) {
   const store = useStore();
   const liftUnits = useLiftUnits();
   const router = useRouter();
@@ -169,7 +177,9 @@ async function makeUpIfMissed(
   if (!missedThisWeek(ctx, today).some((m) => m.key === day.key)) return;
   const catchUp = planCatchUp(ctx, today, [day.key]);
   if (!catchUp) return;
-  await store.saveWeekChanges(program.id, withWeekChange(program.weekChanges, catchUp.change)).catch(() => undefined);
+  await store
+    .saveWeekChanges(program.id, withWeekChange(program.weekChanges, catchUp.change))
+    .catch(() => undefined);
 }
 
 function WorkoutLanding() {

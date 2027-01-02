@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildUserPrompt, COACH_SYSTEM_PROMPT, MEDICAL_EMERGENCY_REPLY, screenInput, SELF_HARM_REPLY } from "./safety";
+import {
+  buildUserPrompt,
+  COACH_SYSTEM_PROMPT,
+  MEDICAL_EMERGENCY_REPLY,
+  screenInput,
+  SELF_HARM_REPLY,
+} from "./safety";
 
 describe("screenInput", () => {
   it.each([
@@ -73,7 +79,11 @@ describe("prompts", () => {
   });
 
   it("adds the evidence block before the question, or a no-citation line", () => {
-    const withEvidence = buildUserPrompt("S", "q", "Topic: Protein\n  [src:morton-2018-protein] Morton et al. 2018");
+    const withEvidence = buildUserPrompt(
+      "S",
+      "q",
+      "Topic: Protein\n  [src:morton-2018-protein] Morton et al. 2018",
+    );
     expect(withEvidence).toContain("<evidence>\nTopic: Protein");
     expect(withEvidence.indexOf("<evidence>")).toBeLessThan(withEvidence.indexOf("My question"));
     expect(buildUserPrompt("S", "q")).toContain("do not cite any sources");

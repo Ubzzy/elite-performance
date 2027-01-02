@@ -139,7 +139,12 @@ export const SUPPLEMENT_INFO: Record<SupplementKind, SupplementInfo> = {
       "Check the combined amount if you take more than one product, and follow the label.",
       "Talk to a healthcare provider before starting if you are pregnant, take medication, or have a medical condition.",
     ],
-    sourceIds: ["health-canada-supplement-advice", "health-canada-vitamin-d", "nih-ods-vitamin-d", "health-canada-npn"],
+    sourceIds: [
+      "health-canada-supplement-advice",
+      "health-canada-vitamin-d",
+      "nih-ods-vitamin-d",
+      "health-canada-npn",
+    ],
     evidenceTopic: "vitamin_d",
   },
   other: {

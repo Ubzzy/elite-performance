@@ -49,12 +49,18 @@ export function citationRemovedNote(count: number): string {
     : `${count} citations were removed because they could not be verified.`;
 }
 
-export const LINK_REMOVED_NOTE = "A web link was removed because it isn't from the app's verified source list.";
+export const LINK_REMOVED_NOTE =
+  "A web link was removed because it isn't from the app's verified source list.";
 
 function parseIds(inner: string): string[] {
   return inner
     .split(/[\s,;|]+/)
-    .map((x) => x.trim().toLowerCase().replace(/^src\s*:\s*/, ""))
+    .map((x) =>
+      x
+        .trim()
+        .toLowerCase()
+        .replace(/^src\s*:\s*/, ""),
+    )
     .filter(Boolean);
 }
 
@@ -175,5 +181,8 @@ export function splitCitationMarkers(text: string, citations: readonly Citation[
 
 /** Removes every citation marker (for plain-text uses). */
 export function stripCitationMarkers(text: string): string {
-  return text.replace(MARKER_RE, "").replace(/[ \t]+([.,;:!?])/g, "$1").replace(/[ \t]{2,}/g, " ");
+  return text
+    .replace(MARKER_RE, "")
+    .replace(/[ \t]+([.,;:!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ");
 }

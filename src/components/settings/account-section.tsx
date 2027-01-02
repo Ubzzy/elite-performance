@@ -74,9 +74,9 @@ export function AboutSection({ version }: { version: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm text-muted">
         <p>
-          Training plans, calorie and protein numbers and readiness scores are estimates to guide your training.
-          They aren&apos;t medical advice. If something hurts or you have a health condition, talk to a qualified
-          professional.
+          Training plans, calorie and protein numbers and readiness scores are estimates to guide your
+          training. They aren&apos;t medical advice. If something hurts or you have a health condition, talk
+          to a qualified professional.
         </p>
         <Link
           href="/privacy"

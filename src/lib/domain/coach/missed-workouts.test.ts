@@ -3,7 +3,7 @@
  * one week and never touch the saved plan. Week of Mon Jan 4 – Sun Jan 10,
  * 2027; the plan trains Mon, Tue, Wed, Fri and Sat, with Thu and Sun off.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { nextTrainingDay, scheduledDayFor } from "@/lib/domain/training";
 import type { PlanDay, Program, SessionWithSets, WeekChange } from "@/lib/types";
@@ -44,14 +44,14 @@ const day = (key: string, weekday: PlanDay["weekday"], kind: PlanDay["kind"] = "
   estimatedMinutes: kind === "training" ? 50 : 0,
 });
 
-function program(weekChanges?: WeekChange[]): Program {
+function program(weekChanges?: WeekChange[], createdAt = "2026-10-01T00:00:00.000Z"): Program {
   return {
     id: "prog-1",
     userId: "user-1",
     isActive: true,
     pausedAt: null,
     customized: false,
-    createdAt: "2026-10-01T00:00:00.000Z",
+    createdAt,
     weekChanges,
     plan: {
       version: 1,
@@ -329,5 +329,74 @@ describe("week changes over time", () => {
     } as CoachContextData;
     const review = weeklyReview(ctx, 1);
     expect(review.attention.some((a) => a.id === "missed")).toBe(false);
+  });
+});
+
+describe("a plan started mid-week", () => {
+  const local = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h).toISOString();
+
+  it("never asks about training days before the plan existed", () => {
+    const p = program(undefined, local(2027, 1, 7, 10)); // made on Thursday morning
+    expect(missedThisWeek({ program: p, sessions: [] }, FRI)).toEqual([]);
+    const days = weekDays({ program: p, sessions: [] }, weekWindow(FRI));
+    expect(days.slice(0, 3).map((d) => [d.status, d.beforePlan, d.plannedTitle])).toEqual([
+      ["rest", true, null],
+      ["rest", true, null],
+      ["rest", true, null],
+    ]);
+    expect(days[4]).toMatchObject({ status: "today", beforePlan: false });
+  });
+
+  it("counts only the days left in its first week as planned", () => {
+    const p = program(undefined, local(2027, 1, 7, 10));
+    const snap = weekSnapshot({ program: p, sessions: [], today: FRI });
+    expect(snap.tally).toMatchObject({ planned: 2, missed: 0, remaining: 2 });
+    // The next week is a whole week again.
+    expect(weekSnapshot({ program: p, sessions: [], today: "2027-01-12" }).tally.planned).toBe(5);
+  });
+
+  it("the weekly review of that first week counts only what was due", () => {
+    const p = program(undefined, local(2027, 1, 7, 10));
+    const ctx = {
+      profile: { experience: "intermediate", nutritionEnabled: false } as CoachContextData["profile"],
+      program: p,
+      sessions: [done(FRI, "upper"), done(SAT, "lower")],
+      checkins: [],
+      bodyMetrics: [],
+      foodEntries: [],
+      dailyLogs: [],
+      targets: null,
+      today: "2027-01-11",
+    } as CoachContextData;
+    const review = weeklyReview(ctx, 1);
+    expect(review.attention.some((a) => a.id === "missed")).toBe(false);
+    expect(review.achievements.map((a) => a.id)).toContain("all-sessions");
+  });
+
+  it("keeps workouts done under the old plan that week (a regenerated plan)", () => {
+    const p = program(undefined, local(2027, 1, 7, 10));
+    const days = weekDays({ program: p, sessions: [done(MON, "push")] }, weekWindow(FRI));
+    expect(days[0].status).toBe("done");
+  });
+
+  describe("made in the evening in Toronto", () => {
+    let before: string | undefined;
+    beforeEach(() => {
+      before = process.env.TZ;
+      process.env.TZ = "America/Toronto";
+    });
+    afterEach(() => {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    });
+
+    it("starts on that local day, not the next UTC day", () => {
+      // Wednesday Jan 6, 8:30 PM in Toronto is already Thursday in UTC.
+      const p = program(undefined, "2027-01-07T01:30:00.000Z");
+      const missed = missedThisWeek({ program: p, sessions: [] }, THU).map((m) => m.key);
+      expect(missed).toEqual(["legs"]);
+      const days = weekDays({ program: p, sessions: [] }, weekWindow(THU));
+      expect(days.map((d) => d.beforePlan)).toEqual([true, true, false, false, false, false, false]);
+    });
   });
 });

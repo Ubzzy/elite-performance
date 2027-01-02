@@ -26,7 +26,11 @@ export function PlanReady({ plan, input }: { plan: TrainingPlan; input: ProfileI
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
-        <h1 tabIndex={-1} id="plan-ready-title" className="font-display text-[1.875rem] leading-[1.02] font-bold sm:text-[2.375rem]">
+        <h1
+          tabIndex={-1}
+          id="plan-ready-title"
+          className="font-display text-[1.875rem] leading-[1.02] font-bold sm:text-[2.375rem]"
+        >
           {name ? `Your plan is ready, ${name}` : "Your plan is ready"}
         </h1>
         <p className="text-muted">{plan.name}</p>
@@ -67,9 +71,7 @@ export function PlanReady({ plan, input }: { plan: TrainingPlan; input: ProfileI
       ) : null}
 
       <p className="text-xs text-muted">
-        {targets
-          ? "Calorie and protein numbers are starting estimates, not medical advice. "
-          : null}
+        {targets ? "Calorie and protein numbers are starting estimates, not medical advice. " : null}
         You can change anything later in Settings, and your plan updates with it.
       </p>
 
@@ -85,15 +87,7 @@ export function PlanReady({ plan, input }: { plan: TrainingPlan; input: ProfileI
   );
 }
 
-function SummaryItem({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
+function SummaryItem({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">

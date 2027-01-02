@@ -11,7 +11,9 @@ export interface BurstLimiter {
   take(userId: string, now: number): boolean;
 }
 
-export function createBurstLimiter(opts: { limit?: number; windowMs?: number; maxKeys?: number } = {}): BurstLimiter {
+export function createBurstLimiter(
+  opts: { limit?: number; windowMs?: number; maxKeys?: number } = {},
+): BurstLimiter {
   const limit = opts.limit ?? 5;
   const windowMs = opts.windowMs ?? 60_000;
   const maxKeys = opts.maxKeys ?? 10_000;

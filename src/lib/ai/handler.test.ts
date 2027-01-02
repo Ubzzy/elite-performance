@@ -23,11 +23,15 @@ function fakeProvider(impl?: AiProvider["complete"]): AiProvider & { complete: R
   return {
     name: "anthropic",
     model: "claude-test",
-    complete: vi.fn(impl ?? (async () => ({ text: "Aim for ~160 g.", inputTokens: 1000, outputTokens: 100 }))),
+    complete: vi.fn(
+      impl ?? (async () => ({ text: "Aim for ~160 g.", inputTokens: 1000, outputTokens: 100 })),
+    ),
   };
 }
 
-function makeDeps(over: Partial<CoachDeps> = {}): CoachDeps & { ledger: MemoryUsageLedger; provider: ReturnType<typeof fakeProvider> } {
+function makeDeps(
+  over: Partial<CoachDeps> = {},
+): CoachDeps & { ledger: MemoryUsageLedger; provider: ReturnType<typeof fakeProvider> } {
   return {
     authConfigured: true,
     verifyToken: async (t) => (t === "good-token" ? "user-1" : null),
@@ -54,7 +58,10 @@ describe("handleCoachRequest", () => {
   it("401 for an invalid token; 503 when tokens can't be verified", async () => {
     const deps = makeDeps();
     expect((await handleCoachRequest(deps, { authorization: "Bearer bad", body: BODY })).status).toBe(401);
-    const unconfigured = await handleCoachRequest(makeDeps({ authConfigured: false }), { authorization: AUTH, body: BODY });
+    const unconfigured = await handleCoachRequest(makeDeps({ authConfigured: false }), {
+      authorization: AUTH,
+      body: BODY,
+    });
     expect(unconfigured).toEqual({ status: 503, body: { fallback: true, reason: "not_configured" } });
   });
 
@@ -108,7 +115,13 @@ describe("handleCoachRequest", () => {
     const deps = makeDeps();
     const res = await handleCoachRequest(deps, {
       authorization: AUTH,
-      body: { ...BODY, history: [{ role: "user", content: "hi" }, { role: "assistant", content: "hello" }] },
+      body: {
+        ...BODY,
+        history: [
+          { role: "user", content: "hi" },
+          { role: "assistant", content: "hello" },
+        ],
+      },
     });
     expect(res).toEqual({
       status: 200,
@@ -125,7 +138,13 @@ describe("handleCoachRequest", () => {
     expect(call.messages[2].content).toContain("<app_data>\nNUTRITION");
     expect(call.system).toContain("not a medical professional");
     expect(deps.ledger.records).toEqual([
-      expect.objectContaining({ userId: "user-1", cached: false, inputTokens: 1000, outputTokens: 100, estCostUsd: 0.0045 }),
+      expect.objectContaining({
+        userId: "user-1",
+        cached: false,
+        inputTokens: 1000,
+        outputTokens: 100,
+        estCostUsd: 0.0045,
+      }),
     ]);
     expect(deps.ledger.cache.size).toBe(1);
   });
@@ -147,7 +166,12 @@ describe("handleCoachRequest", () => {
       },
     });
     expect(deps.provider.complete).toHaveBeenCalledTimes(1);
-    expect(deps.ledger.records[1]).toMatchObject({ cached: true, estCostUsd: 0, inputTokens: 0, outputTokens: 0 });
+    expect(deps.ledger.records[1]).toMatchObject({
+      cached: true,
+      estCostUsd: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+    });
     expect(await deps.ledger.globalSpendThisMonth(NOW)).toBeCloseTo(0.0045, 6);
     // A different data summary is a different question.
     await handleCoachRequest(deps, { authorization: AUTH, body: { ...BODY, context: "changed" } });
@@ -155,7 +179,9 @@ describe("handleCoachRequest", () => {
   });
 
   it("does not serve one user's cache to another", async () => {
-    const deps = makeDeps({ verifyToken: async (t) => (t === "good-token" ? "user-1" : t === "other" ? "user-2" : null) });
+    const deps = makeDeps({
+      verifyToken: async (t) => (t === "good-token" ? "user-1" : t === "other" ? "user-2" : null),
+    });
     await handleCoachRequest(deps, { authorization: AUTH, body: BODY });
     const other = await handleCoachRequest(deps, { authorization: "Bearer other", body: BODY });
     expect(other.body).toMatchObject({ origin: "ai" });
@@ -215,7 +241,11 @@ describe("handleCoachRequest", () => {
     expect(res.body).toMatchObject({ fallback: true, reason: "provider_error" });
     expect(JSON.stringify(res.body)).not.toContain("overloaded");
     expect(deps.ledger.records).toHaveLength(0);
-    expect(log).toHaveBeenCalledWith("coach.provider_error", { provider: "anthropic", code: "overloaded", status: 529 });
+    expect(log).toHaveBeenCalledWith("coach.provider_error", {
+      provider: "anthropic",
+      code: "overloaded",
+      status: 529,
+    });
   });
 
   it("fails closed (503, no provider call) when the ledger is unreadable", async () => {
@@ -245,7 +275,13 @@ describe("handleStatusRequest", () => {
     const off = await handleStatusRequest(makeDeps({ provider: null, getConsent: async () => false }), {
       authorization: AUTH,
     });
-    expect(off.body).toEqual({ configured: false, consent: false, requestsToday: 0, dailyLimit: 3, warn: false });
+    expect(off.body).toEqual({
+      configured: false,
+      consent: false,
+      requestsToday: 0,
+      dailyLimit: 3,
+      warn: false,
+    });
   });
 });
 
@@ -299,9 +335,13 @@ describe("handleCoachRequest citations", () => {
     expect(provider.complete).toHaveBeenCalledTimes(1);
     expect((again.body as { origin: string }).origin).toBe("cache");
     expect((again.body as { reply: string }).reply).toBe((first.body as { reply: string }).reply);
-    expect((again.body as { citations: unknown }).citations).toEqual((first.body as { citations: unknown }).citations);
+    expect((again.body as { citations: unknown }).citations).toEqual(
+      (first.body as { citations: unknown }).citations,
+    );
     // The stored text is the raw model reply; validation runs on read.
-    expect([...deps.ledger.cache.values()][0]).toMatchObject({ response: "Protein [src:jager-2017-issn-protein] and [src:nope]." });
+    expect([...deps.ledger.cache.values()][0]).toMatchObject({
+      response: "Protein [src:jager-2017-issn-protein] and [src:nope].",
+    });
   });
 
   it("tells the model not to cite when nothing matches", async () => {

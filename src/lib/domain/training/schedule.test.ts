@@ -4,12 +4,32 @@ import { findInProgressSession, nextTrainingDay, planDayFor, sessionsThisWeek } 
 import type { SessionWithSets } from "@/lib/types";
 
 const plan = generatePlan(
-  { experience: "beginner", goal: "muscle_gain", trainingDays: [1, 3, 5], sessionMinutes: 60, equipment: ["dumbbell", "bench"], limitations: [] },
+  {
+    experience: "beginner",
+    goal: "muscle_gain",
+    trainingDays: [1, 3, 5],
+    sessionMinutes: 60,
+    equipment: ["dumbbell", "bench"],
+    limitations: [],
+  },
   new Date("2026-12-26T12:00:00"),
 );
 
 function session(id: string, startedAt: string, completedAt: string | null): SessionWithSets {
-  return { session: { id, userId: "u", programId: null, dayKey: null, title: "t", startedAt, completedAt, notes: null, exerciseNotes: {} }, sets: [] };
+  return {
+    session: {
+      id,
+      userId: "u",
+      programId: null,
+      dayKey: null,
+      title: "t",
+      startedAt,
+      completedAt,
+      notes: null,
+      exerciseNotes: {},
+    },
+    sets: [],
+  };
 }
 
 describe("schedule", () => {
